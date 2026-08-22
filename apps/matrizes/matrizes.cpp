@@ -5,19 +5,19 @@
 #include "sistimer.h"
 #include "ide.h"
 
-int TAM = 2048;        // tamanho da matriz quadrada
-int QUANT_THREADS = 1; // numero de threads geradas
-int** m_a;
-int** m_b;
-int** m_final;
-unsigned char tecla;
+int32_t TAM = 2048;        // tamanho da matriz quadrada
+int32_t QUANT_THREADS = 1; // numero de threads geradas
+int32_t** m_a;
+int32_t** m_b;
+int32_t** m_final;
+uint8_t tecla;
 
-int** allocate_real_matrix(int tam, int random);
-int** free_real_matrix(int** v, int tam);
+int32_t** allocate_real_matrix(int32_t tam, int32_t random);
+int32_t** free_real_matrix(int32_t** v, int32_t tam);
 
 void paralelo() {
-    unsigned char thread_data[100];
-    int thread_num, inicio_matriz, fim_matriz, i, j, k;
+    uint8_t thread_data[100];
+    int32_t thread_num, inicio_matriz, fim_matriz, i, j, k;
     receber_msg(thread_data, MSG_QLQR_PORTA);
 
     thread_num = thread_data[0];
@@ -44,7 +44,7 @@ void paralelo() {
     sair();
 }
 
-main(int argc, char** args) {
+main(int32_t argc, char** args) {
     printf("ARGC: %d\n", argc);
     getchar(&tecla);
     if (argc > 1) {
@@ -57,8 +57,8 @@ main(int argc, char** args) {
     printf("QUANT_THREADS: %d\n\n", TAM);
     getchar(&tecla);
 
-    int i, j, k;
-    unsigned char thread_data[100];
+    int32_t i, j, k;
+    uint8_t thread_data[100];
 
     // criando e preenchendo a matriz
     m_a = allocate_real_matrix(TAM, 1);
@@ -73,10 +73,10 @@ main(int argc, char** args) {
     getchar(&tecla);
     Relogio r;
     obter_relogio(r);
-    int t_inicial = r.ms_dia;
+    int32_t t_inicial = r.ms_dia;
 
     // paralelizando
-    int threads, pid;
+    int32_t threads, pid;
     for (threads = 0; threads < QUANT_THREADS; threads++) {
         printf("Thread: %d\n", threads);
         printf("inicio da matriz: %d\n", threads * (TAM / QUANT_THREADS));
@@ -96,7 +96,7 @@ main(int argc, char** args) {
     // fim paralelizacao
 
     obter_relogio(r);
-    int t_final = r.ms_dia;
+    int32_t t_final = r.ms_dia;
 
     printf("Tempo final %d ms", (t_final - t_inicial));
 
@@ -118,12 +118,12 @@ main(int argc, char** args) {
     sair();
 }
 
-int** allocate_real_matrix(int tam, int random) {
-    int i, j, n = tam, m = tam;
-    int **v, a; // ponteiro para o vetor
-    int* aux;
+int32_t** allocate_real_matrix(int32_t tam, int32_t random) {
+    int32_t i, j, n = tam, m = tam;
+    int32_t **v, a; // ponteiro para o vetor
+    int32_t* aux;
 
-    v = (int**)malloc(n * sizeof(int*));
+    v = (int32_t**)malloc(n * sizeof(int32_t*));
 
     if (v == NULL) {
         printf("** Erro: memoria insuficiente (L232)**");
@@ -134,7 +134,7 @@ int** allocate_real_matrix(int tam, int random) {
     // alocando cada linha da matriz
     for (i = 0; i < n; i++) {
         // v[i] = (double*) malloc(m * sizeof(double));
-        aux = (int*)malloc(m * sizeof(int));
+        aux = (int32_t*)malloc(m * sizeof(int32_t));
         v[i] = aux;
 
         printf("%d %d\n ", aux, v[i]);
@@ -170,8 +170,8 @@ int** allocate_real_matrix(int tam, int random) {
     return (v);
 }
 
-int** free_real_matrix(int** v, int tam) {
-    int i;
+int32_t** free_real_matrix(int32_t** v, int32_t tam) {
+    int32_t i;
 
     if (v == NULL) {
         return (NULL);

@@ -6,23 +6,23 @@
 #include "ide.h"
 #include "primos.h"
 
-const int TAM = 5; // ate 512 por enquanto
-const int QUANT_THREADS = 1;
+const int32_t TAM = 5; // ate 512 por enquanto
+const int32_t QUANT_THREADS = 1;
 float a[5][6];
 float x[5];
-int teste;
-int aux;
+int32_t teste;
+int32_t aux;
 
-int rand(unsigned int limit) {
-    static long a = 3;
+int32_t rand(uint32_t limit) {
+    static int32_t a = 3;
     a = (((a * 214013L + 2531011L) >> 16) & 32768);
     return ((a % limit) + 1);
 }
 
 void paralelo() {
-    int j, k, i, posicao_thread, limite_thread, incremento;
+    int32_t j, k, i, posicao_thread, limite_thread, incremento;
     float m;
-    unsigned char thread_data[100];
+    uint8_t thread_data[100];
     receber_msg(thread_data, MSG_QLQR_PORTA);
 
     posicao_thread = thread_data[1];
@@ -59,11 +59,11 @@ void paralelo() {
     sair();
 }
 
-main(int argc, char** args) {
+main(int32_t argc, char** args) {
     float m, s;
-    int i, j, k, msg, pid_main_thread, z = 0;
+    int32_t i, j, k, msg, pid_main_thread, z = 0;
     double t_inicial, t_final, delta_t;
-    int out = abrir("/egauss.txt", 'a'); // arquivo
+    int32_t out = abrir("/egauss.txt", 'a'); // arquivo
     // receber_msg(msg,MSG_QLQR_PORTA);
     Relogio r; // relogio  ^^
     pid_main_thread = obter_pid();
@@ -119,8 +119,8 @@ main(int argc, char** args) {
 
     // resolução
     char* string_buffer;
-    int string_lenght;
-    int l;
+    int32_t string_lenght;
+    int32_t l;
 
     x[TAM - 1] = a[TAM - 1][TAM] / a[TAM - 1][TAM - 1];
     for (k = (TAM - 1); k >= 0; k--) {
@@ -161,7 +161,7 @@ main(int argc, char** args) {
     fechar(out);
     printf("\nTempo = ");
     printf("%f", delta_t);
-    unsigned char tecla;
+    uint8_t tecla;
     getchar(&tecla);
     sair();
 }

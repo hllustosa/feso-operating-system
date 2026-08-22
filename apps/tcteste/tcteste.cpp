@@ -6,7 +6,7 @@
 #include "ide.h"
 
 //------------processo para testes
-main(int argc, char** args) {
+main(int32_t argc, char** args) {
     char tecla;
     for (;;) {
         getchar(&tecla);

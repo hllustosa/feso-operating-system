@@ -1,10 +1,11 @@
+#include "hal/tipos.hpp"
 #include "testes.h"
 #include "hal/io.hpp"
 
 Testes testes;
 
 void Testes::inicializar() {
-    int desc;
+    DESCRITOR desc;
     vfs.abrir("/testes", 'D', &desc);
     vfs.fechar(desc);
 
@@ -18,13 +19,13 @@ void Testes::inicializar() {
 }
 
 void Testes::testar_mem_fisica() {
-    unsigned int blocos_alocados[10], erro[5] = {0, 0, 0, 0, 0};
-    int blocos_livres_ini, blocos_livres_fim, desc;
+    uint32_t blocos_alocados[10], erro[5] = {0, 0, 0, 0, 0};
+    int32_t blocos_livres_ini, blocos_livres_fim, desc;
 
     vfs.abrir("/testes/mem_fisica", 'a', &desc);
 
     blocos_livres_ini = mem_fisica.obter_blocos_livres();
-    for (int i = 0; i < 10; i++) {
+    for (int32_t i = 0; i < 10; i++) {
         blocos_alocados[i] = mem_fisica.alocar(1);
 
         if ((blocos_alocados[i] % 4096) != 0) {
@@ -44,7 +45,7 @@ void Testes::testar_mem_fisica() {
         erro[2] = 1;
     }
 
-    for (int i = 0; i < 10; i++) {
+    for (int32_t i = 0; i < 10; i++) {
         mem_fisica.desalocar(blocos_alocados[i], 1);
     }
 
@@ -64,7 +65,7 @@ void Testes::testar_mem_fisica() {
 
     char msg[100];
 
-    for (int i = 0; i < 5; i++) {
+    for (int32_t i = 0; i < 5; i++) {
         switch (i) {
         case 0:
             memcpy(msg, "Alinhamento dos blocos ", 25);
@@ -97,10 +98,10 @@ void Testes::testar_mem_fisica() {
 }
 
 void Testes::testar_mem_virtual() {
-    unsigned int pdir_atual, pdir_copia, pdir_atual_fisico;
-    unsigned int pdir_aux, desc;
-    unsigned int erro[4] = {0, 0, 0, 0};
-    unsigned char msg[100];
+    uint32_t pdir_atual, pdir_copia, pdir_atual_fisico;
+    uint32_t pdir_aux, desc;
+    uint32_t erro[4] = {0, 0, 0, 0};
+    uint8_t msg[100];
 
     vfs.abrir("/testes/mem_virtual", 'a', &desc);
 
@@ -117,12 +118,12 @@ void Testes::testar_mem_virtual() {
     pdir_atual = mem_virtual.obter_pdir();
 
     // copiando o espaco de enderecos
-    for (int i = 1; i < 1024; i++) {
-        ((int*)mem_virtual.pt_aux)[i] = ((unsigned int*)pdir_atual)[i];
+    for (int32_t i = 1; i < 1024; i++) {
+        ((int32_t*)mem_virtual.pt_aux)[i] = ((uint32_t*)pdir_atual)[i];
     }
 
     // configurando a última entrada para apontar para a própria page directory
-    ((int*)mem_virtual.pt_aux)[1023] = ((unsigned int)(pdir_copia)) | 0x03;
+    ((int32_t*)mem_virtual.pt_aux)[1023] = ((uint32_t)(pdir_copia)) | 0x03;
 
     // alterando pdir
     mem_virtual.carregar_page_directory(pdir_copia);
@@ -134,8 +135,8 @@ void Testes::testar_mem_virtual() {
         erro[0] = 1;
     }
 
-    for (int i = 0; i < 3; i++) {
-        unsigned int end_virtual, end_fisico;
+    for (int32_t i = 0; i < 3; i++) {
+        uint32_t end_virtual, end_fisico;
 
         end_virtual = end_fisico = 4096 * i;
         mem_virtual.mapear_page_table_espaco_end(end_fisico, end_virtual, 0x03, mem_virtual.pt_aux);
@@ -146,10 +147,10 @@ void Testes::testar_mem_virtual() {
 
         // Escrevendo e lendo valor em endereço virtual recém mapeando
         // A inicialização do kernel pode falhar aqui, caso haja erro
-        *((unsigned int*)end_virtual) = *((unsigned int*)end_virtual) + 0x42;
+        *((uint32_t*)end_virtual) = *((uint32_t*)end_virtual) + 0x42;
     }
 
-    for (int i = 0; i < 4; i++) {
+    for (int32_t i = 0; i < 4; i++) {
         switch (i) {
         case 0:
             memcpy(msg, "Alteracao de page directory ", 29);
@@ -184,9 +185,9 @@ void Testes::testar_mem_virtual() {
 }
 
 void Testes::testar_escalonador() {
-    unsigned int desc, desc_imagem, desc_imagem_falsa;
-    unsigned int pid, erro[4] = {0, 0, 0, 0};
-    unsigned char msg[100], *imagem;
+    DESCRITOR desc, desc_imagem, desc_imagem_falsa;
+    PID pid, erro[4] = {0, 0, 0, 0};
+    uint8_t msg[100], *imagem;
 
     vfs.abrir("/testes/escalonador", 'a', &desc);
 
@@ -223,7 +224,7 @@ void Testes::testar_escalonador() {
         erro[2] = 1;
     }
 
-    for (int i = 0; i < 3; i++) {
+    for (int32_t i = 0; i < 3; i++) {
         switch (i) {
         case 0:
             memcpy(msg, "Incremento do PID ", 19);
@@ -249,11 +250,11 @@ void Testes::testar_escalonador() {
     vfs.fechar(desc);
 }
 
-void Testes::testar_processo(Processo& p, int desc) {
-    unsigned int qtd_threads_proc, qtd_threads_prontas, pdir_atual_fisico;
-    unsigned int pid_thread1, pid_thread2, pilha_thread1, pilha_thread2;
-    unsigned int erro[4] = {0, 0, 0, 0};
-    unsigned char msg[100], *imagem;
+void Testes::testar_processo(Processo& p, DESCRITOR desc) {
+    uint32_t qtd_threads_proc, qtd_threads_prontas, pdir_atual_fisico;
+    PID pid_thread1, pid_thread2, pilha_thread1, pilha_thread2;
+    uint32_t erro[4] = {0, 0, 0, 0};
+    uint8_t msg[100], *imagem;
 
     qtd_threads_proc = p.threads.tamanho();
     qtd_threads_prontas = escalonador.threads_prontas.tamanho();
@@ -288,7 +289,7 @@ void Testes::testar_processo(Processo& p, int desc) {
         erro[0] = 1; // contabilização das threads
     }
 
-    for (int i = 0; i < 3; i++) {
+    for (int32_t i = 0; i < 3; i++) {
         switch (i) {
         case 0:
             memcpy(msg, "contabilizacao dos threads ", 28);

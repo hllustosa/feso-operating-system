@@ -11,20 +11,20 @@ template <class T> struct Item {
 
 // Classe Lista
 template <class T> class Lista {
-    unsigned long ult_elemento_acessado;
-    unsigned long _tamanho;
+    size_t ult_elemento_acessado;
+    size_t _tamanho;
 
     Item<T>* ult_elemento_acessado_ptr;
     Item<T>* primeiro;
-    Item<T>* obter_item(unsigned long);
+    Item<T>* obter_item(size_t);
 
   public:
     Lista();
-    T& operator[](unsigned long indice);
+    T& operator[](size_t indice);
     void adicionar(T item);
-    void adicionar_em(unsigned long pos, T item);
-    void remover(unsigned long indice);
-    unsigned long tamanho();
+    void adicionar_em(size_t pos, T item);
+    void remover(size_t indice);
+    size_t tamanho();
     void limpar();
 };
 
@@ -37,9 +37,9 @@ template <class T> Lista<T>::Lista() {
 }
 
 // Obtem um item da Lista
-template <class T> Item<T>* Lista<T>::obter_item(unsigned long indice) {
+template <class T> Item<T>* Lista<T>::obter_item(size_t indice) {
     // indice deve ser maior que 0 e menor que o tamanho da estrutura
-    int pos = 0;
+    size_t pos = 0;
     Item<T>* aux = primeiro;
 
     if ((indice > 0) && (indice < _tamanho)) {
@@ -58,7 +58,7 @@ template <class T> Item<T>* Lista<T>::obter_item(unsigned long indice) {
 }
 
 // Operador [] para acessar elemenos como uma em matriz
-template <class T> T& Lista<T>::operator[](unsigned long indice) {
+template <class T> T& Lista<T>::operator[](size_t indice) {
     // otimizacao para acessos sequenciais. Caso o item solicitado seja o sucessor do ultimo
     // item selecionado, retornar o que está em cache
     if ((ult_elemento_acessado + 1 == indice) && (ult_elemento_acessado != -1)) {
@@ -99,7 +99,7 @@ template <class T> void Lista<T>::adicionar(T item) {
 }
 
 // Adicionar elementos em uma posição específica
-template <class T> void Lista<T>::adicionar_em(unsigned long pos, T item) {
+template <class T> void Lista<T>::adicionar_em(size_t pos, T item) {
     if ((pos > 0) && (pos < _tamanho)) {
         // obtendo item na posicao especificada
         Item<T>* atual = obter_item(pos);
@@ -140,7 +140,7 @@ template <class T> void Lista<T>::adicionar_em(unsigned long pos, T item) {
 }
 
 // Remover elementos de uma posição da lista
-template <class T> void Lista<T>::remover(unsigned long indice) {
+template <class T> void Lista<T>::remover(size_t indice) {
     if (_tamanho > 0) {
         if (indice == 0) {
             Item<T>* aux = primeiro;
@@ -176,7 +176,7 @@ template <class T> void Lista<T>::remover(unsigned long indice) {
 }
 
 // Obter o tamanho da lista
-template <class T> unsigned long Lista<T>::tamanho() {
+template <class T> size_t Lista<T>::tamanho() {
     return _tamanho;
 }
 

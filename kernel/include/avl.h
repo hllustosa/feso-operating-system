@@ -10,10 +10,10 @@
  *Árvore balanceçada utilizada para estruturas com acesso pontual rápido.
  */
 template <class T> class Avl {
-    int altura; /*!<Altura da árvore. */
-    unsigned int
+    int32_t altura; /*!<Altura da árvore. */
+    uint32_t
         indice; /*!<Variável que mantém o índice sendo buscado ou inserido durante uma operação. */
-    unsigned int qtd_itens; /*!<Número de itens armazenado na árvore. */
+    uint32_t qtd_itens; /*!<Número de itens armazenado na árvore. */
     Avl<T>* esq;            /*!<Sub-árvore à esquerda. */
     Avl<T>* dir;            /*!<Sub-árvore à direta. */
 
@@ -43,12 +43,12 @@ template <class T> class Avl {
     /**
      *Insere um novo item na árvore.
      */
-    static Avl<T>* inserir(Avl<T>** arv, unsigned int indice, T elemento);
+    static Avl<T>* inserir(Avl<T>** arv, uint32_t indice, T elemento);
 
     /**
      *Remove um item da árvore.
      */
-    static Avl<T>* remover(Avl<T>* arv, unsigned int indice);
+    static Avl<T>* remover(Avl<T>* arv, uint32_t indice);
 
     /**
      *Obtém o item com maior índice associado.
@@ -63,17 +63,17 @@ template <class T> class Avl {
     /**
      *Obtém um elemento com um índice especifico.
      */
-    static Avl<T>* obter_elemento(Avl<T>* arv, unsigned int indice);
+    static Avl<T>* obter_elemento(Avl<T>* arv, uint32_t indice);
 
     /**
      *Função usada para depuração.
      */
-    static void dump(Avl<T>* arv, int n);
+    static void dump(Avl<T>* arv, int32_t n);
 };
 
-template <class T> static void Avl<T>::dump(Avl<T>* arv, int n) {
+template <class T> static void Avl<T>::dump(Avl<T>* arv, int32_t n) {
     if (arv != NULL) {
-        for (int i = 0; i <= n; i++) {
+        for (int32_t i = 0; i <= n; i++) {
             // my_printf("--");
         }
         // my_printf(" %d\n", arv->indice);
@@ -89,10 +89,10 @@ template <class T> Avl<T>* Avl<T>::rot_esq() {
     this->esq = arv->dir;
     arv->dir = this;
 
-    unsigned int alt1 = MAIOR(this->esq != NULL ? this->esq->altura : -1,
+    uint32_t alt1 = MAIOR(this->esq != NULL ? this->esq->altura : -1,
                               this->dir != NULL ? this->dir->altura : -1);
     this->altura = alt1 + 1;
-    unsigned int alt2 = MAIOR(arv->esq != NULL ? arv->esq->altura : -1, this->altura);
+    uint32_t alt2 = MAIOR(arv->esq != NULL ? arv->esq->altura : -1, this->altura);
     arv->altura = alt2 + 1;
 
     return arv;
@@ -105,11 +105,11 @@ template <class T> Avl<T>* Avl<T>::rot_dir() {
     this->dir = arv->esq;
     arv->esq = this;
 
-    int alt1 = MAIOR(this->esq != NULL ? this->esq->altura : -1,
+    int32_t alt1 = MAIOR(this->esq != NULL ? this->esq->altura : -1,
                      this->dir != NULL ? this->dir->altura : -1);
     this->altura = alt1 + 1;
 
-    int alt2 = MAIOR(arv->dir != NULL ? arv->dir->altura : -1, this->altura);
+    int32_t alt2 = MAIOR(arv->dir != NULL ? arv->dir->altura : -1, this->altura);
     arv->altura = alt2 + 1;
 
     return arv;
@@ -145,7 +145,7 @@ template <class T> static Avl<T>* Avl<T>::minimo(Avl<T>* arv) {
     }
 }
 
-template <class T> static Avl<T>* Avl<T>::inserir(Avl<T>** arv, unsigned int indice, T elemento) {
+template <class T> static Avl<T>* Avl<T>::inserir(Avl<T>** arv, uint32_t indice, T elemento) {
     // inserindo em nó  folha
     if ((*arv) == NULL) {
         (*arv) = (Avl<T>*)kmalloc(sizeof(struct Avl<T>));
@@ -186,14 +186,14 @@ template <class T> static Avl<T>* Avl<T>::inserir(Avl<T>** arv, unsigned int ind
         }
     }
 
-    int aux = MAIOR((*arv)->esq != NULL ? (*arv)->esq->altura : -1,
+    int32_t aux = MAIOR((*arv)->esq != NULL ? (*arv)->esq->altura : -1,
                     (*arv)->dir != NULL ? (*arv)->dir->altura : -1);
     (*arv)->altura = aux + 1;
 
     return (*arv);
 }
 
-template <class T> static Avl<T>* Avl<T>::remover(Avl<T>* arv, unsigned int indice) {
+template <class T> static Avl<T>* Avl<T>::remover(Avl<T>* arv, uint32_t indice) {
     if (arv == NULL) {
         return arv;
     } else if (arv->indice < indice) {
@@ -246,14 +246,14 @@ template <class T> static Avl<T>* Avl<T>::remover(Avl<T>* arv, unsigned int indi
         }
     }
 
-    unsigned int aux =
+    uint32_t aux =
         MAIOR(arv->esq != NULL ? arv->esq->altura : -1, arv->dir != NULL ? arv->dir->altura : -1);
     arv->altura = aux + 1;
 
     return arv;
 }
 
-template <class T> static Avl<T>* Avl<T>::obter_elemento(Avl<T>* arv, unsigned int indice) {
+template <class T> static Avl<T>* Avl<T>::obter_elemento(Avl<T>* arv, uint32_t indice) {
     if (arv == NULL) {
         return NULL;
     } else if (arv->indice == indice) {
@@ -271,25 +271,25 @@ template <class T> class Arvore : public Recurso {
     Avl<T>* arvore;
 
   public:
-    void adicionar(unsigned int chave, T item);
-    void remover(unsigned int chave);
-    T& operator[](unsigned int chave);
+    void adicionar(uint32_t chave, T item);
+    void remover(uint32_t chave);
+    T& operator[](uint32_t chave);
     void dump();
 };
 
-template <class T> void Arvore<T>::adicionar(unsigned int chave, T item) {
+template <class T> void Arvore<T>::adicionar(uint32_t chave, T item) {
     down();
     Avl<T>::inserir(&arvore, chave, item);
     up();
 }
 
-template <class T> void Arvore<T>::remover(unsigned int chave) {
+template <class T> void Arvore<T>::remover(uint32_t chave) {
     down();
     arvore = Avl<T>::remover(arvore, chave);
     up();
 }
 
-template <class T> T& Arvore<T>::operator[](unsigned int chave) {
+template <class T> T& Arvore<T>::operator[](uint32_t chave) {
     down();
     Avl<T>* arv = Avl<T>::obter_elemento(arvore, chave);
     up();

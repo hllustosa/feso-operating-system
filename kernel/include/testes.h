@@ -12,7 +12,7 @@ class Testes {
     void testar_mem_fisica();
     void testar_mem_virtual();
     void testar_escalonador();
-    void testar_processo(Processo& p, int desc);
+    void testar_processo(Processo& p, DESCRITOR desc);
     void testar_entregador();
     void testar_vfs();
 };

@@ -1,6 +1,7 @@
 #ifndef _MENSAGEM
 #define _MENSAGEM
 
+#include "hal/tipos.hpp"
 #include "avl.h"
 #include "irq.h"
 #include "lista.h"
@@ -22,15 +23,15 @@
 /**
  * Constantes para os tipos de mensagens.
  */
-const int MSG_COMUM = -1;
-const int MSG_IRQ = -2;
-const int MSG_EVT = -3;
-const int MSG_QLQR_PORTA = -1;
-const int NAO_HA_MSGS = 0;
-const int MSG_SUCESSO = 1;
-const int MSG_ERR_PROC_NAO_EXISTE = 5;
-const int MSG_ERR_PORTA_NAO_ATIVA = 6;
-const int MSG_ERR_PORTA_OCUPADA = 7;
+constexpr int32_t MSG_COMUM = -1;
+constexpr int32_t MSG_IRQ = -2;
+constexpr int32_t MSG_EVT = -3;
+constexpr int32_t MSG_QLQR_PORTA = -1;
+constexpr int32_t NAO_HA_MSGS = 0;
+constexpr int32_t MSG_SUCESSO = 1;
+constexpr int32_t MSG_ERR_PROC_NAO_EXISTE = 5;
+constexpr int32_t MSG_ERR_PORTA_NAO_ATIVA = 6;
+constexpr int32_t MSG_ERR_PORTA_OCUPADA = 7;
 
 #define TAM_MAX_MSG 100
 #define TAM_BUFFER_EVENTO 80
@@ -40,8 +41,8 @@ const int MSG_ERR_PORTA_OCUPADA = 7;
  */
 struct Evento {
     char num;                      /*!<Número do evento. */
-    int param1;                    /*!<Parâmetro 1 do evento. */
-    int param2;                    /*!<Parâmetro 2 do evento. */
+    int32_t param1;                /*!<Parâmetro 1 do evento. */
+    int32_t param2;                /*!<Parâmetro 2 do evento. */
     char dados[TAM_BUFFER_EVENTO]; /*!<Buffer com os dados. */
 };
 
@@ -49,20 +50,20 @@ struct Evento {
  * Struct que representa uma porta para a troca de mensagens.
  */
 struct Porta {
-    unsigned int numero;          /*!<Número da porta. */
-    unsigned int pid_responsavel; /*!<Pid do processo servidor que alocou a porta. */
+    uint32_t numero; /*!<Número da porta. */
+    PID pid_responsavel; /*!<Pid do processo servidor que alocou a porta. */
 };
 
 /**
  * Struct que representa uma mensagem .
  */
 struct Mensagem {
-    int sinalizar_recebimento;  /*!<Valor lógico para indicar se o recebimento da mensagem deve ser
+    int32_t sinalizar_recebimento; /*!<Valor lógico para indicar se o recebimento da mensagem deve ser
                                    sinalizado ao emissor. */
-    int tipo;                   /*!<Tipo da mensagem dada pelas constantes no começo do arquivo. */
-    unsigned int pid_remetente; /*!<PID do processo de origem.. */
-    unsigned int porta_destino; /*!<Número da porta de destino. */
-    unsigned char conteudo[TAM_MAX_MSG]; /*!<Buffer com conteúdo da mensagem. */
+    int32_t tipo;                   /*!<Tipo da mensagem dada pelas constantes no começo do arquivo. */
+    PID pid_remetente; /*!<PID do processo de origem.. */
+    uint32_t porta_destino; /*!<Número da porta de destino. */
+    uint8_t conteudo[TAM_MAX_MSG]; /*!<Buffer com conteúdo da mensagem. */
 };
 
 /**
@@ -72,21 +73,21 @@ struct Mensagem {
  * ocorreram.
  */
 class Entregador : public Recurso {
-    Lista<int> kernel_listeners; /*!<Lista de processos listeners de todos os eventos do kernel. */
-    Lista<int> kernel_listeners_evt_proc_criado;      /*!<Lista de processos listeners do evento de
+    Lista<PID> kernel_listeners; /*!<Lista de processos listeners de todos os eventos do kernel. */
+    Lista<PID> kernel_listeners_evt_proc_criado;      /*!<Lista de processos listeners do evento de
                                                           criação de processos. */
-    Lista<int> kernel_listeners_evt_proc_destruido;   /*!<Lista de processos listeners do evento de
+    Lista<PID> kernel_listeners_evt_proc_destruido;   /*!<Lista de processos listeners do evento de
                                                           remoção de processos. */
-    Lista<int> kernel_listeners_evt_porta_alocada;    /*!<Lista de processos listeners do evento de
+    Lista<PID> kernel_listeners_evt_porta_alocada;    /*!<Lista de processos listeners do evento de
                                                           porta alocada. */
-    Lista<int> kernel_listeners_evt_porta_desalocada; /*!<Lista de processos listeners do evento de
+    Lista<PID> kernel_listeners_evt_porta_desalocada; /*!<Lista de processos listeners do evento de
                                                           porta desalocada. */
-    Lista<int>
+    Lista<PID>
         kernel_listeners_evt_vfs; /*!<Lista de processos listeners de eventos relativos ao VFS. */
-    Lista<int> kernel_listeners_exception; /*!<Lista de processos listeners de evetos relativos à
+    Lista<PID> kernel_listeners_exception; /*!<Lista de processos listeners de evetos relativos à
                                                exceções. */
     Arvore<Porta> portas;       /*!<Estrutura contendo dados sobre as portas alocadas. */
-    Lista<int> portas_alocadas; /*!<Lista de portas alocadas atualmente. */
+    Lista<uint32_t> portas_alocadas; /*!<Lista de portas alocadas atualmente. */
 
   public:
     /**
@@ -103,30 +104,30 @@ class Entregador : public Recurso {
      *método verifica se existe uma thread que tenha alocado a porta e envia uma mensagem para essa
      **thread.
      */
-    void notificar_irq(REGS* r, int irq_num);
+    void notificar_irq(REGS* r, NUMERO_IRQ irq_num);
 
     /**
      *Método executado sempre que algum evento ocorre do Kernel ocorre.  O método consulta as listas
      *de listeners e envia uma mensagem para cada processo contido na lista de listeners referente
      *ao 	 *evento ocorrido.
      */
-    void notificar_evento(char* dados, int evt_num);
+    void notificar_evento(char* dados, int32_t evt_num);
 
     /**
      *Obtém os dados da porta com base em seu número.
      */
-    Porta& obter_porta(int num);
+    Porta& obter_porta(uint32_t num);
 
     /**
      *Aloca a porta cujo número é indicado pelo parâmetro porta para thread indicada pelo parâmetro
      *PID. Apenas processos servidores podem alocar portas abaixo do número 1000.
      */
-    int adicionar_listener(unsigned pid, unsigned porta);
+    int32_t adicionar_listener(PID pid, uint32_t porta);
 
     /**
      *Desaloca a porta cujo número é especificado pelo parâmetro porta.
      */
-    void remover_listener(unsigned porta);
+    void remover_listener(uint32_t porta);
 
     /**
      *Envia uma mensagem com o conteúdo da cadeia indicada pelo parâmetro msg da thread especificada
@@ -136,8 +137,8 @@ class Entregador : public Recurso {
      *alterado 		*para pronto, caso ela esteja em estado de espera. O parâmetro indica se a
      *mensagem é uma IRQ, evento do Kernel, ou mensagem convencional.
      */
-    int tratar_envio_pid(unsigned pid_origem, unsigned pid_destino, int tipo,
-                         unsigned char msg[TAM_MAX_MSG]);
+    int32_t tratar_envio_pid(PID pid_origem, PID pid_destino, int32_t tipo,
+                             uint8_t msg[TAM_MAX_MSG]);
 
     /**
      *Envia uma mensagem contida no parâmetro msg, da thread especificada pelo parâmetro pid, para a
@@ -148,8 +149,8 @@ class Entregador : public Recurso {
      *ser acordada no momento em que thread de destino executada uma chamada "receber" ao sistema
      *operacional.
      */
-    int tratar_envio(REGS* r, unsigned pid, unsigned porta, int sinalizar,
-                     unsigned char msg[TAM_MAX_MSG]);
+    int32_t tratar_envio(REGS* r, PID pid, uint32_t porta, int32_t sinalizar,
+                         uint8_t msg[TAM_MAX_MSG]);
 
     /**
      *Verifica se a thread especificada pelo parâmetro pid possui em sua lista de mensagens alguma
@@ -157,7 +158,7 @@ class Entregador : public Recurso {
      **copiada para posição de memória especificado pelo parâmetro mensagem. Caso não existam
      *mensagens, o estado da thread é alterado para em espera.
      */
-    int tratar_recebimento(REGS* r, unsigned pid, unsigned char* msg, int porta);
+    int32_t tratar_recebimento(REGS* r, PID pid, uint8_t* msg, int32_t porta);
 
     /**
      *Armazena no arquivo especificado pelo parâmetro arq, uma lista contendo as portas alocadas, e

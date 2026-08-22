@@ -48,7 +48,7 @@ char* conteudo_ajuda[] = {"exec          \"nome do arquivo\" [param1] [param2] .
 
 void exec(char cmd[QTD_PARAM][TAM_PARAM]) {
     char comando[256], param[512];
-    int argc = 0;
+    int32_t argc = 0;
 
     // zerando o nome do arquivo e a lista de parametros
     memset(comando, '\0', 256);
@@ -63,7 +63,7 @@ void exec(char cmd[QTD_PARAM][TAM_PARAM]) {
     strcat(comando, cmd[1]);
 
     // unindo parâmetros	em uma única string
-    for (int i = 2; i < 10; i++) {
+    for (int32_t i = 2; i < 10; i++) {
         if (cmd[i][0] != '\0') {
             strcat(param, cmd[i]);
             strcat(param, " ");
@@ -74,7 +74,7 @@ void exec(char cmd[QTD_PARAM][TAM_PARAM]) {
     }
 
     // executando
-    int ret = executar(comando, argc, param);
+    int32_t ret = executar(comando, argc, param);
 
     // verificando resultado
     if (ret != PROC_SUCESSO) {
@@ -105,7 +105,7 @@ void novo(char cmd[QTD_PARAM][TAM_PARAM]) {
     strcat(path, cmd[1]);
 
     // verificando se o aquivo já existe
-    int descritor = abrir(path, 'b');
+    DESCRITOR descritor = abrir(path, 'b');
 
     // caso o arquivo não exista, então criá-lo
     if (descritor < 0) {
@@ -151,7 +151,7 @@ void nova_pasta(char cmd[QTD_PARAM][TAM_PARAM]) {
 
     strcat(path, cmd[1]);
 
-    int descritor = abrir(path, 'd');
+    DESCRITOR descritor = abrir(path, 'd');
 
     if (descritor < 0) {
         descritor = abrir(path, 'D');
@@ -198,24 +198,24 @@ void listar(char cmd[QTD_PARAM][TAM_PARAM]) {
         strcat(path, cmd[1]);
     }
 
-    int pasta = abrir(path, 'd');
+    int32_t pasta = abrir(path, 'd');
 
     /* DEBUG listar: remover depois do teste */
     // printf("[DBG listar] path=%s abrir_ret=%d\n", path, pasta);
 
     if (pasta > 0) {
-        int bytes_lidos = ler(pasta, dados, 512);
-        int* a_desc = (int*)dados;
+        int32_t bytes_lidos = ler(pasta, dados, 512);
+        int32_t* a_desc = (int32_t*)dados;
 
-        for (int i = 1; i <= a_desc[0]; i++) {
-            int info_ret = obter_info_arq(a_desc[i], info);
+        for (int32_t i = 1; i <= a_desc[0]; i++) {
+            int32_t info_ret = obter_info_arq(a_desc[i], info);
             arq = (Arq_Info*)info;
 
-            int val = strlen(arq->nome);
-            int pos = 0;
+            int32_t val = strlen(arq->nome);
+            int32_t pos = 0;
             printf("%s %d\n", arq->nome, a_desc[0]);
             continue;
-            for (int aux = val; aux < 20; aux++) {
+            for (int32_t aux = val; aux < 20; aux++) {
                 espaco[pos++] = ' ';
             }
 
@@ -225,7 +225,7 @@ void listar(char cmd[QTD_PARAM][TAM_PARAM]) {
             if ((arq->tipo == VFS_DIR) || (arq->tipo == VFS_MNT_DIR)) {
                 printf(" DIR1\n");
             } else {
-                int tamanho_do_arquivo;
+                int32_t tamanho_do_arquivo;
 
                 if (arq->tamanho == 0) {
                     tamanho_do_arquivo = arq->tamanho_em_disco;
@@ -257,8 +257,8 @@ void remover(char cmd[QTD_PARAM][TAM_PARAM]) {
 
     strcat(path, cmd[1]);
 
-    int descritor = abrir(path, 'b');
-    int descritor2 = abrir(path, 'd');
+    DESCRITOR descritor = abrir(path, 'b');
+    int32_t descritor2 = abrir(path, 'd');
 
     if ((descritor < 0) && (descritor2 < 0)) {
         switch (descritor) {
@@ -273,7 +273,7 @@ void remover(char cmd[QTD_PARAM][TAM_PARAM]) {
             break;
         }
     } else {
-        int ret;
+        int32_t ret;
 
         if (descritor > 0) {
             ret = excluir(descritor);
@@ -290,9 +290,9 @@ void remover(char cmd[QTD_PARAM][TAM_PARAM]) {
     }
 }
 
-int copiar(char cmd[QTD_PARAM][TAM_PARAM]) {
+int32_t copiar(char cmd[QTD_PARAM][TAM_PARAM]) {
     Arq_Info* arq;
-    int descritores[2], ret, erro = 1;
+    int32_t descritores[2], ret, erro = 1;
     char path_origem[100], path_destino[100], info[100], bloco[512];
 
     // zerando caminhos
@@ -393,7 +393,7 @@ void ir(char cmd[QTD_PARAM][TAM_PARAM]) {
 
     strcat(path, cmd[1]);
 
-    int ret = abrir(path, 'd');
+    int32_t ret = abrir(path, 'd');
 
     if (ret != VFS_DIR_NAO_ENCONTRADO) {
         if (cmd[1][0] != '\0') {
@@ -411,10 +411,10 @@ void ir(char cmd[QTD_PARAM][TAM_PARAM]) {
 }
 
 void voltar(char cmd[QTD_PARAM][TAM_PARAM]) {
-    int tam = strlen(pasta_atual);
+    int32_t tam = strlen(pasta_atual);
     if (tam > 1) {
-        int pos = tam - 1;
-        int qtd_barras = 0;
+        int32_t pos = tam - 1;
+        int32_t qtd_barras = 0;
 
         while (qtd_barras < 2) {
             if (pasta_atual[pos] == '/') {
@@ -437,7 +437,7 @@ void renomear(char cmd[QTD_PARAM][TAM_PARAM]) {
 }
 
 void proc(char cmd[QTD_PARAM][TAM_PARAM]) {
-    int ret;
+    int32_t ret;
     char path[100];
     char linha[100];
     memset(path, '\0', 100);
@@ -447,13 +447,13 @@ void proc(char cmd[QTD_PARAM][TAM_PARAM]) {
     printf("\n");
     obter_info_kernel(path, INFO_PROCESSOS);
 
-    int desc = abrir(path, 'A');
+    DESCRITOR desc = abrir(path, 'A');
 
     struct Proc {
-        int pid;
+        PID pid;
         char nome[40];
-        int threads;
-        int tamanho;
+        int32_t threads;
+        int32_t tamanho;
     };
 
     Proc p;
@@ -470,7 +470,7 @@ void proc(char cmd[QTD_PARAM][TAM_PARAM]) {
 }
 
 void portas(char cmd[QTD_PARAM][TAM_PARAM]) {
-    int ret;
+    int32_t ret;
     char path[100];
     char linha[100];
     memset(path, '\0', 100);
@@ -480,11 +480,11 @@ void portas(char cmd[QTD_PARAM][TAM_PARAM]) {
     printf("\n");
     obter_info_kernel(path, INFO_MENSAGENS);
 
-    int desc = abrir(path, 'A');
+    DESCRITOR desc = abrir(path, 'A');
 
     struct Port {
-        int pid;
-        int porta;
+        PID pid;
+        int32_t porta;
     };
 
     printf("PID   PORTA\n");
@@ -501,7 +501,7 @@ void portas(char cmd[QTD_PARAM][TAM_PARAM]) {
 }
 
 void mem(char cmd[QTD_PARAM][TAM_PARAM]) {
-    int ret;
+    int32_t ret;
     char path[100];
     char linha[100];
     memset(path, '\0', 100);
@@ -511,7 +511,7 @@ void mem(char cmd[QTD_PARAM][TAM_PARAM]) {
     printf("\n");
     obter_info_kernel(path, INFO_MEMORIA);
 
-    int desc = abrir(path, 'A');
+    DESCRITOR desc = abrir(path, 'A');
 
     do {
         ret = ler(desc, linha, 100);
@@ -529,20 +529,20 @@ void limpar(char cmd[QTD_PARAM][TAM_PARAM]) {
 
 void ajuda(char cmd[QTD_PARAM][TAM_PARAM]) {
     printf("\n");
-    for (int i = 0; i < QTD_CMD - 1; i++) {
+    for (int32_t i = 0; i < QTD_CMD - 1; i++) {
         printf("%s", conteudo_ajuda[i]);
     }
     printf("\n");
 }
 
 void finalizar(char cmd[QTD_PARAM][TAM_PARAM]) {
-    int pid = atoi(cmd[1]);
+    PID pid = atoi(cmd[1]);
     finalizar_proceso(pid);
 }
 
 void executar_comando(char cmd[QTD_PARAM][TAM_PARAM], char* cmd_inteiro) {
-    int cod_cmd = -1;
-    for (int i = 0; i < QTD_CMD; i++) {
+    int32_t cod_cmd = -1;
+    for (int32_t i = 0; i < QTD_CMD; i++) {
         if (!strcmp(cmd[0], lista_comandos[i])) {
             cod_cmd = i;
             break;
@@ -602,13 +602,13 @@ void executar_comando(char cmd[QTD_PARAM][TAM_PARAM], char* cmd_inteiro) {
 }
 
 void analisar_comando(char* comando) {
-    int pos = 0;
+    int32_t pos = 0;
     char* tok;
 
     tok = strtok(comando, " ");
 
     // limpando comando e parâmetros
-    for (int i = 0; i < QTD_PARAM; i++) {
+    for (int32_t i = 0; i < QTD_PARAM; i++) {
         memset(comando_analisado[i], '\0', TAM_PARAM);
     }
 
@@ -619,12 +619,12 @@ void analisar_comando(char* comando) {
     }
 }
 
-volatile int entrou = 0;
-volatile int cont = 0;
+volatile int32_t entrou = 0;
+volatile int32_t cont = 0;
 
 volatile char tecla;
 
-main(int argc, char* args[]) {
+main(int32_t argc, char* args[]) {
     char comando[512];
 
     while (true) {
@@ -638,7 +638,7 @@ main(int argc, char* args[]) {
         executar_comando(comando_analisado, comando);
         memset(comando, '\0', 512);
 
-        for (int i = 0; i < QTD_PARAM; i++) {
+        for (int32_t i = 0; i < QTD_PARAM; i++) {
             memset(comando_analisado[i], '\0', TAM_PARAM);
         }
     }

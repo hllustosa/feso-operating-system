@@ -54,40 +54,40 @@
         x = 0;                                                                                     \
     }
 
-int ide_identificar(unsigned short* buf, unsigned int bus, unsigned int drive, unsigned int tipo);
+int32_t ide_identificar(uint16_t* buf, uint32_t bus, uint32_t drive, uint32_t tipo);
 void ide_inicializar();
 void ide_adicionar_solicitacoes(char* msg);
 void tratar_solicitacoes();
 void aguardar_timeout();
-int ide_selecionar_drive(unsigned int bus, unsigned int drive, unsigned int tam_setor);
-int ide_ler_setor_atapi(unsigned int bus, unsigned int drive, unsigned int lba,
-                        unsigned char* buffer);
-int ide_ler_setor_ata(unsigned int bus, unsigned int drive, unsigned int lba,
-                      unsigned char* buffer);
-int ide_escrever_setor_ata(unsigned int bus, unsigned int drive, unsigned int lba,
-                           unsigned char* buffer);
+int32_t ide_selecionar_drive(uint32_t bus, uint32_t drive, uint32_t tam_setor);
+int32_t ide_ler_setor_atapi(uint32_t bus, uint32_t drive, uint32_t lba,
+                        uint8_t* buffer);
+int32_t ide_ler_setor_ata(uint32_t bus, uint32_t drive, uint32_t lba,
+                      uint8_t* buffer);
+int32_t ide_escrever_setor_ata(uint32_t bus, uint32_t drive, uint32_t lba,
+                           uint8_t* buffer);
 
 struct Bloco_Ide {
-    int codigo;
-    int pid;
-    int lba;
-    int param1;
-    int param2;
-    int param3;
-    unsigned char arquivo[50];
+    int32_t codigo;
+    PID pid;
+    int32_t lba;
+    int32_t param1;
+    int32_t param2;
+    int32_t param3;
+    uint8_t arquivo[50];
 };
 
 Lista<Bloco_Ide> solicitacoes;
 
-int driver_ata;
-int bus_ata;
-int driver_atapi;
-int bus_atapi;
-volatile int timeout;
-volatile int em_espera;
+int32_t driver_ata;
+int32_t bus_ata;
+int32_t driver_atapi;
+int32_t bus_atapi;
+volatile int32_t timeout;
+volatile int32_t em_espera;
 
-int ide_identificar3(unsigned short* buf, unsigned int bus, unsigned int drive, unsigned int tipo) {
-    int ret = 0;
+int32_t ide_identificar3(uint16_t* buf, uint32_t bus, uint32_t drive, uint32_t tipo) {
+    int32_t ret = 0;
 
     outportb(ATA_DRIVE_SEL(bus), drive);
     ATA_SEL_DELAY(bus); // delay de 400ns
@@ -112,7 +112,7 @@ int ide_identificar3(unsigned short* buf, unsigned int bus, unsigned int drive, 
     ATA_SEL_DELAY(bus);
 
     // polling
-    for (unsigned int i = 0; i < 1000000; i++) {
+    for (uint32_t i = 0; i < 1000000; i++) {
         char val = inportb(ATA_CMD(bus));
 
         if (val == 0) {
@@ -142,9 +142,9 @@ int ide_identificar3(unsigned short* buf, unsigned int bus, unsigned int drive, 
     // identify(buf);
 }
 
-int ide_identificar2(unsigned short* buffer, unsigned int bus, unsigned int drive,
-                     unsigned int tipo) {
-    int sucesso = 1, status;
+int32_t ide_identificar2(uint16_t* buffer, uint32_t bus, uint32_t drive,
+                     uint32_t tipo) {
+    int32_t sucesso = 1, status;
 
     while ((status = inportb(ATA_CMD(bus))) & 0x80) {
         asm volatile("pause");
@@ -206,9 +206,9 @@ int ide_identificar2(unsigned short* buffer, unsigned int bus, unsigned int driv
     return 1;
 }
 
-int ide_identificar(unsigned short* buffer, unsigned int bus, unsigned int drive,
-                    unsigned int tipo) {
-    int cont = 0, status;
+int32_t ide_identificar(uint16_t* buffer, uint32_t bus, uint32_t drive,
+                    uint32_t tipo) {
+    int32_t cont = 0, status;
 
     while ((status = inportb(ATA_CMD(bus))) & 0x80 && ((cont++) < TIMEOUT)) {
         asm volatile("pause");
@@ -288,7 +288,7 @@ int ide_identificar(unsigned short* buffer, unsigned int bus, unsigned int drive
     return tipo;
 }
 
-unsigned short info_identificar[8][256];
+uint16_t info_identificar[8][256];
 
 void ide_inicializar() {
     timeout = 0x00;
@@ -332,7 +332,7 @@ void ide_inicializar() {
     escutar_porta(82);
 
     // dados;
-    int arq = abrir("/dev/ide", 'a');
+    int32_t arq = abrir("/dev/ide", 'a');
     escrever(arq, itoa(bus_ata, 16), 10);
     escrever(arq, "\n", 1);
     escrever(arq, itoa(driver_ata, 16), 10);
@@ -353,7 +353,7 @@ void ide_adicionar_solicitacoes(char* msg) {
 }
 
 void tratar_solicitacoes() {
-    int serv;
+    int32_t serv;
     char msg[100] = "sucesso";
 
     // enquanto houverem solicitações pendentes
@@ -362,19 +362,19 @@ void tratar_solicitacoes() {
 
         // codigo = 0, ler dados ATA
         if (b.codigo == 0 && driver_ata != 0x00) {
-            unsigned char dados[ATA_TAM_SETOR];
+            uint8_t dados[ATA_TAM_SETOR];
             while (!ide_ler_setor_ata(bus_ata, driver_ata, b.lba, dados)) {
                 ;
             }
-            int arq = _abrir(b.arquivo, 'A', &serv);
+            int32_t arq = _abrir(b.arquivo, 'A', &serv);
             escrever(arq, dados, ATA_TAM_SETOR);
             _fechar(arq);
             enviar_msg_pid(b.pid, msg);
         }
         // codigo = 1, escrever dados ATA
         else if (b.codigo == 1 && driver_ata != 0x00) {
-            unsigned char dados[ATA_TAM_SETOR];
-            int arq = _abrir(b.arquivo, 'A', &serv);
+            uint8_t dados[ATA_TAM_SETOR];
+            int32_t arq = _abrir(b.arquivo, 'A', &serv);
             ler(arq, dados, ATA_TAM_SETOR);
             _fechar(arq);
             while (!ide_escrever_setor_ata(bus_ata, driver_ata, b.lba, dados)) {
@@ -384,19 +384,19 @@ void tratar_solicitacoes() {
         }
         // codigo = 2, ler dados ATAPI
         else if (b.codigo == 2 && driver_atapi != 0x00) {
-            unsigned char dados[ATAPI_TAM_SETOR];
+            uint8_t dados[ATAPI_TAM_SETOR];
             while (!ide_ler_setor_atapi(bus_atapi, driver_atapi, b.lba, dados)) {
                 ;
             }
-            int arq = _abrir(b.arquivo, 'A', &serv);
+            int32_t arq = _abrir(b.arquivo, 'A', &serv);
             escrever(arq, dados, ATAPI_TAM_SETOR);
             _fechar(arq);
             enviar_msg_pid(b.pid, msg);
         }
         // código 3, comando identificar
         else if (b.codigo == 3) {
-            unsigned char dados[ATA_TAM_SETOR];
-            unsigned int bus, drive, tipo;
+            uint8_t dados[ATA_TAM_SETOR];
+            uint32_t bus, drive, tipo;
 
             if (b.param1) {
                 bus = ATA_BUS_PRIM;
@@ -416,10 +416,10 @@ void tratar_solicitacoes() {
                 tipo = ATAPI;
             }
 
-            ide_identificar((unsigned short*)dados, bus, drive, tipo);
+            ide_identificar((uint16_t*)dados, bus, drive, tipo);
 
-            int arq = _abrir(b.arquivo, 'A', &serv);
-            escrever(arq, (unsigned char*)dados, ATA_TAM_SETOR);
+            int32_t arq = _abrir(b.arquivo, 'A', &serv);
+            escrever(arq, (uint8_t*)dados, ATA_TAM_SETOR);
             _fechar(arq);
 
             enviar_msg_pid(b.pid, msg);
@@ -430,8 +430,8 @@ void tratar_solicitacoes() {
     }
 }
 
-int ide_selecionar_drive(unsigned int bus, unsigned int drive, unsigned int tam_setor) {
-    int sucesso = 1, status, cont = 0;
+int32_t ide_selecionar_drive(uint32_t bus, uint32_t drive, uint32_t tam_setor) {
+    int32_t sucesso = 1, status, cont = 0;
 
     // Selecionando o driver
     outportb(ATA_DRIVE_SEL(bus), drive & (1 << 4));
@@ -480,13 +480,13 @@ int ide_selecionar_drive(unsigned int bus, unsigned int drive, unsigned int tam_
  * Monta o pacote de comando 0xA8, envia pelo barramento de dados e
  * transfere o retorno para buffer.
  */
-int ide_ler_setor_atapi(unsigned int bus, unsigned int drive, unsigned int lba,
-                        unsigned char* buffer) {
+int32_t ide_ler_setor_atapi(uint32_t bus, uint32_t drive, uint32_t lba,
+                        uint8_t* buffer) {
     // 0xA8 é o comando para leitura de setores
-    unsigned char msg[100];
-    unsigned char cmd_leitura[12] = {0xA8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    unsigned char status;
-    unsigned int tamanho = 0, cont = 0, tipo;
+    uint8_t msg[100];
+    uint8_t cmd_leitura[12] = {0xA8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    uint8_t status;
+    uint32_t tamanho = 0, cont = 0, tipo;
 
     // selecionando drive
     if (ide_selecionar_drive(bus, drive, ATAPI_TAM_SETOR)) {
@@ -498,7 +498,7 @@ int ide_ler_setor_atapi(unsigned int bus, unsigned int drive, unsigned int lba,
         cmd_leitura[5] = (lba >> 0x00) & 0xFF;
 
         // Envia o comando ATAPI
-        outportsw(ATA_DADOS(bus), (unsigned short*)cmd_leitura, 6);
+        outportsw(ATA_DADOS(bus), (uint16_t*)cmd_leitura, 6);
 
         while ((status = inportb(ATA_CMD(bus))) & 0x80 && ((cont++) < TIMEOUT)) {
             asm volatile("pause");
@@ -520,7 +520,7 @@ int ide_ler_setor_atapi(unsigned int bus, unsigned int drive, unsigned int lba,
         cont = 0;
 
         // Obtendo quantidade de bytes lidos
-        tamanho = (((int)inportb(ATA_END3(bus))) << 8) | (int)(inportb(ATA_END2(bus)));
+        tamanho = (((int32_t)inportb(ATA_END3(bus))) << 8) | (int32_t)(inportb(ATA_END2(bus)));
 
         // lendo dados
         inportsw(ATA_DADOS(bus), buffer, tamanho / 2);
@@ -551,10 +551,10 @@ int ide_ler_setor_atapi(unsigned int bus, unsigned int drive, unsigned int lba,
  *
  * Ref.: especificação ATA/ATAPI (registros de status, Device/Head, nIEN, LBA28).
  */
-int ide_ler_setor_ata(unsigned int bus, unsigned int drive, unsigned int lba,
-                      unsigned char* buffer) {
+int32_t ide_ler_setor_ata(uint32_t bus, uint32_t drive, uint32_t lba,
+                      uint8_t* buffer) {
 
-    int sucesso = 1, status;
+    int32_t sucesso = 1, status;
 
     while ((status = inportb(ATA_CMD(bus))) & 0x80) {
         asm volatile("pause");
@@ -618,10 +618,10 @@ int ide_ler_setor_ata(unsigned int bus, unsigned int drive, unsigned int lba,
  *
  * Ref.: especificação ATA/ATAPI (registros de status, Device/Head, nIEN, LBA28).
  */
-int ide_escrever_setor_ata(unsigned int bus, unsigned int drive, unsigned int lba,
-                           unsigned char* buffer) {
+int32_t ide_escrever_setor_ata(uint32_t bus, uint32_t drive, uint32_t lba,
+                           uint8_t* buffer) {
 
-    int sucesso = 1, status;
+    int32_t sucesso = 1, status;
 
     while ((status = inportb(ATA_CMD(bus))) & 0x80) {
         asm volatile("pause");
@@ -666,8 +666,8 @@ int ide_escrever_setor_ata(unsigned int bus, unsigned int drive, unsigned int lb
     // escrevendos dados
     // outportsw(ATA_DADOS(bus), buffer, 256);
 
-    for (int i = 0; i < 256; i++) {
-        outportw(ATA_DADOS(bus), ((unsigned short*)buffer)[i]);
+    for (int32_t i = 0; i < 256; i++) {
+        outportw(ATA_DADOS(bus), ((uint16_t*)buffer)[i]);
     }
 
     // lendo Alternate Status Port
@@ -679,14 +679,14 @@ int ide_escrever_setor_ata(unsigned int bus, unsigned int drive, unsigned int lb
     return 1;
 }
 
-unsigned char mensagem[100];
+uint8_t mensagem[100];
 
-main(int argc, char* args[]) {
+main(int32_t argc, char* args[]) {
     // inicializando driver
     ide_inicializar();
 
     while (TRUE) {
-        int tipo = receber_msg(mensagem, MSG_QLQR_PORTA);
+        int32_t tipo = receber_msg(mensagem, MSG_QLQR_PORTA);
         ide_adicionar_solicitacoes(mensagem);
         tratar_solicitacoes();
     }

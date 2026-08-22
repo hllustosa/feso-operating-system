@@ -7,21 +7,21 @@
 #include "iso9660.h"
 
 Cvoldesc* disco_info;
-unsigned char imagem[2048];
-unsigned char setor[2048];
+uint8_t imagem[2048];
+uint8_t setor[2048];
 
 Lista<Cdir> diretorios_expandir;
 Lista<CArquivo> diretorios_expandir_caminho;
 Arvore<No> mapa;
 
-void Iso9660_recuperar_arquivo(unsigned char* caminho, unsigned int lba, unsigned int tam) {
-    unsigned int num_set_recuperados, serv;
+void Iso9660_recuperar_arquivo(uint8_t* caminho, uint32_t lba, uint32_t tam) {
+    uint32_t num_set_recuperados, serv;
 
-    int arquivo = _abrir(caminho, 'a', &serv);
+    int32_t arquivo = _abrir(caminho, 'a', &serv);
     _fechar(arquivo);
 
     // calculando a quantidade de setores que precisa ser recuperada
-    unsigned int qtd_setores_recuperar = (tam + 2048 - (tam % 2048)) / 2048;
+    uint32_t qtd_setores_recuperar = (tam + 2048 - (tam % 2048)) / 2048;
 
     // recuperando setores e salvando no arquivo do VFS
     for (num_set_recuperados = 0; num_set_recuperados < qtd_setores_recuperar;
@@ -30,11 +30,11 @@ void Iso9660_recuperar_arquivo(unsigned char* caminho, unsigned int lba, unsigne
     }
 }
 
-unsigned char caminho[256];
-unsigned char nome[256];
+uint8_t caminho[256];
+uint8_t nome[256];
 
 void Iso9660_montar() {
-    unsigned int pos;
+    uint32_t pos;
     CArquivo c;
 
     // obtendo informações do diretório raiz
@@ -52,29 +52,29 @@ void Iso9660_montar() {
         Cdir diretorio = diretorios_expandir[0];
 
         // obtendo endereço LBA onde o arquivo do diretório começa
-        unsigned int lba = *((unsigned int*)&diretorio.dloc);
+        uint32_t lba = *((uint32_t*)&diretorio.dloc);
 
         // obtendo tamanho do arquivo do diretório
-        unsigned int tam_dir = *((unsigned int*)&diretorio.dlen);
+        uint32_t tam_dir = *((uint32_t*)&diretorio.dlen);
 
         // recuperando arquivo do diretório
         Iso9660_recuperar_arquivo("/dev/disc_temp", lba, tam_dir);
 
         // alocando espaço para armazenar informações sobre o diretório
-        unsigned char* dados_diretorio = (unsigned char*)malloc(tam_dir);
+        uint8_t* dados_diretorio = (uint8_t*)malloc(tam_dir);
 
         // reabrindo arquivo
-        int temp = abrir("/dev/disc_temp", 'A');
+        int32_t temp = abrir("/dev/disc_temp", 'A');
 
         // lendo dados do diretorio
         ler(temp, dados_diretorio, tam_dir);
         fechar(temp);
 
         // calculando qtd de setores ocupada pelo diretório
-        int qtd_setores_dir = tam_dir / 2048;
+        int32_t qtd_setores_dir = tam_dir / 2048;
 
         // varrendo todos os setores ocupados pelo diretório
-        for (int setor_atual = 0; setor_atual < qtd_setores_dir; setor_atual++) {
+        for (int32_t setor_atual = 0; setor_atual < qtd_setores_dir; setor_atual++) {
             // posição incial dentro de um setor para o arquivo do diretório
             pos = 2048 * setor_atual;
 
@@ -90,7 +90,7 @@ void Iso9660_montar() {
                 memcpy(nome, '\0', 256);
 
                 // obtendo o nome do arquivo
-                for (int aux = 0; aux < entrada_diretorio->namelen; aux++) {
+                for (int32_t aux = 0; aux < entrada_diretorio->namelen; aux++) {
                     if (entrada_diretorio->name[aux] != ';')
                         nome[aux] = entrada_diretorio->name[aux];
                     else
@@ -114,11 +114,11 @@ void Iso9660_montar() {
                         // cria diretório e adiciona a lista de diretório a expandir
                         diretorios_expandir.adicionar(*entrada_diretorio);
 
-                        memcpy((unsigned char*)c.val, caminho, 256);
+                        memcpy((uint8_t*)c.val, caminho, 256);
                         diretorios_expandir_caminho.adicionar(c);
 
                         // fechar(nova_pasta);
-                        int nova_pasta;
+                        int32_t nova_pasta;
 
                         adicionar_no(caminho, -1, &nova_pasta, 90);
                     } else // arquivo comum
@@ -126,18 +126,18 @@ void Iso9660_montar() {
                         //	printf("add %s %s %d\n",nome, entrada_diretorio->name,
                         // entrada_diretorio->namelen);
                         No n;
-                        int novo_descritor;
+                        DESCRITOR novo_descritor;
 
                         // salvando localização (LBA) e tamanho do arquivo
-                        n.lba = *((unsigned int*)&entrada_diretorio->dloc);
-                        n.tam = *((unsigned int*)&entrada_diretorio->dlen);
+                        n.lba = *((uint32_t*)&entrada_diretorio->dloc);
+                        n.tam = *((uint32_t*)&entrada_diretorio->dlen);
 
                         // salvando nome do arquivo
-                        n.nome = (unsigned char*)malloc(256);
+                        n.nome = (uint8_t*)malloc(256);
                         memcpy(n.nome, caminho, 256);
 
                         // cria novo né para o arquivo
-                        int ret = adicionar_no(caminho, n.tam, &novo_descritor, 90);
+                        int32_t ret = adicionar_no(caminho, n.tam, &novo_descritor, 90);
 
                         // adicionando ao mapa de arquivos por LBA
                         n.descritor = novo_descritor;
@@ -146,7 +146,7 @@ void Iso9660_montar() {
                 }
 
                 // variável pos sendo incrementanda com o tamanho do registro
-                pos += (unsigned int)dados_diretorio[pos];
+                pos += (uint32_t)dados_diretorio[pos];
             }
         }
 
@@ -160,10 +160,10 @@ void Iso9660_montar() {
 }
 
 void Iso9660_inicializar() {
-    int tentativas = 0;
+    int32_t tentativas = 0;
 
     // criando arquivo
-    int arq = abrir("/dev/disc_info", 'A');
+    int32_t arq = abrir("/dev/disc_info", 'A');
     fechar(arq);
 
     // criando pasta em que arquivos seráo montados
@@ -201,9 +201,9 @@ void Iso9660_inicializar() {
     }
 }
 
-Iso9660_tratar_msg(unsigned char* msg) {
+Iso9660_tratar_msg(uint8_t* msg) {
     Bloco_Vfs* b = (Bloco_Vfs*)msg;
-    int serv;
+    int32_t serv;
 
     // se o código for igual a 1 (abrir arquivo)
     if (b->cod == VFS_BLOCO_ABRIR) {
@@ -217,7 +217,7 @@ Iso9660_tratar_msg(unsigned char* msg) {
             Iso9660_recuperar_arquivo(b->nome, n.lba, n.tam);
 
             // colocando o descritor do arquivo na mensagem
-            *(int*)msg = b->descritor;
+            *(int32_t*)msg = b->descritor;
         }
 
         // acordad processo cliente
@@ -235,8 +235,8 @@ Iso9660_tratar_msg(unsigned char* msg) {
     }
 }
 
-unsigned char msg[100];
-main(int argc, char* args[]) {
+uint8_t msg[100];
+main(int32_t argc, char* args[]) {
     // inicializar driver
     Iso9660_inicializar();
 

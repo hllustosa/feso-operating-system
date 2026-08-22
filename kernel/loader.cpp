@@ -1,12 +1,13 @@
+#include "hal/tipos.hpp"
 #include "loader.h"
 
 // Executa a análise de um imagem de arquivo e retorna uma lista de seções caso seja um arquivo ELF
 // válido
-Lista<ELF_SEG_T> load_elf_exec(unsigned char* imagem, unsigned int* ponto_entrada,
+Lista<ELF_SEG_T> load_elf_exec(uint8_t* imagem, uint32_t* ponto_entrada,
                                Lista<ELF_SEG_T> secoes) {
     ELF_FILE_T* elf;
     ELF_SEG_T* seg;
-    int i = 0, j = 0;
+    int32_t i = 0, j = 0;
 
     // obtendo cabeçalho do arquivo
     elf = (ELF_FILE_T*)imagem;
@@ -44,7 +45,7 @@ Lista<ELF_SEG_T> load_elf_exec(unsigned char* imagem, unsigned int* ponto_entrad
             return secoes;
         } else if (seg->type == 1) // tipo 1=LOAD (segmento que deve ser carregado na memória)
         {
-            unsigned char* pos = (unsigned char*)elf;
+            uint8_t* pos = (uint8_t*)elf;
             pos += seg->offset;
 
             // adicionando nova seção é lsita

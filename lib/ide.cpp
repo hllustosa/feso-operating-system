@@ -3,8 +3,8 @@
 #include "util.h"
 #include "io.h"
 
-void ler_setor_ata(unsigned char* arq, int lba) {
-    unsigned char msg[100];
+void ler_setor_ata(uint8_t* arq, int32_t lba) {
+    uint8_t msg[100];
 
     // criando bloco
     Bloco_Ide b;
@@ -14,14 +14,14 @@ void ler_setor_ata(unsigned char* arq, int lba) {
     memcpy(b.arquivo, arq, strlen(arq) + 1);
 
     // convertendo para mensagem
-    memcpy(msg, (unsigned char*)&b, sizeof(Bloco_Ide));
+    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Ide));
 
     // enviando
     enviar_receber_msg(82, msg);
 }
 
-void escrever_setor_ata(unsigned char* arq, int lba) {
-    unsigned char msg[100];
+void escrever_setor_ata(uint8_t* arq, int32_t lba) {
+    uint8_t msg[100];
 
     // criando bloco
     Bloco_Ide b;
@@ -31,14 +31,14 @@ void escrever_setor_ata(unsigned char* arq, int lba) {
     memcpy(b.arquivo, arq, strlen(arq) + 1);
 
     // convertendo para mensagem
-    memcpy(msg, (unsigned char*)&b, sizeof(Bloco_Ide));
+    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Ide));
 
     // enviando
     enviar_receber_msg(82, msg);
 }
 
-void ler_setor_atapi(unsigned char* arq, int lba) {
-    unsigned char msg[100];
+void ler_setor_atapi(uint8_t* arq, int32_t lba) {
+    uint8_t msg[100];
 
     // criando bloco
     Bloco_Ide b;
@@ -48,14 +48,14 @@ void ler_setor_atapi(unsigned char* arq, int lba) {
     memcpy(b.arquivo, arq, strlen(arq) + 1);
 
     // convertendo para mensagem
-    memcpy(msg, (unsigned char*)&b, sizeof(Bloco_Ide));
+    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Ide));
 
     // enviando
     enviar_receber_msg(82, msg);
 }
 
-void identificar(unsigned char* arq, unsigned int bus, unsigned int drive, unsigned int tipo) {
-    unsigned char msg[100];
+void identificar(uint8_t* arq, uint32_t bus, uint32_t drive, uint32_t tipo) {
+    uint8_t msg[100];
 
     // criando bloco
     Bloco_Ide b;
@@ -67,7 +67,7 @@ void identificar(unsigned char* arq, unsigned int bus, unsigned int drive, unsig
     memcpy(b.arquivo, arq, strlen(arq) + 1);
 
     // convertendo para mensagem
-    memcpy(msg, (unsigned char*)&b, sizeof(Bloco_Ide));
+    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Ide));
 
     // enviando
     enviar_receber_msg(82, msg);

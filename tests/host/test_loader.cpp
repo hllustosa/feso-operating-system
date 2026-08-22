@@ -1,10 +1,11 @@
+#include "hal/tipos.hpp"
 #include <cassert>
 
-int main() {
-    unsigned char invalido[4] = {0x00, 'E', 'L', 'F'};
+int32_t main() {
+    uint8_t invalido[4] = {0x00, 'E', 'L', 'F'};
     assert(invalido[0] != 0x7F);
 
-    unsigned char valido[4] = {0x7F, 'E', 'L', 'F'};
+    uint8_t valido[4] = {0x7F, 'E', 'L', 'F'};
     assert(valido[0] == 0x7F);
     assert(valido[1] == 'E');
     assert(valido[2] == 'L');

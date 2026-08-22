@@ -12,15 +12,15 @@
 #define MEMORIA_VIDEO 0xC00B8000
 
 // ponteiro para a memória do video
-unsigned short* textmemptr = (unsigned short*)MEMORIA_VIDEO;
-unsigned short* double_buffer;
+uint16_t* textmemptr = (uint16_t*)MEMORIA_VIDEO;
+uint16_t* double_buffer;
 
 // variáveis de controle do cliente
-int atributo = VID_COLOR_BRANCO;
-int cursor_habilitado = 0;
-int mover_cursor_auto = 1;
-int vid_pid_foreground = 0;
-int csr_x = 0, csr_y = 0;
+int32_t atributo = VID_COLOR_BRANCO;
+int32_t cursor_habilitado = 0;
+int32_t mover_cursor_auto = 1;
+int32_t vid_pid_foreground = 0;
+int32_t csr_x = 0, csr_y = 0;
 char vid_arquivo_out[50];
 char terminal_backup[50];
 
@@ -28,7 +28,7 @@ char terminal_backup[50];
 void clock() {
     Relogio r;
     char num[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
-    int cont = 0;
+    int32_t cont = 0;
     while (true) {
         esperar(1000);
         obter_relogio(r);
@@ -63,7 +63,7 @@ void vid_inicializar() {
     memset(mensagem_topo, ' ', 80);
     memcpy(mensagem_topo, "feSO - SISTEMA OPERACIONAL", strlen("feSO - SISTEMA OPERACIONAL"));
 
-    for (int i = 0; i < 80; i++) {
+    for (int32_t i = 0; i < 80; i++) {
         vid_imp_char(mensagem_topo[i], i, 0);
     }
 
@@ -71,7 +71,7 @@ void vid_inicializar() {
     vid_config_color(VID_COLOR_BRANCO, VID_COLOR_PRETO);
 
     // alocando memória para o buffer duplo
-    double_buffer = (unsigned short*)malloc(sizeof(short) * MAX_COLUNAS * MAX_LINHAS);
+    double_buffer = (uint16_t*)malloc(sizeof(int16_t) * MAX_COLUNAS * MAX_LINHAS);
 
     // Thread do clock desabilitada enquanto depuramos I/O do shell
     // criar_thread(clock);
@@ -91,9 +91,9 @@ void vid_recuperar_status(Vid_Status* status) {
     memcpy(status->terminal_backup, terminal_backup, strlen(terminal_backup) + 1);
 
     // salvando console atual no arquivo
-    int arq = abrir(terminal_backup, 'a');
-    for (int i = PRIM_LINHA; i < MAX_LINHAS; i++) {
-        escrever(arq, (unsigned char*)(textmemptr + MAX_COLUNAS * i), MAX_COLUNAS * 2);
+    int32_t arq = abrir(terminal_backup, 'a');
+    for (int32_t i = PRIM_LINHA; i < MAX_LINHAS; i++) {
+        escrever(arq, (uint8_t*)(textmemptr + MAX_COLUNAS * i), MAX_COLUNAS * 2);
     }
     fechar(arq);
 }
@@ -112,9 +112,9 @@ void vid_alterar_processo_foreground(Vid_Status* status) {
     memcpy(terminal_backup, status->terminal_backup, strlen(status->terminal_backup) + 1);
 
     // gravando console atual em arquivo
-    int arq = abrir(terminal_backup, 'A');
-    for (int i = PRIM_LINHA; i < MAX_LINHAS; i++) {
-        ler(arq, (unsigned char*)(textmemptr + MAX_COLUNAS * i), MAX_COLUNAS * 2);
+    int32_t arq = abrir(terminal_backup, 'A');
+    for (int32_t i = PRIM_LINHA; i < MAX_LINHAS; i++) {
+        ler(arq, (uint8_t*)(textmemptr + MAX_COLUNAS * i), MAX_COLUNAS * 2);
     }
     fechar(arq);
     vid_habilitar_cursor(cursor_habilitado);
@@ -149,9 +149,9 @@ void vid_mudar_para_background(Vid_Status* status, Vid_Status* status_background
            strlen(status_background->terminal_backup) + 1);
 
     // lendo console atual em arquivo
-    int arq = abrir(terminal_backup, 'A');
-    for (int i = PRIM_LINHA; i < MAX_LINHAS; i++) {
-        ler(arq, (unsigned char*)(textmemptr + MAX_COLUNAS * i), MAX_COLUNAS * 2);
+    int32_t arq = abrir(terminal_backup, 'A');
+    for (int32_t i = PRIM_LINHA; i < MAX_LINHAS; i++) {
+        ler(arq, (uint8_t*)(textmemptr + MAX_COLUNAS * i), MAX_COLUNAS * 2);
     }
     fechar(arq);
 }
@@ -168,9 +168,9 @@ void vid_mudar_para_foreground(Vid_Status* status, Vid_Status* status_background
     memcpy(status_background->terminal_backup, terminal_backup, strlen(terminal_backup) + 1);
 
     // salvando console em background
-    int arq = abrir(terminal_backup, 'a');
-    for (int i = PRIM_LINHA; i < MAX_LINHAS; i++) {
-        escrever(arq, (unsigned char*)(textmemptr + MAX_COLUNAS * i), MAX_COLUNAS * 2);
+    int32_t arq = abrir(terminal_backup, 'a');
+    for (int32_t i = PRIM_LINHA; i < MAX_LINHAS; i++) {
+        escrever(arq, (uint8_t*)(textmemptr + MAX_COLUNAS * i), MAX_COLUNAS * 2);
     }
     fechar(arq);
 
@@ -187,8 +187,8 @@ void vid_mudar_para_foreground(Vid_Status* status, Vid_Status* status_background
     memcpy(terminal_backup, status->terminal_backup, strlen(status->terminal_backup) + 1);
 }
 
-void vid_atender_solicitacao(int cod, char* out, int param1, int param2, int tam) {
-    unsigned char* buf;
+void vid_atender_solicitacao(int32_t cod, char* out, int32_t param1, int32_t param2, int32_t tam) {
+    uint8_t* buf;
 
     // ler arquivo
     if (tam > 0) {
@@ -196,8 +196,8 @@ void vid_atender_solicitacao(int cod, char* out, int param1, int param2, int tam
             tam = 512;
         }
 
-        buf = (unsigned char*)malloc(tam);
-        int arq = abrir(out, 'A');
+        buf = (uint8_t*)malloc(tam);
+        int32_t arq = abrir(out, 'A');
         ler(arq, buf, tam);
         fechar(arq);
     }
@@ -231,7 +231,7 @@ void vid_atender_solicitacao(int cod, char* out, int param1, int param2, int tam
     }
 
     // enviar msg para acordar o cliente
-    unsigned char msg[100] = "sucesso";
+    uint8_t msg[100] = "sucesso";
     enviar_msg_pid(vid_pid_foreground, msg);
 
     if (tam > 0) {
@@ -240,10 +240,10 @@ void vid_atender_solicitacao(int cod, char* out, int param1, int param2, int tam
 }
 
 //--------------------------------FUNÇÕES DE CONFIGURAÇÃO-------------------------------------------
-void vid_mover_cursor(short x, short y) {
+void vid_mover_cursor(int16_t x, int16_t y) {
     if (cursor_habilitado) {
         // Calculando o endereço de memória para uma posição x e y na tela
-        unsigned int temp = y * 80 + x;
+        uint32_t temp = y * 80 + x;
         outportb(0x3D4, 14);
         outportb(0x3D5, temp >> 8);
         outportb(0x3D4, 15);
@@ -252,13 +252,13 @@ void vid_mover_cursor(short x, short y) {
 }
 
 void vid_limpar_tela() {
-    unsigned branco;
+    uint32_t branco;
 
     // Colocar o valor branco em toda a tela
     branco = 0x20 | (atributo << 8);
 
     // Coloca branco em toda a tela
-    for (int i = PRIM_LINHA; i < MAX_LINHAS; i++) {
+    for (int32_t i = PRIM_LINHA; i < MAX_LINHAS; i++) {
         memsetw(textmemptr + i * MAX_COLUNAS, branco, MAX_COLUNAS);
     }
 
@@ -268,7 +268,7 @@ void vid_limpar_tela() {
 }
 
 // habilita (estado = 1) ou desabilita (estado = 0) o cursor
-void vid_habilitar_cursor(short estado) {
+void vid_habilitar_cursor(int16_t estado) {
     // salvando estado do cursor
     cursor_habilitado = estado;
 
@@ -276,7 +276,7 @@ void vid_habilitar_cursor(short estado) {
     outportb(0x3D4, 0x09);
 
     // obtendo valor para configurar tamanho do cursor
-    int maxlines = inportb(0x3D5);
+    int32_t maxlines = inportb(0x3D5);
     maxlines = maxlines && 0x1f;
     outportb(0x3D4, 0x0A);
 
@@ -293,14 +293,14 @@ void vid_habilitar_cursor(short estado) {
 }
 
 // Altera a cor do texto e do plano de fundo. Ver constantes em video.h
-void vid_config_color(short cor_texto, short cor_background) {
+void vid_config_color(int16_t cor_texto, int16_t cor_background) {
     atributo = (cor_background << 4) | (cor_texto & 0x0F);
 }
 
 // altera a cor do fundo de um posição especifica na tela, sem modificar o caractere
-void vid_alterar_cor_fundo(short cor, int x, int y) {
-    short aux;
-    unsigned short* pos = textmemptr + (y * MAX_COLUNAS + x);
+void vid_alterar_cor_fundo(int16_t cor, int32_t x, int32_t y) {
+    int16_t aux;
+    uint16_t* pos = textmemptr + (y * MAX_COLUNAS + x);
 
     // aux recebe pos
     aux = *pos;
@@ -316,9 +316,9 @@ void vid_alterar_cor_fundo(short cor, int x, int y) {
 }
 
 // altera a cor da fonte de um posição especifica na tela, sem modificar o caractere
-void vid_alterar_cor_fonte(short cor, int x, int y) {
-    short aux;
-    unsigned short* pos = textmemptr + (y * MAX_COLUNAS + x);
+void vid_alterar_cor_fonte(int16_t cor, int32_t x, int32_t y) {
+    int16_t aux;
+    uint16_t* pos = textmemptr + (y * MAX_COLUNAS + x);
 
     // aux recebe pos
     aux = *pos;
@@ -334,8 +334,8 @@ void vid_alterar_cor_fonte(short cor, int x, int y) {
 }
 
 // rola a tela para baixo
-void vid_scroll(int* y) {
-    unsigned branco, temp;
+void vid_scroll(int32_t* y) {
+    uint32_t branco, temp;
 
     branco = 0x20 | (VID_COLOR_BRANCO << 8);
 
@@ -345,8 +345,8 @@ void vid_scroll(int* y) {
         temp = *y - MAX_LINHAS + 2;
 
         // copia os dados de uma linha, para a linha superior
-        memcpy((unsigned char*)(textmemptr + MAX_COLUNAS),
-               (unsigned char*)(textmemptr + temp * MAX_COLUNAS),
+        memcpy((uint8_t*)(textmemptr + MAX_COLUNAS),
+               (uint8_t*)(textmemptr + temp * MAX_COLUNAS),
                (MAX_LINHAS - temp) * MAX_COLUNAS * 2);
 
         // limpa a última linha
@@ -359,10 +359,10 @@ void vid_scroll(int* y) {
 
 //--------------------------------FUNÇÕES DE IMPRESSóO-------------------------------------------
 // imprime uma string na tela
-void vid_imprimir_string(char* texto, int tam) {
+void vid_imprimir_string(char* texto, int32_t tam) {
     mover_cursor_auto = 0;
 
-    for (int i = 0; i < tam; i++) {
+    for (int32_t i = 0; i < tam; i++) {
         vid_imp_char(texto[i]);
     }
 
@@ -370,7 +370,7 @@ void vid_imprimir_string(char* texto, int tam) {
 }
 
 // imprime uma string na tela na posição especificada
-void vid_imprimir_string_pos(char* texto, int tam, int x, int y) {
+void vid_imprimir_string_pos(char* texto, int32_t tam, int32_t x, int32_t y) {
     if ((x >= PRIM_COLUNA) && (x < MAX_COLUNAS) && (y >= PRIM_LINHA) && (y < MAX_COLUNAS)) {
         csr_x = x;
         csr_y = y;
@@ -379,19 +379,19 @@ void vid_imprimir_string_pos(char* texto, int tam, int x, int y) {
 }
 
 // imprime um caractere na tela na posição especificada
-void vid_imp_char(unsigned char c, int x, int y) {
+void vid_imp_char(uint8_t c, int32_t x, int32_t y) {
     // montando atributos
-    unsigned att = atributo << 8;
+    uint32_t att = atributo << 8;
 
     // calculando posição em que o caractere será impresso
-    unsigned short* pos = textmemptr + (y * MAX_COLUNAS + x);
+    uint16_t* pos = textmemptr + (y * MAX_COLUNAS + x);
 
     // colocando caractere e atributos na posição desejada
     *pos = c | att;
 }
 
-void vid_limpar_linha(unsigned int caracteres) {
-    for (int i = 0; i < caracteres; i++) {
+void vid_limpar_linha(uint32_t caracteres) {
+    for (int32_t i = 0; i < caracteres; i++) {
         // caso primeiro caractere da linha não tenha sido alcançado
         if (csr_x != PRIM_COLUNA) {
             // decrementa posição na linha
@@ -409,9 +409,9 @@ void vid_limpar_linha(unsigned int caracteres) {
 
     // copia todos os dados da tela, uma caracatere para a direta
     // a partir da posição do csr_x e do csr_y atual
-    unsigned short* pos = textmemptr + (csr_y * MAX_COLUNAS + csr_x);
-    memcpy((unsigned char*)pos, (unsigned char*)(pos + 1),
-           MAX_COLUNAS * MAX_LINHAS * sizeof(short));
+    uint16_t* pos = textmemptr + (csr_y * MAX_COLUNAS + csr_x);
+    memcpy((uint8_t*)pos, (uint8_t*)(pos + 1),
+           MAX_COLUNAS * MAX_LINHAS * sizeof(int16_t));
     // testando o o cursor para verificar se ele chegou ao final da linha
     if (csr_x >= MAX_COLUNAS) {
         // retorna a primeira posição da linha
@@ -427,7 +427,7 @@ void vid_limpar_linha(unsigned int caracteres) {
 }
 
 // imprime um caractere na tela
-void vid_imp_char(unsigned char c) {
+void vid_imp_char(uint8_t c) {
     // Faixa de Caracteres impriméveis
     if ((c >= ' ') && (c <= 127)) {
         vid_imp_char(c, csr_x, csr_y);
@@ -451,9 +451,9 @@ void vid_imp_char(unsigned char c) {
 
         // copia todos os dados da tela, uma caracatere para a direta
         // a partir da posição do csr_x e do csr_y atual
-        unsigned short* pos = textmemptr + (csr_y * MAX_COLUNAS + csr_x);
-        memcpy((unsigned char*)pos, (unsigned char*)(pos + 1),
-               MAX_COLUNAS * MAX_LINHAS * sizeof(short));
+        uint16_t* pos = textmemptr + (csr_y * MAX_COLUNAS + csr_x);
+        memcpy((uint8_t*)pos, (uint8_t*)(pos + 1),
+               MAX_COLUNAS * MAX_LINHAS * sizeof(int16_t));
     } else if (c == SETA_ESQ) // Seta para esquerda pressionada
     {
         // se não estiver na primeira posição da linha
@@ -481,9 +481,9 @@ void vid_imp_char(unsigned char c) {
     } else if (c == DEL) // Del pressionado
     {
         // envia todos os caracteres uma posição para a esquerda
-        unsigned short* pos = textmemptr + (csr_y * MAX_COLUNAS + csr_x);
-        memcpy((unsigned char*)pos, (unsigned char*)(pos + 1),
-               MAX_COLUNAS * MAX_LINHAS * sizeof(short));
+        uint16_t* pos = textmemptr + (csr_y * MAX_COLUNAS + csr_x);
+        memcpy((uint8_t*)pos, (uint8_t*)(pos + 1),
+               MAX_COLUNAS * MAX_LINHAS * sizeof(int16_t));
     } else if (c == '\n' || c == ENTER) // enter pressionado
     {
         // retorna a primeira posição da linha
@@ -513,10 +513,10 @@ void vid_imp_char(unsigned char c) {
 }
 
 // imprime um caractere na tela sem alterar a cor atual do fundo
-void vid_imp_char_cor(unsigned char c, int x, int y) {
+void vid_imp_char_cor(uint8_t c, int32_t x, int32_t y) {
     // calculando posição em que o caractere será impresso
-    short aux;
-    unsigned short* pos = textmemptr + (y * MAX_COLUNAS + x);
+    int16_t aux;
+    uint16_t* pos = textmemptr + (y * MAX_COLUNAS + x);
 
     // aux recebe pos
     aux = *pos;
@@ -530,18 +530,18 @@ void vid_imp_char_cor(unsigned char c, int x, int y) {
 
 //--------------------------------FUNÇÕES DE LEITURA E ESCRITA NA MEMéRIA DE
 // VIDEO-------------------------------------------
-void vid_ler_video_mem(char* arq, int x1, int y1, int x2, int y2) {
+void vid_ler_video_mem(char* arq, int32_t x1, int32_t y1, int32_t x2, int32_t y2) {
     // incrementado valores de y
     y1++;
     y2++;
 
     if ((x1 < 80) && (x2 < 80) && (y1 < 25) && (y2 < 25)) {
         if ((x1 <= x2) && (y1 <= y2)) {
-            int tam_linha = x2 - x1;
-            int desc = abrir(arq, 'a');
+            int32_t tam_linha = x2 - x1;
+            DESCRITOR desc = abrir(arq, 'a');
 
-            for (int i = y1; i <= y2; i++) {
-                unsigned short* pos = textmemptr + (i * MAX_COLUNAS + x1);
+            for (int32_t i = y1; i <= y2; i++) {
+                uint16_t* pos = textmemptr + (i * MAX_COLUNAS + x1);
                 escrever(desc, (char*)pos, tam_linha * 2);
             }
 
@@ -550,18 +550,18 @@ void vid_ler_video_mem(char* arq, int x1, int y1, int x2, int y2) {
     }
 }
 
-void vid_esc_video_mem(char* arq, int x1, int y1, int x2, int y2) {
+void vid_esc_video_mem(char* arq, int32_t x1, int32_t y1, int32_t x2, int32_t y2) {
     // incrementado valores de y
     y1++;
     y2++;
 
     if ((x1 < 80) && (x2 < 80) && (y1 < 25) && (y2 < 25)) {
         if ((x1 <= x2) && (y1 <= y2)) {
-            int tam_linha = (x2 - x1) + 1;
-            int desc = abrir(arq, 'A');
+            int32_t tam_linha = (x2 - x1) + 1;
+            DESCRITOR desc = abrir(arq, 'A');
 
-            for (int i = y1; i <= y2; i++) {
-                unsigned short* pos = textmemptr + (i * MAX_COLUNAS + x1);
+            for (int32_t i = y1; i <= y2; i++) {
+                uint16_t* pos = textmemptr + (i * MAX_COLUNAS + x1);
                 ler(desc, (char*)pos, tam_linha * 2);
             }
 

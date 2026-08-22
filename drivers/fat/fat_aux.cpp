@@ -21,15 +21,15 @@
 
 //---------------Funções Auxiliares-------------------------------
 // calcula o setor real que um cluster de dados ocupa no disco
-unsigned int calcular_setor_absoluto(unsigned int cluster) {
+uint32_t calcular_setor_absoluto(uint32_t cluster) {
     return cluster - 2 + primeiro_setor_dados;
 }
 
 // obtem o próximo cluster livre na FAT
-unsigned int obter_prox_cluster_livre() {
-    unsigned int cluster_livre;
-    unsigned int valor;
-    unsigned int i;
+uint32_t obter_prox_cluster_livre() {
+    uint32_t cluster_livre;
+    uint32_t valor;
+    uint32_t i;
 
     // Procura o pr?ximo cluster livre para aloca??o
     for (i = (fat_info.prox_cluster_livre); i < num_total_clusters; i++) {
@@ -55,14 +55,14 @@ unsigned int obter_prox_cluster_livre() {
 void carregar_diretorio_raiz() {
     diretorio_raiz.limpar();
 
-    int encontrou_ultima_entrada = 0, serv, ret;
+    int32_t encontrou_ultima_entrada = 0, serv, ret;
     entrada_diretorio_t ent;
 
     // abrindo arquivo do diretório raiz
     abrir_arquivo("", "/dev/hdd_root");
 
     // abrindo arquivo no vfs
-    int descritor = _abrir("/dev/hdd_root", 'A', &serv);
+    DESCRITOR descritor = _abrir("/dev/hdd_root", 'A', &serv);
 
     do {
         // lendo entrada do diretório padrão
@@ -91,7 +91,7 @@ void carregar_diretorio_raiz() {
 void salvar_diretorio_raiz() {
     // criando lista de cluster para armazenar arquivo
     Lista<Cluster> arq_aux;
-    int serv;
+    int32_t serv;
 
     // Adicionando uma nova entrada no diretório para indicar última entrada
     dir_final.dir_nome[0] = '\0'; // Primeiro char do nome = 0x00 indica última entrada
@@ -103,14 +103,14 @@ void salvar_diretorio_raiz() {
     char* caux = (char*)malloc(sizeof(TAM_CLUSTER));
 
     // salvando dados no VFS
-    int descritor = _abrir("/dev/hdd_root", 'a', &serv);
+    DESCRITOR descritor = _abrir("/dev/hdd_root", 'a', &serv);
 
-    for (int i = 0; i < diretorio_raiz.tamanho(); i++) {
+    for (int32_t i = 0; i < diretorio_raiz.tamanho(); i++) {
         // copiando a entrada do diretorio raiz para  um array de char
         // memcpy((unsigned char *)&caux[i], (unsigned char *)&diretorio_raiz[i],
         // sizeof(entrada_diretorio_t)); memcpy(caux, (unsigned char *)&diretorio_raiz[i],
         // sizeof(entrada_diretorio_t)); printf("aqui %s\n", diretorio_raiz[i].dir_nome);
-        escrever(descritor, (unsigned char*)&diretorio_raiz[i], sizeof(entrada_diretorio_t));
+        escrever(descritor, (uint8_t*)&diretorio_raiz[i], sizeof(entrada_diretorio_t));
     }
 
     _fechar(descritor);
@@ -152,19 +152,19 @@ void carregar_fat32() {
 
 // armazena as estruturas do sistema de arquivos FAT no disco
 void formatar_fat32() {
-    unsigned int qtd_setores_lba28;
+    uint32_t qtd_setores_lba28;
 
-    fat_identificar((unsigned char*)info_identificar, 1, 1, 1);
+    fat_identificar((uint8_t*)info_identificar, 1, 1, 1);
 
     // carregando estrutura com inf
-    qtd_setores_lba28 = *(unsigned int*)&info_identificar[60];
+    qtd_setores_lba28 = *(uint32_t*)&info_identificar[60];
     // qtd_setores_lba28 = 8192;
 
     bs.bootjmp[0] = 0x00;
     bs.bootjmp[1] = 0x00;
     bs.bootjmp[2] = 0x00;
 
-    unsigned char oem_n[2] = {' ', '\0'};
+    uint8_t oem_n[2] = {' ', '\0'};
     memcpy(bs.oem_nome, "MSWIN4.1\0", strlen("MSWIN4.1\0") + 1);
 
     // Carregando valores da BP
@@ -198,9 +198,9 @@ void formatar_fat32() {
                         // presentes
     ex.volume_id = 1; // Número de série do volume. Gerado a partir da combinação da data e hora em
                       // um valor de 32bits
-    unsigned char no_mame[8] = {'N', 'O', ' ', 'N', 'A', 'M', 'E', '\0'};
+    uint8_t no_mame[8] = {'N', 'O', ' ', 'N', 'A', 'M', 'E', '\0'};
     // memcpy(ex.rotulo_volume,no_mame,7);//Nome volume. Valor padrão "NO NAME"
-    unsigned char fat[4] = {'F', 'A', 'T', '\0'};
+    uint8_t fat[4] = {'F', 'A', 'T', '\0'};
     // memcpy(ex.tipo_sistema ,fat,3);//String com o nome do sistema de arquivos. (FAT12, FAT16,
     // FAT)
     bs.secao_extendida = ex;
@@ -230,10 +230,10 @@ void formatar_fat32() {
                                           // //colocando 0 nas entradas da FAT
     salvar_fatinfo();
 
-    memset((unsigned char*)info_identificar, '\0', 512);
-    for (int i = primeiro_setor_fat; i < primeiro_setor_fat + bs.secao_extendida.tam_tabela_32;
+    memset((uint8_t*)info_identificar, '\0', 512);
+    for (int32_t i = primeiro_setor_fat; i < primeiro_setor_fat + bs.secao_extendida.tam_tabela_32;
          i++) {
-        fat_escrever_setor((unsigned char*)info_identificar, i);
+        fat_escrever_setor((uint8_t*)info_identificar, i);
     }
 
     // Criar diretório raiz*
@@ -253,7 +253,7 @@ void formatar_fat32() {
         bs.secao_extendida.cluster_raiz; // Parte baixa do número do primeiro cluster do arquivo
     dir[0].tam_arquivo = 0x00;           // tamanho do arquivo
 
-    memset((unsigned char*)&dir[1], '\0', sizeof(entrada_diretorio_t));
+    memset((uint8_t*)&dir[1], '\0', sizeof(entrada_diretorio_t));
 
     char* cdir_raiz = (char*)malloc(sizeof(char) * 512);
     memcpy(cdir_raiz, (char*)dir, sizeof(dir));
@@ -261,7 +261,7 @@ void formatar_fat32() {
     fat_escrever_setor(cdir_raiz, calcular_setor_absoluto(2));
     free(cdir_raiz);
 
-    unsigned int val;
+    uint32_t val;
     val = EOC;
     acessar_fat(2, ALTERAR_ENTRADA, &val);
     free(dir);
@@ -270,28 +270,28 @@ void formatar_fat32() {
 }
 
 // manipula os registros da tabela FAT no disco
-void acessar_fat(unsigned int cluster, unsigned short op, unsigned int* valor) {
-    unsigned int fat_deslocamento = cluster * 4;
-    unsigned int fat_setor = primeiro_setor_fat + (fat_deslocamento / TAM_CLUSTER);
-    unsigned int ent_deslocamento = fat_deslocamento % TAM_CLUSTER;
+void acessar_fat(uint32_t cluster, uint16_t op, uint32_t* valor) {
+    uint32_t fat_deslocamento = cluster * 4;
+    uint32_t fat_setor = primeiro_setor_fat + (fat_deslocamento / TAM_CLUSTER);
+    uint32_t ent_deslocamento = fat_deslocamento % TAM_CLUSTER;
 
     fat_ler_setor(buf, fat_setor);
 
     // lendo dados
     if (op == LER_ENTRADA) {
         // Ignorar o 4 primeiros bits da entrada da FAT.
-        *valor = *(unsigned int*)&buf[ent_deslocamento] & 0x0FFFFFFF;
+        *valor = *(uint32_t*)&buf[ent_deslocamento] & 0x0FFFFFFF;
     } else if (op == ALTERAR_ENTRADA) {
         // zerando os 4 primeiros bits do valor
         *valor = *valor & 0x0FFFFFFF;
 
         // zerando o valor da entrada referente ao cluster indicado pelo parametro cluster
-        *((unsigned int*)&buf[ent_deslocamento]) =
-            (*((unsigned int*)&buf[ent_deslocamento])) & 0xF0000000;
+        *((uint32_t*)&buf[ent_deslocamento]) =
+            (*((uint32_t*)&buf[ent_deslocamento])) & 0xF0000000;
 
         // escrevendo o valor na posição da fat referente ao cluster
-        *((unsigned int*)&buf[ent_deslocamento]) =
-            (*((unsigned int*)&buf[ent_deslocamento])) | *valor;
+        *((uint32_t*)&buf[ent_deslocamento]) =
+            (*((uint32_t*)&buf[ent_deslocamento])) | *valor;
         fat_escrever_setor(buf, fat_setor);
     }
 }

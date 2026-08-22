@@ -13,74 +13,74 @@
 #define ATR_DIRETORIO 0x10
 #define ATR_ARQUIVO 0x20
 
-const unsigned int EOC = 0x0FFFFFFF;
+const uint32_t EOC = 0x0FFFFFFF;
 
 struct Cluster {
     char* dados;
 };
 
 typedef struct fat_extBS_32 {
-    unsigned int tam_tabela_32;
-    unsigned short ext_flags;
-    unsigned short fat_versao;
-    unsigned int cluster_raiz;
-    unsigned short fat_info;
-    unsigned short backup_BS_setor;
-    unsigned char reservado_0[12];
-    unsigned char num_drive;
-    unsigned char reservado_1;
-    unsigned char boot_ass;
-    unsigned int volume_id;
-    unsigned char rotulo_volume[11];
-    unsigned char tipo_sistema[8];
+    uint32_t tam_tabela_32;
+    uint16_t ext_flags;
+    uint16_t fat_versao;
+    uint32_t cluster_raiz;
+    uint16_t fat_info;
+    uint16_t backup_BS_setor;
+    uint8_t reservado_0[12];
+    uint8_t num_drive;
+    uint8_t reservado_1;
+    uint8_t boot_ass;
+    uint32_t volume_id;
+    uint8_t rotulo_volume[11];
+    uint8_t tipo_sistema[8];
 } __attribute__((packed)) fat_extBS_32_t;
 
 typedef struct fat_BS {
-    unsigned char bootjmp[3];
-    unsigned char oem_nome[8];
-    unsigned short bytes_por_setor;
-    unsigned char setores_por_cluster;
-    unsigned short qtd_setores_reservados;
-    unsigned char qtd_tabelas;
-    unsigned short qtd_dados_raiz;
-    unsigned short num_total_setores_16;
-    unsigned char tipo_midia;
-    unsigned short tam_tabela_16;
-    unsigned short setores_por_trilha;
-    unsigned short qtd_cabecas_leitura;
-    unsigned int num_set_escondidos;
-    unsigned int qtd_total_setores_32;
+    uint8_t bootjmp[3];
+    uint8_t oem_nome[8];
+    uint16_t bytes_por_setor;
+    uint8_t setores_por_cluster;
+    uint16_t qtd_setores_reservados;
+    uint8_t qtd_tabelas;
+    uint16_t qtd_dados_raiz;
+    uint16_t num_total_setores_16;
+    uint8_t tipo_midia;
+    uint16_t tam_tabela_16;
+    uint16_t setores_por_trilha;
+    uint16_t qtd_cabecas_leitura;
+    uint32_t num_set_escondidos;
+    uint32_t qtd_total_setores_32;
     fat_extBS_32_t secao_extendida;
 } __attribute__((packed)) fat_BS_t;
 
 typedef struct fat_info {
-    unsigned int fat_info_ass;
-    unsigned char reservado[480];
-    unsigned int fat_info_ass2;
-    unsigned int qtd_cluster_livres;
-    unsigned int prox_cluster_livre;
-    unsigned char reservado2[12];
-    unsigned int fat_info_final;
+    uint32_t fat_info_ass;
+    uint8_t reservado[480];
+    uint32_t fat_info_ass2;
+    uint32_t qtd_cluster_livres;
+    uint32_t prox_cluster_livre;
+    uint8_t reservado2[12];
+    uint32_t fat_info_final;
 } __attribute__((packed)) fat_info_t;
 
 typedef struct entrada_diretorio {
-    unsigned char dir_nome[11];
-    unsigned char dir_atributos;
-    unsigned char nt_reservado;
-    unsigned char criacao_decimos_seg;
-    unsigned short criacao_hora;
-    unsigned short criacao_data;
-    unsigned short data_ult_acesso;
-    unsigned short num_primeiro_clusterHI;
-    unsigned short hora_ult_modificacao;
-    unsigned short data_ult_modificacao;
-    unsigned short num_primeiro_clusterLO;
-    unsigned int tam_arquivo;
+    uint8_t dir_nome[11];
+    uint8_t dir_atributos;
+    uint8_t nt_reservado;
+    uint8_t criacao_decimos_seg;
+    uint16_t criacao_hora;
+    uint16_t criacao_data;
+    uint16_t data_ult_acesso;
+    uint16_t num_primeiro_clusterHI;
+    uint16_t hora_ult_modificacao;
+    uint16_t data_ult_modificacao;
+    uint16_t num_primeiro_clusterLO;
+    uint32_t tam_arquivo;
 } __attribute__((packed)) entrada_diretorio_t;
 
 struct No {
-    unsigned int descritor;
-    unsigned char* nome;
+    DESCRITOR descritor;
+    uint8_t* nome;
     entrada_diretorio* arq;
 };
 
@@ -97,25 +97,25 @@ extern char buf[TAM_CLUSTER];
 extern char buf1[TAM_CLUSTER];
 
 extern Lista<entrada_diretorio> diretorio_raiz;
-extern unsigned short info_identificar[1024];
+extern uint16_t info_identificar[1024];
 
-extern unsigned int primeiro_setor_dados;
-extern unsigned int primeiro_setor_fat;
-extern unsigned int num_total_setores_dados;
-extern unsigned int num_total_clusters;
+extern uint32_t primeiro_setor_dados;
+extern uint32_t primeiro_setor_fat;
+extern uint32_t num_total_setores_dados;
+extern uint32_t num_total_clusters;
 
-void fat_ler_setor(unsigned char* dados, unsigned int setor_lba);
-void fat_escrever_setor(unsigned char* dados, unsigned int setor_lba);
-void fat_identificar(unsigned char* dados, unsigned int bus, unsigned int drive, unsigned int tipo);
-unsigned int calcular_setor_absoluto(unsigned int cluster);
-unsigned int obter_prox_cluster_livre();
+void fat_ler_setor(uint8_t* dados, uint32_t setor_lba);
+void fat_escrever_setor(uint8_t* dados, uint32_t setor_lba);
+void fat_identificar(uint8_t* dados, uint32_t bus, uint32_t drive, uint32_t tipo);
+uint32_t calcular_setor_absoluto(uint32_t cluster);
+uint32_t obter_prox_cluster_livre();
 void carregar_diretorio_raiz();
 void salvar_diretorio_raiz();
 void carregar_fat32();
 void formatar_fat32();
-void acessar_fat(unsigned int cluster, unsigned short op, unsigned int* valor);
+void acessar_fat(uint32_t cluster, uint16_t op, uint32_t* valor);
 void salvar_fatinfo();
 void abrir_arquivo(char* nome, char* nome_vfs);
-unsigned int salvar_arquivo(char* nome, char* nome_vfs);
+uint32_t salvar_arquivo(char* nome, char* nome_vfs);
 
 #endif

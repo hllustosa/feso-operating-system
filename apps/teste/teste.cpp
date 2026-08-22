@@ -5,16 +5,16 @@
 #include "sistimer.h"
 #include "ide.h"
 
-const int TAM = 1024;
+const int32_t TAM = 1024;
 
-int A[TAM];
-int B[TAM];
-int C[TAM];
+int32_t A[TAM];
+int32_t B[TAM];
+int32_t C[TAM];
 
 struct TBloco {
-    int pid;
-    int ini;
-    int fim;
+    PID pid;
+    int32_t ini;
+    int32_t fim;
 };
 
 void thread_teste() {
@@ -26,15 +26,15 @@ void thread_teste() {
 }
 
 //------------processo para testes
-main(int argc, char** args) {
-    unsigned char tecla, msg[100];
-    unsigned int cont = 0;
-    int pid = obter_pid();
+main(int32_t argc, char** args) {
+    uint8_t tecla, msg[100];
+    uint32_t cont = 0;
+    PID pid = obter_pid();
 
     // TESTE das CHAMADAS DO SISTEMA
     printf("Testando SBK   ");
-    int topo = sbk(4096);
-    int topo2 = sbk(4096);
+    int32_t topo = sbk(4096);
+    int32_t topo2 = sbk(4096);
 
     if (topo == (topo2 - 4096)) {
         alterar_cor(VID_COLOR_VERDE, VID_COLOR_PRETO);
@@ -49,7 +49,7 @@ main(int argc, char** args) {
     escutar_porta(1001);
     printf("Testando Criacao de Threads ");
 
-    int pid_thread = criar_thread(thread_teste);
+    PID pid_thread = criar_thread(thread_teste);
 
     if (pid_thread != 0) {
         alterar_cor(VID_COLOR_VERDE, VID_COLOR_PRETO);
@@ -75,7 +75,7 @@ main(int argc, char** args) {
     }
 
     printf("Testando VFS ");
-    int erro = 0, descritor = abrir("/arquivoteste", 'a');
+    int32_t erro = 0, descritor = abrir("/arquivoteste", 'a');
     char buf[10];
     escrever(descritor, "A", 1);
     fechar(descritor);

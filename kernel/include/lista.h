@@ -17,15 +17,15 @@ template <class T> struct Item {
  *Lista encadeada genérica baseada em containers.
  */
 template <class T> class Lista : public Recurso {
-    unsigned long ult_elemento_acessado; /*!<Cache do último element acessado. */
-    unsigned long _tamanho;              /*!<Número de elementos na lista encadeada. */
+    size_t ult_elemento_acessado; /*!<Cache do último element acessado. */
+    size_t _tamanho;              /*!<Número de elementos na lista encadeada. */
     Item<T>* ult_elemento_acessado_ptr;  /*!<Ponteiro para o último elemento acessado. */
     Item<T>* primeiro;                   /*!<Primeiro elemento da lista. */
 
     /**
      *Obtem um item da lista. Implementação base para o operador sobrecarregada [].
      */
-    Item<T>* obter_item(unsigned long);
+    Item<T>* obter_item(size_t);
 
   public:
     Lista();
@@ -33,7 +33,7 @@ template <class T> class Lista : public Recurso {
     /**
      *Retorna o item da lista na posição indicada entre [].
      */
-    T& operator[](unsigned long indice);
+    T& operator[](size_t indice);
 
     /**
      *Adiciona um item no final da lista encadeada.
@@ -43,17 +43,17 @@ template <class T> class Lista : public Recurso {
     /**
      *Adiciona um item na lista encadeada em uma posição específica.
      */
-    void adicionar_em(unsigned long pos, T item);
+    void adicionar_em(size_t pos, T item);
 
     /**
      *Remove um item específico da lista.
      */
-    void remover(unsigned long indice);
+    void remover(size_t indice);
 
     /**
      *Obtém o número de elementos da lista.
      */
-    unsigned long tamanho();
+    size_t tamanho();
 
     /**
      *Remove todos os elementos da lista.
@@ -72,9 +72,9 @@ template <class T> Lista<T>::Lista() {
 }
 
 // Obtem um item da Lista
-template <class T> Item<T>* Lista<T>::obter_item(unsigned long indice) {
+template <class T> Item<T>* Lista<T>::obter_item(size_t indice) {
     // indice deve ser maior que 0 e menor que o tamanho da estrutura
-    int pos = 0;
+    size_t pos = 0;
     Item<T>* aux = primeiro;
 
     if ((indice > 0) && (indice < _tamanho)) {
@@ -93,7 +93,7 @@ template <class T> Item<T>* Lista<T>::obter_item(unsigned long indice) {
 }
 
 // Operador [] para acessar elemenos como uma em matriz
-template <class T> T& Lista<T>::operator[](unsigned long indice) {
+template <class T> T& Lista<T>::operator[](size_t indice) {
     // otimizacao para acessos sequenciais. Caso o item solicitado seja o sucessor do ultimo
     // item selecionado, retornar o que está em cache
     if ((ult_elemento_acessado + 1 == indice) && (ult_elemento_acessado != -1)) {
@@ -145,7 +145,7 @@ template <class T> void Lista<T>::adicionar(T item) {
 }
 
 // Adicionar elementos em uma posição especifíca
-template <class T> void Lista<T>::adicionar_em(unsigned long pos, T item) {
+template <class T> void Lista<T>::adicionar_em(size_t pos, T item) {
     down();
 
     if ((pos > 0) && (pos < _tamanho)) {
@@ -192,7 +192,7 @@ template <class T> void Lista<T>::adicionar_em(unsigned long pos, T item) {
 }
 
 // Remover elementos de uma posição da lista
-template <class T> void Lista<T>::remover(unsigned long indice) {
+template <class T> void Lista<T>::remover(size_t indice) {
     down();
     if (_tamanho > 0) {
         if (indice == 0) {
@@ -229,7 +229,7 @@ template <class T> void Lista<T>::remover(unsigned long indice) {
 }
 
 // Obter o tamanho da lista
-template <class T> unsigned long Lista<T>::tamanho() {
+template <class T> size_t Lista<T>::tamanho() {
     return _tamanho;
 }
 

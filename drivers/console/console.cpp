@@ -7,30 +7,30 @@
 
 // estrutura para comunicação
 struct Bloco_Console {
-    unsigned int codigo;
-    unsigned int pid;
-    unsigned int param1, param2;
-    unsigned int tam;
-    unsigned char in[35];
-    unsigned char out[35];
+    uint32_t codigo;
+    PID pid;
+    uint32_t param1, param2;
+    uint32_t tam;
+    uint8_t in[35];
+    uint8_t out[35];
 
 } __attribute__((packed));
 
 // estrutura para armazenar informações sobre clientes
 struct Cliente {
-    unsigned int pid;
-    unsigned char in[50];
-    unsigned char out[50];
-    unsigned char ativo;
-    unsigned char atualizado;
+    PID pid;
+    uint8_t in[50];
+    uint8_t out[50];
+    uint8_t ativo;
+    uint8_t atualizado;
     Vid_Status* status;
     Tec_Status* tec_status;
 };
 
 // declaração da estrutura que armazena informações sobre os clientes
 Arvore<Cliente> clientes;
-Lista<int> fila_clientes;
-int pid_foreground = 0;
+Lista<int32_t> fila_clientes;
+PID pid_foreground = 0;
 
 // lista de solicitações
 Lista<Bloco_Console> solicitacoes;
@@ -38,7 +38,7 @@ Lista<Bloco_Console> solicitacoes;
 void alterar_processo_foreground() {
     if (fila_clientes.tamanho() > 0) {
         // obtendo novo cliente e removendo da fila
-        int prox_pid = fila_clientes[0];
+        int32_t prox_pid = fila_clientes[0];
         fila_clientes.remover(0);
 
         // obtendo informações sobre o prox cli e o atual
@@ -64,7 +64,7 @@ void alterar_processo_foreground() {
     }
 }
 
-void adicionar_solicitacao(char* msg, int id_msg) {
+void adicionar_solicitacao(char* msg, int32_t id_msg) {
     Bloco_Console* dados = (Bloco_Console*)msg;
 
     /*
@@ -102,15 +102,15 @@ void adicionar_solicitacao(char* msg, int id_msg) {
         strcat(novo_cli.status->terminal_backup, itoa(dados->pid, 10));
 
         // declarando linha em branco
-        short linha[80], branco = 0x20 | (VID_COLOR_BRANCO << 8);
+        int16_t linha[80], branco = 0x20 | (VID_COLOR_BRANCO << 8);
         memsetw(linha, branco, 80);
 
         // abrindo novo arquivo
-        int arq = abrir(novo_cli.status->terminal_backup, 'a');
+        int32_t arq = abrir(novo_cli.status->terminal_backup, 'a');
 
         // escrevendo linhas em branco
-        for (int i = 0; i < 25; i++) {
-            escrever(arq, (unsigned char*)linha, 80 * 2);
+        for (int32_t i = 0; i < 25; i++) {
+            escrever(arq, (uint8_t*)linha, 80 * 2);
         }
 
         // fechando o arquivo
@@ -162,7 +162,7 @@ void remover_cliente(char* msg) {
     // verificando se o evento corresponde a um processo sendo destruédo
     if (evt->num == KERNEL_PORTA_PROC_DESTRUIDO) {
         // obter pid do cliente
-        int pid_cliente = evt->param1;
+        PID pid_cliente = evt->param1;
 
         // obter dados do cliente
         Cliente& cli = clientes[pid_cliente];
@@ -175,7 +175,7 @@ void remover_cliente(char* msg) {
             }
 
             // excluindo backup do terminal
-            int arq = abrir(cli.status->terminal_backup, 'a');
+            int32_t arq = abrir(cli.status->terminal_backup, 'a');
             excluir(arq);
 
             // excluindo arquivo de saída
@@ -195,7 +195,7 @@ void remover_cliente(char* msg) {
             cli.ativo = 0;
 
             // varrendo fila de clientes, para remover o cliente
-            for (int i = 0; i < fila_clientes.tamanho(); i++) {
+            for (int32_t i = 0; i < fila_clientes.tamanho(); i++) {
                 if (fila_clientes[i] == pid_cliente) {
                     fila_clientes.remover(i);
                     break;
@@ -206,7 +206,7 @@ void remover_cliente(char* msg) {
 }
 
 void tratar_solicitacao() {
-    int solicitacao_executavel = 1, i;
+    int32_t solicitacao_executavel = 1, i;
 
     // enquanto houver solicitações a atender
     while (solicitacao_executavel) {
@@ -278,9 +278,9 @@ void tratar_solicitacao() {
 }
 
 // função principal do driver
-main(int argc, char* args[]) {
+main(int32_t argc, char* args[]) {
     // declarando mensagem
-    unsigned char mensagem[100];
+    uint8_t mensagem[100];
 
     // escutar porta 1 (IRQ do teclado)
     escutar_porta(1);
@@ -300,12 +300,12 @@ main(int argc, char* args[]) {
     // laço de repetição infinito do servidor
     while (TRUE) {
         // aguarando mensagem do cliente e/ou IRQ
-        int tipo = receber_msg(mensagem, MSG_QLQR_PORTA);
+        int32_t tipo = receber_msg(mensagem, MSG_QLQR_PORTA);
 
         // caso o conteúdo da mensagem seja IRQ
         if (tipo == MSG_IRQ) {
             // tratando pressionamento
-            int alterar_foreground = tec_tratar_pressionamento();
+            int32_t alterar_foreground = tec_tratar_pressionamento();
 
             // verificando solicitação de alteração de processo
             if (alterar_foreground) {

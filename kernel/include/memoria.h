@@ -1,6 +1,7 @@
 #ifndef _GERENCIADOR
 #define _GERENCIADOR
 #include "hal/constants.hpp"
+#include "hal/tipos.hpp"
 using hal::POS_INICIAL_KERNEL;
 using hal::POS_INICIAL_KERNEL_HEAP;
 
@@ -11,18 +12,18 @@ struct MULTIBOOT_INFO;
  *Esta classe é responsável por manter o controle dos frames de memória física.
  */
 class MemoriaFisica : public Recurso {
-    unsigned char*
+    uint8_t*
         memoria; /*!<Indica o começo do mapa de bits utilizado para o controle da memória física.
                     Cada bit representa um bloco de 4kb de memória. De forma que a posição do bit
                     dentro da cadeia indica a posição de memória à qual ele está relacionado.  */
-    unsigned int pos_x_ult_bloco; /*!<Valor de x no dentro do bitmap do último bloco retornado.*/
-    unsigned int pos_y_ult_bloco; /*!<Valor de y no dentro do bitmap do último bloco retornado.*/
-    unsigned int tamanho; /*!<Armazena o tamanho (em bytes) da memória física disponível. */
-    unsigned int inicio; /*!<Armazena o endereço da primeira posição de memória do primeiro frame de
+    uint32_t pos_x_ult_bloco; /*!<Valor de x no dentro do bitmap do último bloco retornado.*/
+    uint32_t pos_y_ult_bloco; /*!<Valor de y no dentro do bitmap do último bloco retornado.*/
+    uint32_t tamanho; /*!<Armazena o tamanho (em bytes) da memória física disponível. */
+    uint32_t inicio; /*!<Armazena o endereço da primeira posição de memória do primeiro frame de
                             memória. Os frames são todos alinhados em 4kb. */
-    unsigned int tamanho_bitmap; /*!<Armazena o tamanho (em bytes) ocupado pelo bitmap utilizado no
+    uint32_t tamanho_bitmap; /*!<Armazena o tamanho (em bytes) ocupado pelo bitmap utilizado no
                                     controle dos blocos de memória física. */
-    unsigned int blocos_livres;  /*!<Armazena a quantidade de blocos de memória que ainda podem ser
+    uint32_t blocos_livres;  /*!<Armazena a quantidade de blocos de memória que ainda podem ser
                                     alocados. */
 
   public:
@@ -31,20 +32,20 @@ class MemoriaFisica : public Recurso {
      *GRUB, a quantidade de memória física disponível. Calcula o tamanho e a posição inicial do
      *bitmap para controle.
      */
-    void inicializar(MULTIBOOT_INFO*, int);
+    void inicializar(MULTIBOOT_INFO*, int32_t);
 
     /**
      *Aloca uma quantidade de blocos de memória consecutivos indicado pelo variável tam. E retorna o
      *endereço de memória do começo do primeiro bloco. Os blocos alocados estão sempre alinhados em
      *4kb.
      */
-    void* alocar(unsigned int);
+    void* alocar(uint32_t);
 
     /**
      *Desaloca uma quantidade blocos de memória física adjacentes indicado pela variável num_blocos
      *que comecem a partir do endereço especificado por end.
      */
-    void desalocar(void*, unsigned int);
+    void desalocar(void*, uint32_t);
 
     /**
      *Armazena no arquivo especificado por arq, a quantidade memória disponível, e a quantidade de
@@ -55,7 +56,7 @@ class MemoriaFisica : public Recurso {
     /**
      *Retorna o número total de blocos livres na memória.
      */
-    int obter_blocos_livres();
+    int32_t obter_blocos_livres();
 };
 
 /**
@@ -68,16 +69,16 @@ extern volatile MemoriaFisica mem_fisica;
  *virtuais e controlar o heap do Kernel.
  */
 class MemoriaVirtual : public Recurso {
-    unsigned int memoria_a_alocar; /*!<Utilizado para o controle de quanta memória foi alocada do
+    uint32_t memoria_a_alocar; /*!<Utilizado para o controle de quanta memória foi alocada do
                                       último frame de memória do heap.*/
-    unsigned int* pdir;            /*!<Endereço virtual da page directory inicial do Kernel.*/
-    unsigned char* ult_end_ret; /*!<Variável usada para armazenar o endereço do último bloco de
+    uint32_t* pdir;            /*!<Endereço virtual da page directory inicial do Kernel.*/
+    uint8_t* ult_end_ret; /*!<Variável usada para armazenar o endereço do último bloco de
                                    memória virtual alocado no topo do heap do Kernel.*/
-    unsigned char* topo_kernel_heap; /*!<Variável que armazena o próximo endereço a ser retornando
+    uint8_t* topo_kernel_heap; /*!<Variável que armazena o próximo endereço a ser retornando
                                         para alocação no topo do Kernel.*/
 
   public:
-    unsigned int* pt_aux; /*!<Bloco de memória virtual auxiliar utilizado durante a criação de novos
+    uint32_t* pt_aux; /*!<Bloco de memória virtual auxiliar utilizado durante a criação de novos
                              espaços de endereçamento..*/
 
     /**
@@ -92,13 +93,13 @@ class MemoriaVirtual : public Recurso {
      *page table através de um endereço virtual. Esse método retorna o endereço de memória virtual
      *da page table cujo índice é especificado pelo parâmetro pdindex.
      */
-    void* obter_endereco_page_table(int pdindex);
+    void* obter_endereco_page_table(uint32_t pdindex);
 
     /**
      *Método que recebe como parâmetro um endereço virtual e retorna seu endereço físico equivalente
      *caso este esteja mapeado.
      */
-    void* obter_end_fisico(unsigned int);
+    void* obter_end_fisico(uint32_t);
 
     /**
      *Método responsável por finalizar a instalação da paginação após a inicialização da GDT
@@ -120,13 +121,13 @@ class MemoriaVirtual : public Recurso {
      *última parâmetro não deve ser especificado. Nesse caso o mapeamento é feito no espaço de
      *endereçamento inicial utilizado durante o boot do Kernel.
      */
-    void* mapear_page_table_espaco_end(void* end_fisico, void* end_virtual, unsigned int flags,
-                                       unsigned int* pdir);
+    void* mapear_page_table_espaco_end(void* end_fisico, void* end_virtual, uint32_t flags,
+                                       uint32_t* pdir);
 
     /**
      *
      */
-    void mapear_page_table(void* end_fisico, void* end_virtual, unsigned int flags);
+    void mapear_page_table(void* end_fisico, void* end_virtual, uint32_t flags);
 
     /**
      *Recarrega o table lookaside buffer recarregando o endereço da page directory.
@@ -137,17 +138,17 @@ class MemoriaVirtual : public Recurso {
      *Altera o espaço de endereçamento atual configurando o registrador da CPU com o endereço da
      *page directory especificado pelo parâmetro pdir.
      */
-    void carregar_page_directory(unsigned int* pdir);
+    void carregar_page_directory(uint32_t* pdir);
 
     /**
      *Aloca uma quantidade de bytes igual ao parâmetro tam no topo do Kernel e retorna o endereço.
      */
-    void* sbk(unsigned int tam);
+    void* sbk(uint32_t tam);
 
     /**
      *Obtem o endereço da page directory do espaço de endereçamento atual.
      */
-    int* obter_pdir();
+    uint32_t* obter_pdir();
 };
 
 /**
@@ -159,7 +160,7 @@ extern volatile MemoriaVirtual mem_virtual;
  *Função kmalloc aloca tam bytes a partir do heap do kernel. Utilizada para alocação dinâmica de
  *memória dentro do núcleo.
  */
-void* kmalloc(unsigned int tam);
+void* kmalloc(uint32_t tam);
 
 /**
  *Libera um bloco de memória do heap do kernel alocado com a função kmalloc.

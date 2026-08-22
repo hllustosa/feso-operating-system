@@ -12,12 +12,12 @@ using hal::POS_INICIAL_KERNEL;
 static const char* const kModulosMenu[] = {"timer",   "ide",    "hdd",   "console",
                                            "iso9660", "editor", "doc.txt", "shell",
                                            "idle",    "tetris", "tramp"};
-static const int kQtdModulosMenu = sizeof(kModulosMenu) / sizeof(kModulosMenu[0]);
+static const int32_t kQtdModulosMenu = sizeof(kModulosMenu) / sizeof(kModulosMenu[0]);
 
-static int extrair_flag_modulo(unsigned char* cmdline, int* pos_param) {
-    int tam_cmd = strlen(reinterpret_cast<char*>(cmdline));
+static int32_t extrair_flag_modulo(uint8_t* cmdline, int32_t* pos_param) {
+    int32_t tam_cmd = strlen(reinterpret_cast<char*>(cmdline));
 
-    for (int pos = tam_cmd - 1; pos >= 0; pos--) {
+    for (int32_t pos = tam_cmd - 1; pos >= 0; pos--) {
         if (cmdline[pos] == '-') {
             cmdline[pos] = '\0';
             *pos_param = pos + 1;
@@ -30,11 +30,11 @@ static int extrair_flag_modulo(unsigned char* cmdline, int* pos_param) {
     return 0;
 }
 
-static void extrair_nome_modulo(unsigned char* cmdline, int pos_param, int indice,
+static void extrair_nome_modulo(uint8_t* cmdline, int32_t pos_param, int32_t indice,
                                 char* nome_modulo) {
-    int pos_nome = -1;
+    int32_t pos_nome = -1;
 
-    for (int pos = pos_param - 2; pos >= 0; pos--) {
+    for (int32_t pos = pos_param - 2; pos >= 0; pos--) {
         if (cmdline[pos] == '/') {
             pos_nome = pos + 1;
             break;
@@ -56,27 +56,27 @@ static void extrair_nome_modulo(unsigned char* cmdline, int pos_param, int indic
 
 void inicializar_modulos_grub(MULTIBOOT_INFO* mbd) {
     char nome[25], nome_modulo[25];
-    int pasta, arq, pos_param;
+    int32_t pasta, arq, pos_param;
 
     vfs.abrir("/modulos", 'D', &pasta);
     vfs.fechar(pasta);
 
     mbd =
-        reinterpret_cast<MULTIBOOT_INFO*>(reinterpret_cast<unsigned int>(mbd) + POS_INICIAL_KERNEL);
+        reinterpret_cast<MULTIBOOT_INFO*>(reinterpret_cast<uint32_t>(mbd) + POS_INICIAL_KERNEL);
     MULTIBOOT_MOD_LIST* modulos = reinterpret_cast<MULTIBOOT_MOD_LIST*>(
-        static_cast<unsigned int>(mbd->mods_addr) + POS_INICIAL_KERNEL);
+        static_cast<uint32_t>(mbd->mods_addr) + POS_INICIAL_KERNEL);
 
-    for (int i = 0; i < static_cast<int>(mbd->mods_count); i++) {
-        unsigned char* imagem =
-            reinterpret_cast<unsigned char*>(modulos[i].mod_start + POS_INICIAL_KERNEL);
-        unsigned char cmdline_buf[128];
-        unsigned char* cmdline_orig = reinterpret_cast<unsigned char*>(
-            static_cast<int>(modulos[i].cmdline) + POS_INICIAL_KERNEL);
+    for (int32_t i = 0; i < static_cast<int32_t>(mbd->mods_count); i++) {
+        uint8_t* imagem =
+            reinterpret_cast<uint8_t*>(modulos[i].mod_start + POS_INICIAL_KERNEL);
+        uint8_t cmdline_buf[128];
+        uint8_t* cmdline_orig = reinterpret_cast<uint8_t*>(
+            static_cast<int32_t>(modulos[i].cmdline) + POS_INICIAL_KERNEL);
 
         memset(cmdline_buf, '\0', sizeof(cmdline_buf));
         if (cmdline_orig) {
-            int tam = strlen(reinterpret_cast<char*>(cmdline_orig));
-            if (tam >= static_cast<int>(sizeof(cmdline_buf))) {
+            int32_t tam = strlen(reinterpret_cast<char*>(cmdline_orig));
+            if (tam >= static_cast<int32_t>(sizeof(cmdline_buf))) {
                 tam = sizeof(cmdline_buf) - 1;
             }
             memcpy(cmdline_buf, cmdline_orig, tam);
@@ -93,10 +93,10 @@ void inicializar_modulos_grub(MULTIBOOT_INFO* mbd) {
         const char* flag = reinterpret_cast<char*>(&cmdline_buf[pos_param]);
 
         if (!strcmp(flag, "DRIVER")) {
-            escalonador.adicionar_processo(reinterpret_cast<unsigned char*>(nome_modulo), imagem,
+            escalonador.adicionar_processo(reinterpret_cast<uint8_t*>(nome_modulo), imagem,
                                            Processo::DRIVER, 0, NULL);
         } else if (!strcmp(flag, "APP_INI")) {
-            int ret = escalonador.adicionar_processo(reinterpret_cast<unsigned char*>(nome_modulo),
+            int32_t ret = escalonador.adicionar_processo(reinterpret_cast<uint8_t*>(nome_modulo),
                                                      imagem, Processo::USUARIO, 0, NULL);
             dbg(ret == 1 ? 's' : 'f');
         } else if (!strcmp(flag, "TRAMP")) {
@@ -109,7 +109,7 @@ void inicializar_modulos_grub(MULTIBOOT_INFO* mbd) {
         memcpy(nome, "/modulos/", strlen("/modulos/") + 1);
         if (nome_modulo[0] != '\0') {
             strcat(nome, nome_modulo);
-            vfs.abrir(reinterpret_cast<unsigned char*>(nome), 'a', &arq);
+            vfs.abrir(reinterpret_cast<uint8_t*>(nome), 'a', &arq);
             vfs.escrever(arq, imagem, modulos[i].mod_end - modulos[i].mod_start);
             vfs.fechar(arq);
         }

@@ -1,8 +1,8 @@
 #include "sistema.h"
 #include "util.h"
 
-int abrir(unsigned char* caminho, char modo) {
-    int servidor = 0, descritor;
+int32_t abrir(uint8_t* caminho, char modo) {
+    int32_t servidor = 0, descritor;
 
     descritor = _abrir(caminho, modo, &servidor);
 
@@ -15,8 +15,8 @@ int abrir(unsigned char* caminho, char modo) {
         memcpy(b.nome, caminho, strlen(caminho) + 1);
 
         // copiando mensagem com o bloco
-        unsigned char msg[100];
-        memcpy(msg, (unsigned char*)&b, sizeof(BlocoVfs));
+        uint8_t msg[100];
+        memcpy(msg, (uint8_t*)&b, sizeof(BlocoVfs));
 
         // enviando uma mensagem para o servidor do sistema de arquivos
         enviar_receber_msg(servidor, msg);
@@ -28,20 +28,20 @@ int abrir(unsigned char* caminho, char modo) {
     return descritor;
 }
 
-int ler(unsigned int descritor, unsigned char* buffer, unsigned int tam) {
+int32_t ler(DESCRITOR descritor, uint8_t* buffer, uint32_t tam) {
     return _ler(descritor, buffer, tam);
 }
 
-int escrever(unsigned int descritor, unsigned char* buffer, unsigned int tam) {
+int32_t escrever(DESCRITOR descritor, uint8_t* buffer, uint32_t tam) {
     return _escrever(descritor, buffer, tam);
 }
 
-int buscar(unsigned int descritor, unsigned int pos) {
+int32_t buscar(DESCRITOR descritor, uint32_t pos) {
     return _buscar(descritor, pos);
 }
 
-int excluir(unsigned int descritor) {
-    int ret = _excluir(descritor);
+int32_t excluir(DESCRITOR descritor) {
+    int32_t ret = _excluir(descritor);
 
     if (ret == VFS_ARQUIVO_EXTERNO) {
         BlocoVfs b;                // criando bloco para o servidor do sistema de arquivos
@@ -50,11 +50,11 @@ int excluir(unsigned int descritor) {
         b.descritor = descritor;   // descritor do arquivo
 
         // copiando mensagem com o bloco
-        unsigned char msg[100];
-        memcpy(msg, (unsigned char*)&b, sizeof(BlocoVfs));
+        uint8_t msg[100];
+        memcpy(msg, (uint8_t*)&b, sizeof(BlocoVfs));
 
         ArqInfoL info;
-        _obter_info_arq(descritor, (unsigned char*)&info);
+        _obter_info_arq(descritor, (uint8_t*)&info);
 
         // enviando uma mensagem para o servidor do sistema de arquivos
         enviar_receber_msg(info.porta_servidor, msg);
@@ -66,8 +66,8 @@ int excluir(unsigned int descritor) {
     return ret;
 }
 
-int fechar(unsigned int descritor) {
-    int ret = _fechar(descritor);
+int32_t fechar(DESCRITOR descritor) {
+    int32_t ret = _fechar(descritor);
 
     if (ret == VFS_ARQUIVO_EXTERNO) {
         BlocoVfs b;               // criando bloco para o servidor do sistema de arquivos
@@ -76,11 +76,11 @@ int fechar(unsigned int descritor) {
         b.descritor = descritor;  // descritor do arquivo
 
         // copiando mensagem com o bloco
-        unsigned char msg[100];
-        memcpy(msg, (unsigned char*)&b, sizeof(BlocoVfs));
+        uint8_t msg[100];
+        memcpy(msg, (uint8_t*)&b, sizeof(BlocoVfs));
 
         ArqInfoL info;
-        _obter_info_arq(descritor, (unsigned char*)&info);
+        _obter_info_arq(descritor, (uint8_t*)&info);
 
         // enviando uma mensagem para o servidor do sistema de arquivos
         enviar_receber_msg(info.porta_servidor, msg);
@@ -89,26 +89,26 @@ int fechar(unsigned int descritor) {
     return ret;
 }
 
-int obter_info_arq(unsigned descritor, unsigned char* dados) {
+int32_t obter_info_arq(DESCRITOR descritor, uint8_t* dados) {
     return _obter_info_arq(descritor, dados);
 }
 
-int adicionar_no(unsigned char* nome, unsigned int tamanho, unsigned int* novo_descritor,
-                 int porta_servidor) {
+int32_t adicionar_no(uint8_t* nome, uint32_t tamanho, DESCRITOR* novo_descritor,
+                 int32_t porta_servidor) {
     return _adicionar_no(nome, tamanho, novo_descritor, porta_servidor);
 }
 
-int montar_no(unsigned int novo_descritor) {
+int32_t montar_no(DESCRITOR novo_descritor) {
     return _montar_no(novo_descritor);
 }
 
-int remover_no(unsigned int novo_descritor) {
+int32_t remover_no(DESCRITOR novo_descritor) {
     return _remover_no(novo_descritor);
 }
 
 // Processos
-int executar(unsigned char* caminho, unsigned int argc, unsigned char* args) {
-    int desc, ret, pos;
+int32_t executar(uint8_t* caminho, uint32_t argc, uint8_t* args) {
+    DESCRITOR desc, ret, pos;
 
     // abrindo aquivo
     desc = abrir(caminho, 'b');
@@ -137,11 +137,11 @@ int executar(unsigned char* caminho, unsigned int argc, unsigned char* args) {
     }
 }
 
-int obter_pid(void) {
+int32_t obter_pid(void) {
     return _obter_pid(0);
 }
 
-int obter_pid(int pid_thread) {
+int32_t obter_pid(PID pid_thread) {
     return _obter_pid(pid_thread);
 }
 
@@ -149,11 +149,11 @@ void sistema(char* comando, Bloco_Resposta* br) {
     Bloco_Shell bs;
     char caminho[50];
     char msg[100];
-    int pid = obter_pid();
+    PID pid = obter_pid();
     strcat(caminho, "/dev/info");
     strcat(caminho, itoa(pid, 10));
 
-    int arquivo = abrir(caminho, 'a');
+    int32_t arquivo = abrir(caminho, 'a');
     escrever(arquivo, comando, strlen(comando));
     fechar(arquivo);
 

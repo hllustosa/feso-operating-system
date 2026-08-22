@@ -7,7 +7,7 @@
 volatile Vfs vfs;
 
 // Adiciona arquivo a um diretório
-int Diretorio::adicionar_arquivo(unsigned int desc) {
+int32_t Diretorio::adicionar_arquivo(DESCRITOR desc) {
     // se não houver alcançado número máximo de arquivos
     if (this->qtd_arquivos < Diretorio::MAX_ARQ) {
         this->arqs[this->qtd_arquivos] = desc;
@@ -19,8 +19,8 @@ int Diretorio::adicionar_arquivo(unsigned int desc) {
 }
 
 // Remove arquivo de um diretório
-int Diretorio::remover_arquivo(unsigned int desc) {
-    int encontrou = 0, i;
+int32_t Diretorio::remover_arquivo(DESCRITOR desc) {
+    int32_t encontrou = 0, i;
 
     for (i = 0; i < qtd_arquivos; i++) {
         if (arqs[i] == desc) {
@@ -29,15 +29,15 @@ int Diretorio::remover_arquivo(unsigned int desc) {
         }
     }
 
-    unsigned int aux[Diretorio::MAX_ARQ];
+    uint32_t aux[Diretorio::MAX_ARQ];
 
     if (i != Diretorio::MAX_ARQ - 1) {
-        memcpy((unsigned char*)aux, (unsigned char*)arqs,
-               Diretorio::MAX_ARQ * sizeof(unsigned int));
-        memcpy((unsigned char*)&aux[i], (unsigned char*)&arqs[i + 1],
-               (Diretorio::MAX_ARQ - i + 1) * sizeof(unsigned int));
-        memcpy((unsigned char*)arqs, (unsigned char*)aux,
-               Diretorio::MAX_ARQ * sizeof(unsigned int));
+        memcpy((uint8_t*)aux, (uint8_t*)arqs,
+               Diretorio::MAX_ARQ * sizeof(uint32_t));
+        memcpy((uint8_t*)&aux[i], (uint8_t*)&arqs[i + 1],
+               (Diretorio::MAX_ARQ - i + 1) * sizeof(uint32_t));
+        memcpy((uint8_t*)arqs, (uint8_t*)aux,
+               Diretorio::MAX_ARQ * sizeof(uint32_t));
     }
 
     qtd_arquivos--;
@@ -60,7 +60,7 @@ void Vfs::inicializar() {
     Diretorio dir;
     dir.qtd_arquivos = 0;
 
-    memcpy(c.dados, (unsigned char*)&dir, sizeof(dir));
+    memcpy(c.dados, (uint8_t*)&dir, sizeof(dir));
     raiz.clusters.adicionar(c);
 
     // atribuindo novo descritor
@@ -70,7 +70,7 @@ void Vfs::inicializar() {
     arquivos.adicionar(raiz.descritor, raiz);
 
     // criandos pastas
-    int desc, serv;
+    DESCRITOR desc, serv;
     abrir("/dev", 'D', &desc);
     fechar(desc);
     abrir("/usr", 'D', &desc);
@@ -80,17 +80,17 @@ void Vfs::inicializar() {
 }
 
 // Obtém arquivo
-Arquivo& Vfs::obter_arquivo(unsigned int descritor) {
+Arquivo& Vfs::obter_arquivo(DESCRITOR descritor) {
     return arquivos[descritor];
 }
 
 // Carrega arquivo em um bloco contínuo de memória
-unsigned char* Vfs::obter_imagem(unsigned int descritor) {
+uint8_t* Vfs::obter_imagem(DESCRITOR descritor) {
     Arquivo& arq = obter_arquivo(descritor);
 
     if (&arq != NULL) {
         // arq.//down;
-        unsigned char* imagem = (unsigned char*)kmalloc(arq.tamanho);
+        uint8_t* imagem = (uint8_t*)kmalloc(arq.tamanho);
         ler(descritor, imagem, arq.tamanho);
         arq.up();
 
@@ -101,14 +101,14 @@ unsigned char* Vfs::obter_imagem(unsigned int descritor) {
 }
 
 // Valida nome do arquivo
-unsigned int Vfs::validar_nome(unsigned char* nome) {
-    int tam = strlen(nome);
+uint32_t Vfs::validar_nome(uint8_t* nome) {
+    int32_t tam = strlen(nome);
 
     if (tam > MAX_TAM_ARQ) {
         return 0;
     } else {
         // verificando caracteres inválidos
-        for (int i = 0; i < tam; i++) {
+        for (int32_t i = 0; i < tam; i++) {
             if ((nome[i] == '\\') || (nome[i] == '/') || (nome[i] == ' ')) {
                 return 0;
             }
@@ -119,8 +119,8 @@ unsigned int Vfs::validar_nome(unsigned char* nome) {
 }
 
 // Cria um arquivo
-unsigned int Vfs::criar_arquivo(Arquivo arq, unsigned char* trecho, char tipo,
-                                unsigned int* novo_descritor) {
+uint32_t Vfs::criar_arquivo(Arquivo arq, uint8_t* trecho, char tipo,
+                                DESCRITOR* novo_descritor) {
     // verifica se o nome é válido
     if (validar_nome(trecho)) {
         // caso o diretório pai seja um diretório montado
@@ -161,7 +161,7 @@ unsigned int Vfs::criar_arquivo(Arquivo arq, unsigned char* trecho, char tipo,
             Diretorio dir;
             novo_arq.tipo = Vfs::DIR;
             dir.qtd_arquivos = 0;
-            memcpy(c.dados, (unsigned char*)&dir, sizeof(dir));
+            memcpy(c.dados, (uint8_t*)&dir, sizeof(dir));
             novo_arq.clusters.adicionar(c);
         }
 
@@ -204,28 +204,28 @@ unsigned int Vfs::criar_arquivo(Arquivo arq, unsigned char* trecho, char tipo,
 }
 
 // Sobrecargas para o método de abertura de arquivo
-unsigned int Vfs::abrir(unsigned char* nome, char modo, unsigned int* novo_descritor) {
-    int serv, ret;
+uint32_t Vfs::abrir(uint8_t* nome, char modo, DESCRITOR* novo_descritor) {
+    int32_t serv, ret;
     ret = _abrir(nome, modo, novo_descritor, &serv);
     return ret;
 }
 
-unsigned int Vfs::abrir(unsigned char* nome, char modo, unsigned int* novo_descritor,
-                        unsigned int* servidor) {
-    int ret;
+uint32_t Vfs::abrir(uint8_t* nome, char modo, DESCRITOR* novo_descritor,
+                        uint32_t* servidor) {
+    int32_t ret;
 
     ret = _abrir(nome, modo, novo_descritor, servidor);
 
     return ret;
 }
 
-unsigned int Vfs::_abrir(unsigned char* nome, char modo, unsigned int* novo_descritor,
-                         unsigned int* servidor) {
+uint32_t Vfs::_abrir(uint8_t* nome, char modo, DESCRITOR* novo_descritor,
+                         uint32_t* servidor) {
     // buscando arquivo
     Arquivo arq = raiz;
     Arquivo aux;
-    unsigned int encontrou;
-    int pos_final = strlen(nome) - 1;
+    uint32_t encontrou;
+    int32_t pos_final = strlen(nome) - 1;
     char* trecho = strtok(nome, "/");
 
     *servidor = 0;
@@ -242,9 +242,9 @@ unsigned int Vfs::_abrir(unsigned char* nome, char modo, unsigned int* novo_desc
             Diretorio* dir = (Diretorio*)arq.clusters[0].dados;
 
             // varrendo lista de diretórios
-            for (int i = 0; i < dir->qtd_arquivos; i++) {
+            for (int32_t i = 0; i < dir->qtd_arquivos; i++) {
                 // obtendo arquivo
-                unsigned descritor = dir->arqs[i];
+                DESCRITOR descritor = dir->arqs[i];
                 aux = arquivos[descritor];
 
                 // comparando nome
@@ -369,7 +369,7 @@ unsigned int Vfs::_abrir(unsigned char* nome, char modo, unsigned int* novo_desc
 }
 
 // Escrever dados em um arquivo
-unsigned int Vfs::escrever(unsigned int descritor, unsigned char* dados, unsigned int tamanho) {
+uint32_t Vfs::escrever(DESCRITOR descritor, uint8_t* dados, uint32_t tamanho) {
     // obtendo arquivo
     Arquivo& arq = arquivos[descritor];
 
@@ -378,15 +378,15 @@ unsigned int Vfs::escrever(unsigned int descritor, unsigned char* dados, unsigne
         if (((arq.aberto_por == escalonador.obter_pid_em_execucao()) ||
              escalonador.driver_em_execucao()) &&
             (arq.tipo != Vfs::DIR)) {
-            unsigned int bytes_a_escrever = tamanho;
-            unsigned int offset_arq = arq.tamanho % 512;
-            unsigned int offset_dados = 0;
+            uint32_t bytes_a_escrever = tamanho;
+            uint32_t offset_arq = arq.tamanho % 512;
+            uint32_t offset_dados = 0;
 
             arq.down();
 
             // enquanto houverem bytes a escrever
             while (bytes_a_escrever > 0) {
-                unsigned int qtd_copiar = bytes_a_escrever;
+                uint32_t qtd_copiar = bytes_a_escrever;
 
                 // caso a quantidade de bytes a escrever não caiba no bloco atual
                 if (bytes_a_escrever > ((512) - offset_arq)) {
@@ -410,8 +410,8 @@ unsigned int Vfs::escrever(unsigned int descritor, unsigned char* dados, unsigne
                 Bloco& b = arq.clusters[arq.clusters.tamanho() - 1];
 
                 // copiando os dados para o bloco
-                memcpy((unsigned char*)(b.dados + offset_arq),
-                       (unsigned char*)(dados + offset_dados), qtd_copiar);
+                memcpy((uint8_t*)(b.dados + offset_arq),
+                       (uint8_t*)(dados + offset_dados), qtd_copiar);
 
                 // calculando o offset dos dados a serem copiados
                 offset_dados += qtd_copiar;
@@ -439,23 +439,23 @@ unsigned int Vfs::escrever(unsigned int descritor, unsigned char* dados, unsigne
 }
 
 // Ler dados de um arquivo
-unsigned int Vfs::ler(unsigned int descritor, unsigned char* dados, unsigned int tamanho) {
+uint32_t Vfs::ler(DESCRITOR descritor, uint8_t* dados, uint32_t tamanho) {
     // obtendo arquivo
     Arquivo& arq = arquivos[descritor];
 
     if (&arq != NULL) {
         if (arq.aberto_por == escalonador.obter_pid_em_execucao() || arq.tipo == Vfs::DIR ||
             arq.tipo == Vfs::MNT_DIR || escalonador.driver_em_execucao()) {
-            unsigned int bytes_a_ler = tamanho;
-            unsigned int offset_arq = arq.offset;
-            unsigned int offset_bloco = arq.offset % 512;
-            unsigned int offset_dados = 0;
+            uint32_t bytes_a_ler = tamanho;
+            uint32_t offset_arq = arq.offset;
+            uint32_t offset_bloco = arq.offset % 512;
+            uint32_t offset_dados = 0;
 
             arq.down();
 
             // enquanto houverem bytes a ler
             while (bytes_a_ler > 0) {
-                unsigned int qtd_copiar;
+                uint32_t qtd_copiar;
 
                 // caso a quantidade de bytes a ler seja maior que a do bloco
                 if (bytes_a_ler > (512 - (offset_arq % 512))) {
@@ -470,12 +470,12 @@ unsigned int Vfs::ler(unsigned int descritor, unsigned char* dados, unsigned int
                 bytes_a_ler -= qtd_copiar;
 
                 // obtendo bloco do arquivo
-                unsigned bloco_a_ler = offset_arq / 512;
+                uint32_t bloco_a_ler = offset_arq / 512;
                 Bloco& b = arq.clusters[bloco_a_ler];
 
                 // copiando os dados para o bloco
-                memcpy((unsigned char*)(dados + offset_dados),
-                       (unsigned char*)(b.dados + offset_bloco), qtd_copiar);
+                memcpy((uint8_t*)(dados + offset_dados),
+                       (uint8_t*)(b.dados + offset_bloco), qtd_copiar);
 
                 // calculando o offset dos dados a serem copiados
                 offset_dados += qtd_copiar;
@@ -512,7 +512,7 @@ unsigned int Vfs::ler(unsigned int descritor, unsigned char* dados, unsigned int
 }
 
 // Configurar posição dentro do arquivo no qual a próxima leitura/escrita deve ocorrer
-unsigned int Vfs::buscar(unsigned int descritor, unsigned int pos) {
+uint32_t Vfs::buscar(DESCRITOR descritor, uint32_t pos) {
     Arquivo& a = arquivos[descritor];
 
     // verificando se arquivo existe
@@ -542,7 +542,7 @@ unsigned int Vfs::buscar(unsigned int descritor, unsigned int pos) {
 }
 
 // Excluir arquivo
-unsigned int Vfs::excluir(unsigned int descritor) {
+uint32_t Vfs::excluir(DESCRITOR descritor) {
     Arquivo& a = arquivos[descritor];
 
     if (&a != NULL) {
@@ -553,7 +553,7 @@ unsigned int Vfs::excluir(unsigned int descritor) {
         if (a.tipo == Vfs::DIR) {
             Diretorio* d_arq = (Diretorio*)a.clusters[0].dados;
 
-            for (int i = 0; i < d_arq->qtd_arquivos; i++) {
+            for (int32_t i = 0; i < d_arq->qtd_arquivos; i++) {
                 excluir(d_arq->arqs[i]);
             }
         } else if (a.aberto_por != escalonador.obter_pid_em_execucao()) {
@@ -583,7 +583,7 @@ unsigned int Vfs::excluir(unsigned int descritor) {
 }
 
 // Fechar arquivo
-unsigned int Vfs::fechar(unsigned int descritor) {
+uint32_t Vfs::fechar(DESCRITOR descritor) {
     Arquivo& a = arquivos[descritor];
 
     if (&a != NULL) {
@@ -622,9 +622,9 @@ unsigned int Vfs::fechar(unsigned int descritor) {
 }
 
 // Adicionar né para um arquivo em um sistema de Arquivos Externo
-unsigned int Vfs::adicionar_no(unsigned char* nome, int tamanho, unsigned int porta_servidor,
-                               unsigned int* descritor) {
-    int ret, tipo, serv;
+uint32_t Vfs::adicionar_no(uint8_t* nome, int32_t tamanho, uint32_t porta_servidor,
+                               DESCRITOR* descritor) {
+    int32_t ret, tipo, serv;
     char modo;
 
     if (tamanho == -1) {
@@ -652,7 +652,7 @@ unsigned int Vfs::adicionar_no(unsigned char* nome, int tamanho, unsigned int po
 }
 
 // Torna né externo acessóvel dentro do VFS
-unsigned int Vfs::montar_no(unsigned int descritor) {
+uint32_t Vfs::montar_no(DESCRITOR descritor) {
     // obtendo arquivo
     Arquivo& a = arquivos[descritor];
 
@@ -675,7 +675,7 @@ unsigned int Vfs::montar_no(unsigned int descritor) {
 }
 
 // Torna né externo inacessóvel dentro do VFS
-unsigned int Vfs::remover_no(unsigned int descritor) {
+uint32_t Vfs::remover_no(DESCRITOR descritor) {
     // obtendo arquivo
     Arquivo& a = arquivos[descritor];
 
@@ -698,7 +698,7 @@ unsigned int Vfs::remover_no(unsigned int descritor) {
 }
 
 // Obtém informações sobre o arquivo
-unsigned int Vfs::obter_info_arquivo(unsigned descritor, unsigned char* dados) {
+uint32_t Vfs::obter_info_arquivo(DESCRITOR descritor, uint8_t* dados) {
     Arquivo& a = arquivos[descritor];
 
     if (&a != NULL) {
@@ -718,10 +718,10 @@ unsigned int Vfs::obter_info_arquivo(unsigned descritor, unsigned char* dados) {
         a.up();
 
         // copiando nome
-        memcpy((unsigned char*)info.nome, (unsigned char*)a.nome, MAX_TAM_ARQ);
+        memcpy((uint8_t*)info.nome, (uint8_t*)a.nome, MAX_TAM_ARQ);
 
         // copiando para dados
-        memcpy(dados, (unsigned char*)&info, sizeof(ArqInfo));
+        memcpy(dados, (uint8_t*)&info, sizeof(ArqInfo));
 
         return VFS_SUCESSO;
     } else {

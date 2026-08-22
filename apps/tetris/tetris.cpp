@@ -4,60 +4,60 @@
 #include "io.h"
 #include "sistimer.h"
 
-const int ESQ = 0;
-const int DIR = 1;
-const int ABAIXO = 2;
-const int LIM_ESQ = 0;
-const int LIM_DIR = 15;
-const int LIM_ACIMA = 0;
-const int LIM_ABAIXO = 22;
-const int TAM_PECA = 4;
+const int32_t ESQ = 0;
+const int32_t DIR = 1;
+const int32_t ABAIXO = 2;
+const int32_t LIM_ESQ = 0;
+const int32_t LIM_DIR = 15;
+const int32_t LIM_ACIMA = 0;
+const int32_t LIM_ABAIXO = 22;
+const int32_t TAM_PECA = 4;
 
-int Peca1X[TAM_PECA] = {7, 8, 7, 8};
-int Peca1Y[TAM_PECA] = {0, 0, 1, 1};
-int Peca2X[TAM_PECA] = {6, 7, 8, 9};
-int Peca2Y[TAM_PECA] = {0, 0, 0, 0};
-int Peca3X[TAM_PECA] = {7, 7, 7, 7};
-int Peca3Y[TAM_PECA] = {0, 1, 2, 3};
-int Peca4X[TAM_PECA] = {7, 8, 9, 8};
-int Peca4Y[TAM_PECA] = {0, 0, 0, 1};
-int Peca5X[TAM_PECA] = {7, 8, 8, 9};
-int Peca5Y[TAM_PECA] = {0, 0, 1, 1};
-int Peca6X[TAM_PECA] = {7, 8, 8, 9};
-int Peca6Y[TAM_PECA] = {1, 1, 0, 0};
-int Peca7X[TAM_PECA] = {7, 8, 7, 9};
-int Peca7Y[TAM_PECA] = {1, 0, 0, 0};
-int Peca8X[TAM_PECA] = {7, 8, 9, 9};
-int Peca8Y[TAM_PECA] = {0, 0, 0, 1};
+int32_t Peca1X[TAM_PECA] = {7, 8, 7, 8};
+int32_t Peca1Y[TAM_PECA] = {0, 0, 1, 1};
+int32_t Peca2X[TAM_PECA] = {6, 7, 8, 9};
+int32_t Peca2Y[TAM_PECA] = {0, 0, 0, 0};
+int32_t Peca3X[TAM_PECA] = {7, 7, 7, 7};
+int32_t Peca3Y[TAM_PECA] = {0, 1, 2, 3};
+int32_t Peca4X[TAM_PECA] = {7, 8, 9, 8};
+int32_t Peca4Y[TAM_PECA] = {0, 0, 0, 1};
+int32_t Peca5X[TAM_PECA] = {7, 8, 8, 9};
+int32_t Peca5Y[TAM_PECA] = {0, 0, 1, 1};
+int32_t Peca6X[TAM_PECA] = {7, 8, 8, 9};
+int32_t Peca6Y[TAM_PECA] = {1, 1, 0, 0};
+int32_t Peca7X[TAM_PECA] = {7, 8, 7, 9};
+int32_t Peca7Y[TAM_PECA] = {1, 0, 0, 0};
+int32_t Peca8X[TAM_PECA] = {7, 8, 9, 9};
+int32_t Peca8Y[TAM_PECA] = {0, 0, 0, 1};
 
-static unsigned long int next = 1;
+static uint32_t next = 1;
 
-int _rand() {
+int32_t _rand() {
     next = next * 1103515245 + 12345;
-    return (unsigned int)(next / 65536) % 32768;
+    return (uint32_t)(next / 65536) % 32768;
 }
 
-void _srand(unsigned int seed) {
+void _srand(uint32_t seed) {
     next = seed;
 }
 
 class Peca {
   public:
-    int x[TAM_PECA];
-    int y[TAM_PECA];
-    int rotacao;
+    int32_t x[TAM_PECA];
+    int32_t y[TAM_PECA];
+    int32_t rotacao;
     char cor;
 
-    void criar_peca(int pontosX[TAM_PECA], int pontosY[TAM_PECA], char c) {
-        memcpy((char*)x, (char*)pontosX, sizeof(int) * TAM_PECA);
-        memcpy((char*)y, (char*)pontosY, sizeof(int) * TAM_PECA);
+    void criar_peca(int32_t pontosX[TAM_PECA], int32_t pontosY[TAM_PECA], char c) {
+        memcpy((char*)x, (char*)pontosX, sizeof(int32_t) * TAM_PECA);
+        memcpy((char*)y, (char*)pontosY, sizeof(int32_t) * TAM_PECA);
         cor = c;
         rotacao = 1;
     }
 
     void copiar(Peca peca_copiar) {
-        memcpy((char*)x, (char*)peca_copiar.x, sizeof(int) * TAM_PECA);
-        memcpy((char*)y, (char*)peca_copiar.y, sizeof(int) * TAM_PECA);
+        memcpy((char*)x, (char*)peca_copiar.x, sizeof(int32_t) * TAM_PECA);
+        memcpy((char*)y, (char*)peca_copiar.y, sizeof(int32_t) * TAM_PECA);
         cor = peca_copiar.cor;
         rotacao = peca_copiar.rotacao;
     }
@@ -65,21 +65,21 @@ class Peca {
 
 class Frame {
   public:
-    short* dados;
+    int16_t* dados;
     char cor;
     char fundo;
-    int pos_x;
-    int pos_y;
-    int qtd_linhas;
-    int qtd_colunas;
-    int qtd_colunas_duplas;
-    int ult_linha;
-    int ult_coluna;
-    unsigned int pontuacao;
-    int nivel;
+    int32_t pos_x;
+    int32_t pos_y;
+    int32_t qtd_linhas;
+    int32_t qtd_colunas;
+    int32_t qtd_colunas_duplas;
+    int32_t ult_linha;
+    int32_t ult_coluna;
+    uint32_t pontuacao;
+    int32_t nivel;
     char blocos[16][23];
 
-    void criar_frame(int x, int y, char cr_fundo, char cr_marg, int tam_c, int tam_l, short* d) {
+    void criar_frame(int32_t x, int32_t y, char cr_fundo, char cr_marg, int32_t tam_c, int32_t tam_l, int16_t* d) {
         fundo = cr_fundo;
         cor = cr_marg;
         pos_x = x;
@@ -97,16 +97,16 @@ class Frame {
 
         _srand(relogio.ms_dia);
 
-        for (int i = 0; i < (qtd_colunas_duplas); i++) {
-            for (int j = 0; j < qtd_linhas; j++) {
+        for (int32_t i = 0; i < (qtd_colunas_duplas); i++) {
+            for (int32_t j = 0; j < qtd_linhas; j++) {
                 blocos[i][j] = cr_fundo;
             }
         }
 
         imprimir_pontuacao();
 
-        unsigned char c = ' ';
-        short val = (fundo << 12) | (cor << 8) | c;
+        uint8_t c = ' ';
+        int16_t val = (fundo << 12) | (cor << 8) | c;
         memsetw(dados, val, 2000);
 
         esc_mem_video(dados, x, y, x + qtd_colunas - 1, y + qtd_linhas - 1);
@@ -118,27 +118,27 @@ class Frame {
     }
 
     void pintar(Peca peca) {
-        for (int i = 0; i < TAM_PECA; i++) {
-            int pos1 = peca.y[i] * qtd_colunas + (peca.x[i] * 2);
-            int pos2 = pos1 + 1;
+        for (int32_t i = 0; i < TAM_PECA; i++) {
+            int32_t pos1 = peca.y[i] * qtd_colunas + (peca.x[i] * 2);
+            int32_t pos2 = pos1 + 1;
             dados[pos1] = dados[pos2] = (peca.cor << 12) | (cor << 8) | ' ';
         }
     }
 
-    int mover(Peca* peca, int direcao) {
+    int32_t mover(Peca* peca, int32_t direcao) {
         Peca peca_aux;
         peca_aux.copiar(*peca);
 
         if (direcao == ESQ) {
-            for (int i = 0; i < TAM_PECA; i++) {
+            for (int32_t i = 0; i < TAM_PECA; i++) {
                 peca_aux.x[i]--;
             }
         } else if (direcao == DIR) {
-            for (int i = 0; i < TAM_PECA; i++) {
+            for (int32_t i = 0; i < TAM_PECA; i++) {
                 peca_aux.x[i]++;
             }
         } else if (direcao == ABAIXO) {
-            for (int i = 0; i < TAM_PECA; i++) {
+            for (int32_t i = 0; i < TAM_PECA; i++) {
                 peca_aux.y[i]++;
             }
         }
@@ -153,7 +153,7 @@ class Frame {
         }
     }
 
-    int rotacionar(Peca* peca) {
+    int32_t rotacionar(Peca* peca) {
         if (peca->cor == VID_COLOR_VERMELHO) {
             return 1;
         }
@@ -161,10 +161,10 @@ class Frame {
         Peca peca_aux;
         peca_aux.copiar(*peca);
 
-        for (int i = 0; i < TAM_PECA; i++) {
+        for (int32_t i = 0; i < TAM_PECA; i++) {
             if (i != 1) {
-                int x_relativo = peca_aux.x[i] - peca_aux.x[1];
-                int y_relativo = peca_aux.y[i] - peca_aux.y[1];
+                int32_t x_relativo = peca_aux.x[i] - peca_aux.x[1];
+                int32_t y_relativo = peca_aux.y[i] - peca_aux.y[1];
 
                 if (peca_aux.rotacao == 1) {
                     peca_aux.x[i] = (-1) * y_relativo;
@@ -195,13 +195,13 @@ class Frame {
     }
 
     void adicionar_blocos(Peca peca) {
-        for (int i = 0; i < TAM_PECA; i++) {
+        for (int32_t i = 0; i < TAM_PECA; i++) {
             blocos[peca.x[i]][peca.y[i]] = peca.cor;
         }
     }
 
-    int validarPosicao(Peca peca) {
-        for (int i = 0; i < TAM_PECA; i++) {
+    int32_t validarPosicao(Peca peca) {
+        for (int32_t i = 0; i < TAM_PECA; i++) {
             if (!((peca.y[i] >= LIM_ACIMA) && (peca.y[i] <= LIM_ABAIXO))) {
                 return 0;
             }
@@ -218,20 +218,20 @@ class Frame {
         return 1;
     }
 
-    void remover_linha(int linha) {
-        for (int y = linha; y > 0; y--) {
-            for (int x = 0; x < qtd_colunas_duplas; x++) {
+    void remover_linha(int32_t linha) {
+        for (int32_t y = linha; y > 0; y--) {
+            for (int32_t x = 0; x < qtd_colunas_duplas; x++) {
                 blocos[x][y] = blocos[x][y - 1];
             }
         }
 
-        for (int y = linha; y > 0; y--) {
-            int pos_font = (y - 1) * qtd_colunas;
-            int pos_dest = y * qtd_colunas;
-            memcpy((char*)&dados[pos_dest], (char*)&dados[pos_font], sizeof(short) * qtd_colunas);
+        for (int32_t y = linha; y > 0; y--) {
+            int32_t pos_font = (y - 1) * qtd_colunas;
+            int32_t pos_dest = y * qtd_colunas;
+            memcpy((char*)&dados[pos_dest], (char*)&dados[pos_font], sizeof(int16_t) * qtd_colunas);
         }
 
-        for (int i = 0; i < qtd_colunas; i++) {
+        for (int32_t i = 0; i < qtd_colunas; i++) {
             dados[i] = (fundo << 12) | (cor << 8) | ' ';
         }
 
@@ -239,11 +239,11 @@ class Frame {
     }
 
     void verificar_linhas_completas() {
-        for (int y = qtd_linhas; y >= 0; y--) {
-            int vazio_encontrado = 0;
-            int bloco_encontrado = 0;
+        for (int32_t y = qtd_linhas; y >= 0; y--) {
+            int32_t vazio_encontrado = 0;
+            int32_t bloco_encontrado = 0;
 
-            for (int x = 0; x < qtd_colunas_duplas; x++) {
+            for (int32_t x = 0; x < qtd_colunas_duplas; x++) {
                 if (blocos[x][y] == fundo) {
                     vazio_encontrado = 1;
                 } else {
@@ -260,8 +260,8 @@ class Frame {
 
     Peca gerar_peca() {
         Peca nova_peca;
-        int num_aleatorio = _rand();
-        int num_peca = num_aleatorio % 8;
+        int32_t num_aleatorio = _rand();
+        int32_t num_peca = num_aleatorio % 8;
 
         switch (num_peca) {
         case 0:
@@ -321,17 +321,17 @@ class Frame {
 };
 
 Frame frame;
-short dados[2000];
+int16_t dados[2000];
 Peca minhaPeca;
-volatile int jogo_em_pausa = 0;
-volatile int jogo_em_progresso = 0;
-volatile int finalizar = 0;
+volatile int32_t jogo_em_pausa = 0;
+volatile int32_t jogo_em_progresso = 0;
+volatile int32_t finalizar = 0;
 
 void thread() {
     char msg[100];
     memcpy(msg, "thread1", strlen("thread1") + 1);
 
-    unsigned char tecla;
+    uint8_t tecla;
     while (true) {
         getchar(&tecla);
 
@@ -390,11 +390,11 @@ void thread2() {
     sair();
 }
 
-main(int argc, char** args) {
+main(int32_t argc, char** args) {
     posicionar_cursor(27, 0);
     printf("FESO TETRIS");
-    int pidthread1 = criar_thread(thread);
-    int pidthread2 = criar_thread(thread2);
+    int32_t pidthread1 = criar_thread(thread);
+    int32_t pidthread2 = criar_thread(thread2);
     char msg[100];
     escutar_porta(42000);
 
@@ -403,7 +403,7 @@ main(int argc, char** args) {
         minhaPeca = frame.gerar_peca();
         posicionar_cursor(25, 12);
         printf("Pressione ENTER para comecar!");
-        int ultima_pontuacao = frame.pontuacao;
+        int32_t ultima_pontuacao = frame.pontuacao;
 
         while ((jogo_em_progresso || jogo_em_pausa) && !finalizar) {
             frame.atualizar();

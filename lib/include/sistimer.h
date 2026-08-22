@@ -1,27 +1,29 @@
 #ifndef _SISTIMER
 #define _SISTIMER
 
+#include "hal/tipos.hpp"
+
 struct Bloco_Timer {
-    int codigo;
-    int pid;
-    int param1;
-    int param2;
+    int32_t codigo;
+    PID pid;
+    int32_t param1;
+    int32_t param2;
 };
 
 struct Relogio {
-    unsigned int hora;
-    unsigned int min;
-    unsigned int seg;
-    unsigned int ms;
-    unsigned int ms_dia;
-    int bcd;
-    int hora24;
+    uint32_t hora;
+    uint32_t min;
+    uint32_t seg;
+    uint32_t ms;
+    uint32_t ms_dia;
+    int32_t bcd;
+    int32_t hora24;
 };
 
-void esperar(int milisegundos);
+void esperar(int32_t milisegundos);
 void obter_relogio(Relogio&);
 double pit();
-int rand();
-void srand(unsigned int semente);
+int32_t rand();
+void srand(uint32_t semente);
 
 #endif

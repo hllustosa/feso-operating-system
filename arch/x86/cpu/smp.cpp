@@ -27,7 +27,7 @@ void up() {
 //========================================================================================================================
 // Multiproc
 void Multiproc::inicializar() {
-    uint32_t desc, reg, _processadores_iniciados;
+    DESCRITOR desc, reg, _processadores_iniciados;
     MP_FLOAT_POINT mpfloatpoint;
     mutex = 0;
 

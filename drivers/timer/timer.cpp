@@ -6,25 +6,25 @@
 #define MAX_FREQ 1193180
 
 struct Bloco_Timer {
-    int codigo;
-    int pid;
-    int param1;
-    int param2;
+    int32_t codigo;
+    PID pid;
+    int32_t param1;
+    int32_t param2;
 };
 
 struct Relogio {
-    unsigned int hora;
-    unsigned int min;
-    unsigned int seg;
-    unsigned int ms;
-    unsigned int ms_dia;
-    int bcd;
-    int hora24;
+    uint32_t hora;
+    uint32_t min;
+    uint32_t seg;
+    uint32_t ms;
+    uint32_t ms_dia;
+    int32_t bcd;
+    int32_t hora24;
 
 } relogio;
 
 Lista<Bloco_Timer> solicitacoes;
-int contador_atual = 0;
+int32_t contador_atual = 0;
 
 void atualizar_relogio() {
     relogio.ms += 55;
@@ -59,7 +59,7 @@ void obter_hora_cmos() {
     // esperando relógio começar a ser atualizado
     while (true) {
         outportb(0x70, (0x01 << 7) | (0x0A));
-        int reg = inportb(0x71);
+        int32_t reg = inportb(0x71);
 
         // verificando se o bit 7 (atualizando em progresso) foi setado
         if (reg & 0x80) {
@@ -70,7 +70,7 @@ void obter_hora_cmos() {
     // esperando relógio terminar atualização
     while (true) {
         outportb(0x70, (0x01 << 7) | (0x0A));
-        int reg = inportb(0x71);
+        int32_t reg = inportb(0x71);
 
         // verificando se o bit 7 (atualizando em progresso) foi setado
         if (!(reg & 0x80)) {
@@ -92,7 +92,7 @@ void obter_hora_cmos() {
 
     // lendo registrador 0x0b (status register b)
     outportb(0x70, (0x01 << 7) | (0x0B));
-    int regb = inportb(0x71);
+    int32_t regb = inportb(0x71);
 
     // se bit 2 estiver setado, o relógio está no modo 24h
     relogio.hora24 = regb & 0x02;
@@ -122,7 +122,7 @@ void tim_inicializar() {
     // A frequência méxima do PIT é 119 MHz.
     // Para obter outras frequencias deve-se dividir esse valor e armazenar na porta 0x40.
     // Divindo por 0xFFFF para obter uma interrupção a cada 55 ms
-    int divisor = 0xFFFF;
+    int32_t divisor = 0xFFFF;
 
     // Enviando o MSB e LSB para a porta 0x40, especificando a frequência com que seráo geradas as
     // interrupções
@@ -132,9 +132,9 @@ void tim_inicializar() {
 }
 
 void tim_obter_valor_pit(Bloco_Timer* b) {
-    unsigned char lb; // low
-    unsigned char hb; // high
-    unsigned int val;
+    uint8_t lb; // low
+    uint8_t hb; // high
+    uint32_t val;
     double retorno;
     char resp[100];
 
@@ -165,8 +165,8 @@ void tim_tratar_solicitacao(char* msg) {
 void tim_tratar_irq() {
     atualizar_relogio();
 
-    Lista<int> proc_a_acordar;
-    for (int i = 0; i < solicitacoes.tamanho(); i++) {
+    Lista<int32_t> proc_a_acordar;
+    for (int32_t i = 0; i < solicitacoes.tamanho(); i++) {
         // obtendo processo
         Bloco_Timer& b = solicitacoes[i];
 
@@ -181,8 +181,8 @@ void tim_tratar_irq() {
     char msg[100] = "acordar";
 
     // acordando processos
-    for (int i = 0; i < proc_a_acordar.tamanho(); i++) {
-        int pos = proc_a_acordar[i];
+    for (int32_t i = 0; i < proc_a_acordar.tamanho(); i++) {
+        int32_t pos = proc_a_acordar[i];
         Bloco_Timer b = solicitacoes[pos];
         enviar_msg_pid(b.pid, msg);
         solicitacoes.remover(pos);
@@ -191,8 +191,8 @@ void tim_tratar_irq() {
     proc_a_acordar.limpar();
 }
 
-main(int argc, char* args[]) {
-    unsigned char mensagem[100];
+main(int32_t argc, char* args[]) {
+    uint8_t mensagem[100];
 
     // escutar porta 0 (IRQ do timer)
     escutar_porta(0);
@@ -209,7 +209,7 @@ main(int argc, char* args[]) {
     // laço de repetição do driver
     while (TRUE) {
         // aguardar
-        int tipo = receber_msg(mensagem, MSG_QLQR_PORTA);
+        int32_t tipo = receber_msg(mensagem, MSG_QLQR_PORTA);
 
         if (tipo == MSG_IRQ) {
             tim_tratar_irq();

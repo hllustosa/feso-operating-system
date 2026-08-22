@@ -5,22 +5,22 @@
 #include "sistimer.h"
 #include "ide.h"
 
-int MATRIX_LENGTH = 4;
-unsigned char tecla;
+int32_t MATRIX_LENGTH = 4;
+uint8_t tecla;
 
-void strassen(double** a, double** b, double** c, int tam);
-void sum(double** a, double** b, double** result, int tam);
-void subtract(double** a, double** b, double** result, int tam);
-double** allocate_real_matrix(int tam, int random);
-double** free_real_matrix(double** v, int tam);
-void print_matrix(double** v, int tam);
+void strassen(double** a, double** b, double** c, int32_t tam);
+void sum(double** a, double** b, double** result, int32_t tam);
+void subtract(double** a, double** b, double** result, int32_t tam);
+double** allocate_real_matrix(int32_t tam, int32_t random);
+double** free_real_matrix(double** v, int32_t tam);
+void print_matrix(double** v, int32_t tam);
 
-int main(int argc, char** argv) {
+int32_t main(int32_t argc, char** argv) {
     if (argc > 0) {
         MATRIX_LENGTH = atoi(argv[0]);
     }
     printf("Tamanho da matriz: %d\n\n\n", MATRIX_LENGTH);
-    srand((unsigned int)pit());
+    srand((uint32_t)pit());
 
     // alocando geral
     double** matrix_a = allocate_real_matrix(MATRIX_LENGTH, 1);
@@ -30,7 +30,7 @@ int main(int argc, char** argv) {
 
     Relogio r;
     obter_relogio(r);
-    int t_inicial = r.ms_dia;
+    int32_t t_inicial = r.ms_dia;
 
     strassen(matrix_a, matrix_b, matrix_c, MATRIX_LENGTH);
 
@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
     // print_matrix(matrix_c, MATRIX_LENGTH);
     printf("Fim do algo\n");
     obter_relogio(r);
-    int t_final = r.ms_dia;
+    int32_t t_final = r.ms_dia;
     printf("Tempo final %d ms", (t_final - t_inicial));
 
     // liberando geral
@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
     sair();
 }
 
-void strassen(double** a, double** b, double** c, int tam) {
+void strassen(double** a, double** b, double** c, int32_t tam) {
     // printf("Recusividade...");
     // getchar(&tecla);
 
@@ -65,7 +65,7 @@ void strassen(double** a, double** b, double** c, int tam) {
     }
 
     // other cases are treated here:
-    int newTam = tam / 2;
+    int32_t newTam = tam / 2;
     double **a11, **a12, **a21, **a22;
     double **b11, **b12, **b21, **b22;
     double **c11, **c12, **c21, **c22;
@@ -98,7 +98,7 @@ void strassen(double** a, double** b, double** c, int tam) {
     double** aResult = allocate_real_matrix(newTam, -1);
     double** bResult = allocate_real_matrix(newTam, -1);
 
-    int i, j;
+    int32_t i, j;
 
     // dividing the matrices in 4 sub-matrices:
     for (i = 0; i < newTam; i++) {
@@ -193,8 +193,8 @@ void strassen(double** a, double** b, double** c, int tam) {
 } // the  end ..... of Strassen function
 
 // function to sum two matrices
-void sum(double** a, double** b, double** result, int tam) {
-    int i, j;
+void sum(double** a, double** b, double** result, int32_t tam) {
+    int32_t i, j;
 
     for (i = 0; i < tam; i++) {
         for (j = 0; j < tam; j++) {
@@ -204,8 +204,8 @@ void sum(double** a, double** b, double** result, int tam) {
 }
 
 // function to subtract two matrices
-void subtract(double** a, double** b, double** result, int tam) {
-    int i, j;
+void subtract(double** a, double** b, double** result, int32_t tam) {
+    int32_t i, j;
 
     for (i = 0; i < tam; i++) {
         for (j = 0; j < tam; j++) {
@@ -219,8 +219,8 @@ void subtract(double** a, double** b, double** result, int tam) {
 // matrix with random values. If it is passed with any other int value (like -1 for example) the
 // matrix is initialized with no values in it. The variable tam defines the length of the matrix.
 
-double** allocate_real_matrix(int tam, int random) {
-    int i, j, n = tam, m = tam;
+double** allocate_real_matrix(int32_t tam, int32_t random) {
+    int32_t i, j, n = tam, m = tam;
     double **v, a; // ponteiro para o vetor
     double* aux;
 
@@ -267,8 +267,8 @@ double** allocate_real_matrix(int tam, int random) {
 }
 
 // Funcao para desalocar a matriz (free)
-double** free_real_matrix(double** v, int tam) {
-    int i;
+double** free_real_matrix(double** v, int32_t tam) {
+    int32_t i;
 
     if (v == NULL) {
         return (NULL);
@@ -288,8 +288,8 @@ double** free_real_matrix(double** v, int tam) {
 }
 
 // funcao para imprimir uma matrizes X,Y
-void print_matrix(double** v, int tam) {
-    int i, j;
+void print_matrix(double** v, int32_t tam) {
+    int32_t i, j;
     for (i = 0; i < tam; i++) {
         for (j = 0; j < tam; j++) {
             printf("%f\t", v[i][j]);

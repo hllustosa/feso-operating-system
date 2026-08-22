@@ -1,6 +1,8 @@
 #ifndef _KERNEL_UTILIDADES
 #define _KERNEL_UTILIDADES
 
+#include "hal/tipos.hpp"
+
 #define TRUE 1
 #define NULL 0
 
@@ -10,10 +12,10 @@ assoaciado.
 */
 class Recurso {
   public:
-    int qtd;
-    int rec_num;
-    int mutex;
-    int id_dono;
+    int32_t qtd;
+    int32_t rec_num;
+    int32_t mutex;
+    int32_t id_dono;
 
     void down();
     void up();
@@ -27,32 +29,32 @@ extern "C" void _up();
 /**
 Operação down do mutex.
 */
-extern "C" void _down(int* mutex);
+extern "C" void _down(int32_t* mutex);
 
 /**
 Função memcpy da biblioteca padrão.
 */
-extern "C" unsigned char* memcpy(unsigned char*, unsigned char*, int);
+extern "C" uint8_t* memcpy(uint8_t*, uint8_t*, size_t);
 
 /**
 Função memset da biblioteca padrão.
 */
-unsigned char* memset(unsigned char*, unsigned char, int);
+uint8_t* memset(uint8_t*, uint8_t, size_t);
 
 /**
 Função memsetw da biblioteca padrão.
 */
-unsigned short* memsetw(unsigned short*, unsigned short, int);
+uint16_t* memsetw(uint16_t*, uint16_t, size_t);
 
 /**
 Função strcmp da biblioteca padrão.
 */
-int strcmp(const char* s1, const char* s2);
+int32_t strcmp(const char* s1, const char* s2);
 
 /**
 Função strlen da biblioteca padrão.
 */
-int strlen(const char*);
+size_t strlen(const char*);
 
 /**
 Função strtok da biblioteca padrão.
@@ -64,7 +66,7 @@ Função strcat da biblioteca padrão.
 */
 char* strcat(char* dest, char* src);
 
-void* malloc(unsigned nbytes);
+void* malloc(size_t nbytes);
 void free(void* ap);
 
 // conversão de dados
@@ -82,36 +84,36 @@ double strtod(const char* str, char** endptr);
 /**
 Função atoi da biblioteca padrão.
 */
-int atoi(const char* c);
+int32_t atoi(const char* c);
 
 /**
 Função itoa da biblioteca padrão.
 */
-char* itoa(int val, int base);
+char* itoa(int32_t val, int32_t base);
 
 /**
 Função itoa da biblioteca padrão.
 */
-char* itoa2(int val, int base, char* buf);
+char* itoa2(int32_t val, int32_t base, char* buf);
 
 // leitura de portas (delegadas à HAL x86)
 #include "hal/io.hpp"
-inline unsigned char inportb(unsigned short port) {
+inline uint8_t inportb(uint16_t port) {
     return hal::inb(port);
 }
-inline void outportb(unsigned short port, unsigned char data) {
+inline void outportb(uint16_t port, uint8_t data) {
     hal::outb(port, data);
 }
-inline void outportw(unsigned short port, unsigned short val) {
+inline void outportw(uint16_t port, uint16_t val) {
     hal::outw(port, val);
 }
-inline unsigned short inportw(unsigned short port) {
+inline uint16_t inportw(uint16_t port) {
     return hal::inw(port);
 }
-inline void outportsw(unsigned short port, const void* addr, int cnt) {
+inline void outportsw(uint16_t port, const void* addr, uint32_t cnt) {
     hal::outsw(port, addr, cnt);
 }
-inline void inportsw(unsigned short port, void* addr, int cnt) {
+inline void inportsw(uint16_t port, void* addr, uint32_t cnt) {
     hal::insw(port, addr, cnt);
 }
 
@@ -121,9 +123,9 @@ inline void inportsw(unsigned short port, void* addr, int cnt) {
  */
 #ifdef FESO_DEBUG_BOOT
 inline void dbg(char c) {
-    outportb(0xE9, static_cast<unsigned char>(c));
+    outportb(0xE9, static_cast<uint8_t>(c));
 }
-inline void dbg_hex8(unsigned int v) {
+inline void dbg_hex8(uint32_t v) {
     const char* hex = "0123456789abcdef";
     dbg(hex[(v >> 4) & 0xF]);
     dbg(hex[v & 0xF]);
@@ -134,7 +136,7 @@ inline void dbg_str(const char* s) {
 }
 #else
 inline void dbg(char) {}
-inline void dbg_hex8(unsigned int) {}
+inline void dbg_hex8(uint32_t) {}
 inline void dbg_str(const char*) {}
 #endif
 
@@ -142,16 +144,16 @@ inline void dbg_str(const char*) {}
 /**
 Obtém o valor do bit em uma posição específica.
 */
-int obter_estado_bit(unsigned char bloco, short index);
+int32_t obter_estado_bit(uint8_t bloco, int16_t index);
 
 /**
 Seta o valor do bit em uma posição específica.
 */
-void setar_byte(unsigned char* bloco, short index, short val);
+void setar_byte(uint8_t* bloco, int16_t index, int16_t val);
 
 /**
 Retorna o valor maior entre a e b.
 */
-int MAIOR(int a, int b);
+int32_t MAIOR(int32_t a, int32_t b);
 
 #endif

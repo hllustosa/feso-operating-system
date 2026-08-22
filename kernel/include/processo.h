@@ -1,6 +1,7 @@
 #ifndef _PROC
 #define _PROC
 
+#include "hal/tipos.hpp"
 #include "lista.h"
 #include "avl.h"
 #include "idt.h"
@@ -12,9 +13,9 @@
 /**
  * Constantes que definem o resultado do carregamento de um processo.
  */
-const int PROC_SUCESSO = 1;
-const int PROC_FORMATO_INVALIDO = 2;
-const int PROC_SEM_MEMORIA = 3;
+constexpr int32_t PROC_SUCESSO = 1;
+constexpr int32_t PROC_FORMATO_INVALIDO = 2;
+constexpr int32_t PROC_SEM_MEMORIA = 3;
 
 /**
  *Estrutura de controle que representa uma thread no sistema.
@@ -24,21 +25,21 @@ class Thread : public Recurso {
     Lista<Mensagem> mensagens; /*!<Lista de mensagens.*/
     REGS registradores; /*!<Contexto de hardware, ou a estrutura contendo estado dos registradores
                            da thread.*/
-    unsigned int id_processo; /*!<PID do processo ao qual a thread está alocada.*/
-    unsigned int pid;         /*!<Identificador da thread.*/
-    unsigned int pid_pai;     /*!<Identificador do pai.*/
-    unsigned int tipo;        /*!<Tipo da thread: (COMUM, DRIVER e IDLE). */
-    unsigned int estado;      /*!<Estado da thread: (PRONTO, ESPERANDO e FINALIZADO). */
-    unsigned int pdir; /*!<Endereço físico da page directory (espaço de endereçamento). */
-    unsigned int entrada;      /*!<Endereço do ponto de entrada para a thread). */
-    unsigned int inicio_pilha; /*!<Endereço da primeira posição do frame da pilha da thread). */
+    PID id_processo; /*!<PID do processo ao qual a thread está alocada.*/
+    PID pid;         /*!<Identificador da thread.*/
+    PID pid_pai;     /*!<Identificador do pai.*/
+    uint32_t tipo;        /*!<Tipo da thread: (COMUM, DRIVER e IDLE). */
+    uint32_t estado;      /*!<Estado da thread: (PRONTO, ESPERANDO e FINALIZADO). */
+    uint32_t pdir; /*!<Endereço físico da page directory (espaço de endereçamento). */
+    uint32_t entrada;      /*!<Endereço do ponto de entrada para a thread). */
+    uint32_t inicio_pilha; /*!<Endereço da primeira posição do frame da pilha da thread). */
 
     /**
      * Inicializa o escalonador, atribui valor 0 para todas as posições do array
      * threads_em_execucao. E também configurar os bits IOPL do registrador EFLAGS para permitir que
      * o código funcionando no ring1 possa executar instruções de E/S.
      */
-    void iniciar(unsigned int);
+    void iniciar(uint32_t);
 
     /**
      *Alterna a execução para a nova thread (após o retorno da ISR).
@@ -58,7 +59,7 @@ class Thread : public Recurso {
     /**
      *Remove mensagem da lista a retorna.
      */
-    Mensagem& obter_mensagem(int pid, int porta);
+    Mensagem& obter_mensagem(PID pid, uint32_t porta);
 };
 
 /**
@@ -69,57 +70,57 @@ class Thread : public Recurso {
  */
 class Processo : public Recurso {
   public:
-    static const int NAO_INICIADO =
+    static const int32_t NAO_INICIADO =
         0; /*!<Constante que indica o estado de um processo ainda não iniciado.*/
-    static const int PRONTO =
+    static const int32_t PRONTO =
         1; /*!<Constante que indica o estado de um processo pronto para a execução.*/
-    static const int ESPERANDO =
+    static const int32_t ESPERANDO =
         2; /*!<Constante que indica o estado de um processo em estado de espera.*/
-    static const int EXECUTANDO =
+    static const int32_t EXECUTANDO =
         3; /*!<Constante que indica o estado de um processo em execução na CPU.*/
-    static const int FINALIZADO =
+    static const int32_t FINALIZADO =
         4; /*!<Constante que indica o estado de um processo que foi finalizado.*/
 
-    static const int DRIVER =
+    static const int32_t DRIVER =
         0; /*!<Constante que indica que o processo atual é de um driver de dispotivo.*/
-    static const int USUARIO =
+    static const int32_t USUARIO =
         1; /*!<Constante que indica que o processo atual é de um processo de usuário.*/
-    static const int IDLE = 2; /*!<Constante que indica que o processo atual é um processo especial
+    static const int32_t IDLE = 2; /*!<Constante que indica que o processo atual é um processo especial
                                   para manter a CPU parada.*/
 
     char nome[15];         /*!<Nome do processo.*/
     Thread thread_inicial; /*!<Thread principal criada junto com o processo.*/
 
-    Lista<unsigned int>
+    Lista<uint32_t>
         enderecos_fisicos; /*!<Lista encadeada contendo os frames (blocos de 4kb) Endereços físicos
                               ocupados pelo processo. Sempre que um novo frame são alocado por um
                               processado, ele é adicionado a essa lista.*/
-    Lista<unsigned int>
+    Lista<PID>
         threads; /*!<Uma lista encadeada contendo os PIDs das threads do processo. As instâncias da
                     threads ficam em uma estrutura na classe escalonador. */
-    Lista<unsigned int>
+    Lista<uint32_t>
         pilhas_livres; /*!<Uma lista encadeada contendo Endereços de pilhas livres. */
     REGS registradores;
 
-    unsigned int pid;         /*!<Id do processo (é igual ao id da thread principal). */
-    unsigned int pid_pai;     /*!<Id do processo pai. */
-    unsigned int tipo;        /*!<Tipo do processo. */
-    unsigned int estado;      /*!<Estado do processo. */
-    unsigned int end_virtual; /*!<variável que aponta para o próximo endereço virtual a ser alocado
+    PID pid;         /*!<Id do processo (é igual ao id da thread principal). */
+    PID pid_pai;     /*!<Id do processo pai. */
+    uint32_t tipo;        /*!<Tipo do processo. */
+    uint32_t estado;      /*!<Estado do processo. */
+    uint32_t end_virtual; /*!<variável que aponta para o próximo endereço virtual a ser alocado
                                  para o heap do processo. Sempre que um novo bloco de memória é
                                  alocado para o heap essa variável é incrementada em 4096 (4kb). */
-    unsigned int pdir;        /*!<Endereço da Page Directory. */
-    unsigned int heap; /*!<Armazena o Endereço virtual do topo do heap do processo. Sempre que uma
+    uint32_t pdir;        /*!<Endereço da Page Directory. */
+    uint32_t heap; /*!<Armazena o Endereço virtual do topo do heap do processo. Sempre que uma
                           quantidade N de bytes é alocada, essa variável é incrementada em N. */
-    unsigned int ult_end_ret; /*!<Armazena o ultimo Endereço virtual retornando pelo método que
+    uint32_t ult_end_ret; /*!<Armazena o ultimo Endereço virtual retornando pelo método que
                                  aumenta o heap do processo. */
-    unsigned int
+    uint32_t
         proxima_pilha; /*!<Endereço virtual da próxima posição de memória em que será localizada o
                           pilha da thread. O SO por padrão dá a cada thread uma área de pilha igual
                           a constante QTD_FRAMES_PILHA vezes (4096). Essa variável é incrementada
                           sempre que uma thread é criada, e indica a posição de memória virtual na
                           qual a próxima pilha estará. */
-    unsigned int entrada; /*!<Ponto de entrada do processo (é o mesmo ponto de entrada da thread
+    uint32_t entrada; /*!<Ponto de entrada do processo (é o mesmo ponto de entrada da thread
                              principal).*/
 
     /**
@@ -132,33 +133,33 @@ class Processo : public Recurso {
      *são carregados na memória nas posições indicadas pelo cabeçalho do arquivo executável. O
      *método também cria a pilha armazena os parâmetros nela,  e aloca a primeira região do heap.
      */
-    int criar_processo(unsigned int p, unsigned char* nome, unsigned char* imagem, int ptipo,
-                       int argc, char* args[]);
+    int32_t criar_processo(PID p, uint8_t* nome, uint8_t* imagem, int32_t ptipo,
+                       int32_t argc, char* args[]);
 
     /**
      *Método que cria uma nova thread em um processo. Ele recebe por parâmetro o novo PID que será
      *atribuída a thread. o ponto de entrada a partir do qual a thread será executada, e a nova
      *pilha para  thread.
      */
-    Thread criar_thread(int id, int ponto_entrada, int pilha);
+    Thread criar_thread(PID id, uint32_t ponto_entrada, uint32_t pilha);
 
     /**
      *Aloca os frames de memória necessários para a nova pilha, retorna o Endereço do começo da nova
      *pilha, e atualiza o valor da variável prox_pilha.
      */
-    int obter_nova_pilha();
+    int32_t obter_nova_pilha();
 
     /**
      *Recebe por parâmetro a page directory padrão (com todas as page tables do Kernel já criadas e
      *mapeadas corretamente) e cria uma nova page directory como copia dessa.
      */
-    void criar_espaco_enderecamento(unsigned int*);
+    void criar_espaco_enderecamento(uint32_t*);
 
     /**
      *Incrementa o heap do kernel pela quantidade de bytes especificada pela variável tam. Coloca o
      *Endereço da nova área alocada no Endereço de memória indicado por end.
      */
-    void aumentar_heap(unsigned int* end, unsigned int tam);
+    void aumentar_heap(uint32_t* end, uint32_t tam);
 
     /**
      *Liberta todos os frames de memória ocupados pelo processo, e altera o estado de todas as
@@ -174,30 +175,30 @@ class Processo : public Recurso {
  */
 class Escalonador : public Recurso {
   public:
-    unsigned int
+    PID
         prox_pid; /*!<Cada thread possui um PID, e cada processo também possui um PID. De forma que
                      a primeira thread (ou a thread principal) possui o mesmo PID do processo ao
                      qual ela está vinculada. A cada criação de thread/processo é atribuída a ele o
                      valor contido na variável prox_pid, sendo essa variável incrementada em 1
                      sempre que isso ocorre..*/
-    unsigned int pid_idle; /*!<A thread IDLE é a thread executada quando todas as outras estão
+    PID pid_idle; /*!<A thread IDLE é a thread executada quando todas as outras estão
                               impossibilitadas de executar. O escalonador coloca em execução a
                               thread com esse PID sempre que não há outra disponível. Essa thread
                               paralisa o processador até que uma interrupção ocorra.  */
-    volatile int escalonamento_ativo; /*!<Flag utilizada para ativar o escalonamento de processos
+    volatile int32_t escalonamento_ativo; /*!<Flag utilizada para ativar o escalonamento de processos
                                          após a inicialização do SO. (0 = inativo, 1 = ativo). */
-    unsigned int
+    PID
         thread_em_execucao[16]; /*!<Array de 16 posições contendo a thread em execução em cada um
                                    dos núcleos. Os núcleos possuem um ID (que é o ID dos seu
                                    respectivo APIC). O id do núcleo é utilizado como índice dentro
                                    do array.  Então o PID da thread que estiver em execução no
                                    processador 0, está em thread_em_execucao[0]. */
 
-    Lista<unsigned int> threads_prontas; /*!<Uma lista encadeada contendo os PIDs das threads que
+    Lista<PID> threads_prontas; /*!<Uma lista encadeada contendo os PIDs das threads que
                                             estão prontas para a execução. Esta lista contém apenas
                                             as threads prontas para execução de processos do
                                             usuário. Ou seja, as threads com baixa prioridade. */
-    Lista<unsigned int> drivers_prontos; /*!<Uma lista encadeada contendo os PIDs das threads dos
+    Lista<PID> drivers_prontos; /*!<Uma lista encadeada contendo os PIDs das threads dos
                                             drivers de dispostivos que estão prontos para a
                                             execução. São as threads com prioridade mais alta. */
 
@@ -233,7 +234,7 @@ class Escalonador : public Recurso {
      *(DRIVER, USUARIO ou IDLE), a quantidade de parâmetros a ser passado para a função main (argc),
      *e os parâmetros propriamente ditos (* args[]).
      */
-    int adicionar_processo(unsigned char* nome, unsigned char* imagem, int tipo, int argc,
+    int32_t adicionar_processo(uint8_t* nome, uint8_t* imagem, int32_t tipo, int32_t argc,
                            char* args[]);
 
     /**
@@ -241,24 +242,24 @@ class Escalonador : public Recurso {
      *p, e o ponto de entrada (Endereço de memória no qual a thread começa a sua execução) é
      *especificado por ponto_entrada.
      */
-    int adicionar_thread(Processo& p, int ponto_entrada);
+    int32_t adicionar_thread(Processo& p, uint32_t ponto_entrada);
 
     /**
      *Retorna o PID do processo em execução.
      */
-    int obter_pid_em_execucao();
+    PID obter_pid_em_execucao();
 
     /**
      * Retorna um valor lógico 1 se a thread em execução for um driver de dispositivo e zero caso
      * contrário.
      */
-    int driver_em_execucao();
+    int32_t driver_em_execucao();
 
     /**
      * Cria um novo processo do tipo IDLE com base na imagem do arquivo executável especificada pelo
      * parâmetro imagem.
      */
-    void adicionar_idle(unsigned char* imagem);
+    void adicionar_idle(uint8_t* imagem);
 
     /**
      *Adiciona a thread especificada pelo parâmetro à lista de threads prontas.
@@ -269,7 +270,7 @@ class Escalonador : public Recurso {
      *Remove o processo das estruturas da classe escalonador, e chama o método destruir da classe
      *processo.
      */
-    void eliminar_processo(int pid);
+    void eliminar_processo(PID pid);
 
     /**
      *Remove o processo das estruturas da classe escalonador, e chama o método destruir da classe
@@ -288,18 +289,18 @@ class Escalonador : public Recurso {
      *exception ocorreu enquanto um determinado processado estava em execução. Esse método elimina o
      *processo que estava em execução sempre que uma exception ocorre.
      */
-    void notificar_exception(unsigned int, REGS* r);
+    void notificar_exception(uint32_t, REGS* r);
 
     /**
      *Escreve no arquivo indicado em arq os dados dos processos em execução.
      */
-    void obter_info(unsigned char* arq);
+    void obter_info(uint8_t* arq);
 
     /**
      *Altera o status da thread indicada pela variável de pid de esperando para pronto. E adiciona a
      *thread na lista de threads prontas.
      */
-    void acordar_thread(int pid);
+    void acordar_thread(PID pid);
 
     /**
      *Altera o status da thread atualmente em execução no processador em estado de espera.
@@ -311,7 +312,7 @@ class Escalonador : public Recurso {
      *estado de espera, ele é acordada. Retorna 1 caso a mensagem tenha sido adicionada com sucesso,
      *e caso o contrário retorna 0.
      */
-    int adicionar_mensagem(int pid, Mensagem m);
+    int32_t adicionar_mensagem(PID pid, Mensagem m);
 
     /**
      *Retorna a uma mensagem da lista de mensagens de uma thread indicada pela variável pid. Caso
@@ -320,17 +321,17 @@ class Escalonador : public Recurso {
      *pid_responsavel indica o pid do remetente desejada para a mensagem. Caso não haja mensagem
      *disponível, retorna uma referência nula.
      */
-    Mensagem& obter_mensagem(int pid, int porta, int pid_responsavel);
+    Mensagem& obter_mensagem(PID pid, uint32_t porta, PID pid_responsavel);
 
     /**
      *Retorna a instância da classe Processo com o PID especificado pela variável PID.
      */
-    Processo& obter_processo(unsigned int);
+    Processo& obter_processo(PID);
 
     /**
      *Retorna a instância da classe Thread com o PID especificado pela variável PID.
      */
-    Thread& obter_thread(unsigned int);
+    Thread& obter_thread(PID);
 };
 
 /**

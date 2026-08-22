@@ -51,22 +51,22 @@
 #define LER_TECLAS 2
 
 struct Tec_Status {
-    Lista<unsigned char> lista1;
-    Lista<unsigned char> lista2;
-    int teclado_ativado;
-    int ecoamento;
-    int modo_canonico;
-    int tec_pid_foreground;
+    Lista<uint8_t> lista1;
+    Lista<uint8_t> lista2;
+    int32_t teclado_ativado;
+    int32_t ecoamento;
+    int32_t modo_canonico;
+    int32_t tec_pid_foreground;
     char arquivo[50];
 };
 
-extern int tec_pid_foreground;
+extern int32_t tec_pid_foreground;
 
 void tec_inicializar();
-int tec_tratar_pressionamento();
-void evento_teclado(unsigned char tecla, int ctrl, int alt, int shift);
-void tec_atender_solicitacao(int pid, char* arq);
-void tec_alterar_estado(int pid, int e, int m);
+int32_t tec_tratar_pressionamento();
+void evento_teclado(uint8_t tecla, int32_t ctrl, int32_t alt, int32_t shift);
+void tec_atender_solicitacao(PID pid, char* arq);
+void tec_alterar_estado(PID pid, int32_t e, int32_t m);
 void tec_alterar_processo_foreground(Tec_Status* status);
 void tec_recuperar_status(Tec_Status* status);
 

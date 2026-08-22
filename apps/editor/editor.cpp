@@ -6,30 +6,30 @@
 /* DEFINIÇÕES DA CLASSE Texto  */
 void Texto::adicionar_linha() {
     // adicionando nova linha a lista de linhas
-    Lista<unsigned char> nova_linha;
+    Lista<uint8_t> nova_linha;
     conteudo.adicionar(nova_linha);
 }
 
-void Texto::remover_char(unsigned int pos_x, unsigned int pos_y) {
+void Texto::remover_char(uint32_t pos_x, uint32_t pos_y) {
     conteudo[pos_y].remover(pos_x);
 }
 
-void Texto::adicionar_char(unsigned char c, unsigned int pos_x, unsigned int pos_y) {
+void Texto::adicionar_char(uint8_t c, uint32_t pos_x, uint32_t pos_y) {
     conteudo[pos_y].adicionar_em(pos_x, c);
 }
 
-void Texto::dividir_linha(unsigned int pos_x, unsigned int pos_y, unsigned int tam_max) {
-    Lista<unsigned char> nova_linha;
+void Texto::dividir_linha(uint32_t pos_x, uint32_t pos_y, uint32_t tam_max) {
+    Lista<uint8_t> nova_linha;
 
     // obtendo a linha
     // Lista<unsigned char> *linha;
-    Lista<unsigned char>& linha = conteudo[pos_y];
+    Lista<uint8_t>& linha = conteudo[pos_y];
     // conteudo.remover(pos_y);
 
     // removendo os caracteres da linha e adicionando é linha nova
-    unsigned int tam_ini = linha.tamanho();
-    for (unsigned int i = pos_x; i < tam_ini; i++) {
-        unsigned char aux = linha[pos_x];
+    uint32_t tam_ini = linha.tamanho();
+    for (uint32_t i = pos_x; i < tam_ini; i++) {
+        uint8_t aux = linha[pos_x];
         linha.remover(pos_x);
         nova_linha.adicionar(aux);
     }
@@ -39,13 +39,13 @@ void Texto::dividir_linha(unsigned int pos_x, unsigned int pos_y, unsigned int t
     conteudo.adicionar_em(pos_y + 1, nova_linha);
 }
 
-void Texto::unir_linhas(unsigned int pos_linha, unsigned int tam_max) {
+void Texto::unir_linhas(uint32_t pos_linha, uint32_t tam_max) {
     // obtendo linha superior
-    Lista<unsigned char>* linha_superior;
+    Lista<uint8_t>* linha_superior;
     linha_superior = &conteudo[pos_linha - 1];
 
     // obtendo linha
-    Lista<unsigned char>* linha;
+    Lista<uint8_t>* linha;
     linha = &conteudo[pos_linha];
 
     // caso a linha superior já possua o tamanho máximo, remover último caractere
@@ -71,27 +71,27 @@ void Texto::unir_linhas(unsigned int pos_linha, unsigned int tam_max) {
         conteudo.adicionar_em(pos_linha, *linha);
 }
 
-Lista<unsigned char>& Texto::operator[](unsigned long indice) {
+Lista<uint8_t>& Texto::operator[](uint32_t indice) {
     return conteudo[indice];
 }
 
-int Texto::tamanho() {
+int32_t Texto::tamanho() {
     return conteudo.tamanho();
 }
 
 //--------------------------------------------------------------------------------------------------------
 /* DEFINIÇÕES DA CLASSE AreaDeTexto  */
-short AreaDeTexto::obter_x_abs(short x_rel) {
+int16_t AreaDeTexto::obter_x_abs(int16_t x_rel) {
     return x_rel + x_ini + 1;
 }
 
-short AreaDeTexto::obter_y_abs(short y_rel) {
+int16_t AreaDeTexto::obter_y_abs(int16_t y_rel) {
     return y_rel + y_ini + 1;
 }
 
 AreaDeTexto::AreaDeTexto() {}
 
-AreaDeTexto::AreaDeTexto(short x_i, short y_i, short x_f, short y_f) {
+AreaDeTexto::AreaDeTexto(int16_t x_i, int16_t y_i, int16_t x_f, int16_t y_f) {
     x_ini = x_i;
     x_fim = x_f;
     y_ini = y_i;
@@ -109,8 +109,8 @@ AreaDeTexto::AreaDeTexto(short x_i, short y_i, short x_f, short y_f) {
 }
 
 void AreaDeTexto::inicializar(char* titulo) {
-    unsigned char c;
-    short val, fundo, cor;
+    uint8_t c;
+    int16_t val, fundo, cor;
     fundo = VID_COLOR_PRETO;
     cor = VID_COLOR_BRANCO;
 
@@ -120,7 +120,7 @@ void AreaDeTexto::inicializar(char* titulo) {
     posicionar_cursor(obter_x_abs(0), obter_y_abs(0));
 
     c = 0xB0;
-    for (int i = 1; i < 23; i++) {
+    for (int32_t i = 1; i < 23; i++) {
         val = ((fundo & 0x0F) << 12) | ((cor & 0x0F) << 8) | c;
         dados[i * frame.qtd_colunas + 79] = val;
     }
@@ -135,7 +135,7 @@ void AreaDeTexto::inicializar(char* titulo) {
     frame.atualizar();
 }
 
-void AreaDeTexto::executar_operacao(unsigned char c) {
+void AreaDeTexto::executar_operacao(uint8_t c) {
     if (c == ESC) {
         // restaurar_area(backup);
     } else if (c == ENTER) {
@@ -163,7 +163,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
                 pos_x--;
             } else {
                 // Posicionar pos_x no final da linha anterior
-                unsigned int tam = texto.conteudo[pos_y_texto - 1].tamanho();
+                uint32_t tam = texto.conteudo[pos_y_texto - 1].tamanho();
                 pos_x = (tam == 0) ? 0 : tam - 1;
 
                 // unir linha atual com linha anterior
@@ -193,7 +193,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
             pos_x--;
         } else if (pos_y_texto > 0) {
             // posicionando x no final da linha anterior
-            unsigned int tam_linha_anterior = texto[pos_y_texto - 1].tamanho();
+            uint32_t tam_linha_anterior = texto[pos_y_texto - 1].tamanho();
             pos_x = (tam_linha_anterior == 0) ? 0 : tam_linha_anterior - 1;
 
             pos_y_texto--;
@@ -238,7 +238,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
                 reescrever();
             }
 
-            unsigned int tam = texto[pos_y_texto].tamanho();
+            uint32_t tam = texto[pos_y_texto].tamanho();
 
             if (pos_x > tam)
                 pos_x = (tam == 0) ? 0 : tam - 1;
@@ -255,7 +255,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
                 reescrever();
             }
 
-            unsigned int tam = texto[pos_y_texto].tamanho();
+            uint32_t tam = texto[pos_y_texto].tamanho();
             if (pos_x > tam)
                 pos_x = (tam == 0) ? 0 : tam - 1;
 
@@ -270,7 +270,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
 
         // -Se valor de x +1 > limite de colunas,
         if (pos_x + 1 > colunas_max) {
-            unsigned int i = pos_x - 1;
+            uint32_t i = pos_x - 1;
 
             // procurando o começo da última palavra da linha
             while ((texto.conteudo[pos_y_texto][i] != ' ') && (i > 0))
@@ -303,7 +303,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
     }
 }
 
-void AreaDeTexto::executar_operacao_background(unsigned char c) {
+void AreaDeTexto::executar_operacao_background(uint8_t c) {
     if (c == ENTER) {
         // divide a linha em duas
         texto.dividir_linha(pos_x, pos_y_texto, colunas_max);
@@ -355,7 +355,7 @@ void AreaDeTexto::executar_operacao_background(unsigned char c) {
             pos_x--;
         } else if (pos_y_texto > 0) {
             // posicionando x no final da linha anterior
-            unsigned int tam_linha_anterior = texto[pos_y_texto - 1].tamanho();
+            uint32_t tam_linha_anterior = texto[pos_y_texto - 1].tamanho();
             pos_x = (tam_linha_anterior == 0) ? 0 : tam_linha_anterior - 1;
 
             pos_y_texto--;
@@ -400,7 +400,7 @@ void AreaDeTexto::executar_operacao_background(unsigned char c) {
                 reescrever();
             }
 
-            unsigned int tam = texto[pos_y_texto].tamanho();
+            uint32_t tam = texto[pos_y_texto].tamanho();
 
             if (pos_x > tam)
                 pos_x = (tam == 0) ? 0 : tam - 1;
@@ -417,7 +417,7 @@ void AreaDeTexto::executar_operacao_background(unsigned char c) {
                 reescrever();
             }
 
-            unsigned int tam = texto[pos_y_texto].tamanho();
+            uint32_t tam = texto[pos_y_texto].tamanho();
             if (pos_x > tam)
                 pos_x = (tam == 0) ? 0 : tam - 1;
 
@@ -431,19 +431,19 @@ void AreaDeTexto::executar_operacao_background(unsigned char c) {
 }
 
 void AreaDeTexto::reescrever() {
-    Lista<unsigned char> l;
-    unsigned int i;
-    unsigned int j;
+    Lista<uint8_t> l;
+    uint32_t i;
+    uint32_t j;
 
     // varrendo todas as linhas a partir da primeira linha que dever ser escrita na tela
     for (i = prim_linha_exibida; i < linhas_max + prim_linha_exibida; i++) {
         // caso i seja maior que a quantidade atual de linhas, aux recebe um endereço de uma lista
         // postiéa vazia
-        Lista<unsigned char>* aux = (i < texto.conteudo.tamanho()) ? &texto[i] : &l;
+        Lista<uint8_t>* aux = (i < texto.conteudo.tamanho()) ? &texto[i] : &l;
 
         // caso um caractere excedente na linha, ele é removido e inserido na linha inferior
         if (aux->tamanho() > colunas_max) {
-            unsigned int it;
+            uint32_t it;
             for (it = aux->tamanho() - 2; it > 0; it--) {
                 if ((*aux)[it] == ' ')
                     break;
@@ -466,7 +466,7 @@ void AreaDeTexto::reescrever() {
                     aux = &texto[i];
                 }
             } else {
-                unsigned int tam_ult_palavra = 0;
+                uint32_t tam_ult_palavra = 0;
                 while ((aux->tamanho() > colunas_max) || (*aux)[aux->tamanho() - 1] != ' ') {
                     // se i é a última linha, uma nova linha precisa ser adicionada
                     if ((i + 1) == texto.conteudo.tamanho()) {
@@ -516,15 +516,15 @@ void AreaDeTexto::reescrever() {
 
     } // fim do for
 
-    unsigned char c;
-    short val, fundo, cor;
+    uint8_t c;
+    int16_t val, fundo, cor;
     fundo = VID_COLOR_PRETO;
     cor = VID_COLOR_BRANCO;
 
-    int pos_barra = (int)(((float)prim_linha_exibida / texto.conteudo.tamanho()) * 22) + 1;
+    int32_t pos_barra = (int32_t)(((float)prim_linha_exibida / texto.conteudo.tamanho()) * 22) + 1;
 
     c = 0xB0;
-    for (int i = 1; i < 23; i++) {
+    for (int32_t i = 1; i < 23; i++) {
         val = ((fundo & 0x0F) << 12) | ((cor & 0x0F) << 8) | c;
         dados[i * frame.qtd_colunas + 79] = val;
     }
@@ -537,14 +537,14 @@ void AreaDeTexto::reescrever() {
 } // fim da função
 
 void AreaDeTexto::salvar(char* nome) {
-    int arq = abrir(nome, 'a');
-    unsigned char bloco[512];
+    int32_t arq = abrir(nome, 'a');
+    uint8_t bloco[512];
 
     if (arq > 0) {
-        for (int i = 0; i < texto.tamanho(); i++) {
-            Lista<unsigned char>& linha = texto[i];
+        for (int32_t i = 0; i < texto.tamanho(); i++) {
+            Lista<uint8_t>& linha = texto[i];
 
-            for (int j = 0; j < linha.tamanho(); j++) {
+            for (int32_t j = 0; j < linha.tamanho(); j++) {
                 bloco[j] = linha[j];
             }
 
@@ -558,8 +558,8 @@ void AreaDeTexto::salvar(char* nome) {
 }
 
 void AreaDeTexto::carregar_arquivo(char* nome) {
-    unsigned char bloco[512];
-    int ret, arq;
+    uint8_t bloco[512];
+    int32_t ret, arq;
 
     pos_x = 0;
     pos_y_texto = 0;
@@ -580,11 +580,11 @@ void AreaDeTexto::carregar_arquivo(char* nome) {
             if (info.tamanho <= 0)
                 break;
 
-            int qtd_bytes = (info.tamanho >= 512 ? 512 : info.tamanho);
+            int32_t qtd_bytes = (info.tamanho >= 512 ? 512 : info.tamanho);
 
             ret = ler(arq, bloco, qtd_bytes);
 
-            for (int i = 0; i < qtd_bytes; i++) {
+            for (int32_t i = 0; i < qtd_bytes; i++) {
                 executar_operacao_background(bloco[i]);
             }
 
@@ -599,7 +599,7 @@ void AreaDeTexto::carregar_arquivo(char* nome) {
     reescrever();
 }
 
-void AreaDeTexto::carregar(short x_i, short y_i, short x_f, short y_f) {
+void AreaDeTexto::carregar(int16_t x_i, int16_t y_i, int16_t x_f, int16_t y_f) {
     x_ini = x_i;
     x_fim = x_f;
     y_ini = y_i;
@@ -621,9 +621,9 @@ void teste_error() {
 }
 
 //--------------------------------------------------------------------------------------------------------
-main(int argc, char** args) {
+main(int32_t argc, char** args) {
     // arquivo manipulado pelo editor
-    unsigned char arquivo[250], tecla;
+    uint8_t arquivo[250], tecla;
 
     // criando area de texto
     AreaDeTexto area(0, 0, 79, 23);
@@ -642,7 +642,7 @@ main(int argc, char** args) {
     // carregando arquivo
     area.carregar_arquivo(arquivo);
 
-    int a = 0;
+    int32_t a = 0;
     // laço de repetição do programa
     while (TRUE) {
         // aguardando pressionamento da tecla

@@ -3,7 +3,7 @@
 #include "sistema.h"
 
 // processo de tempo ocioso do sistema(idle)
-main(int argc, char* args[]) {
+main(int32_t argc, char* args[]) {
     // ocupando CPU
     for (;;) {
         asm volatile("hlt");

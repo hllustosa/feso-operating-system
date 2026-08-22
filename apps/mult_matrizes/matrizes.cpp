@@ -5,15 +5,15 @@
 #include "sistimer.h"
 #include "ide.h"
 
-const int TAM = 1024;  // tamanho da matriz quadrada
-int QUANT_THREADS = 2; // numero de threads geradas
-int m_a[1024][1024];
-int m_b[1024][1024];
-int m_final[1024][1024];
+const int32_t TAM = 1024;  // tamanho da matriz quadrada
+int32_t QUANT_THREADS = 2; // numero de threads geradas
+int32_t m_a[1024][1024];
+int32_t m_b[1024][1024];
+int32_t m_final[1024][1024];
 
 void paralelo() {
-    unsigned char thread_data[100];
-    int thread_num, inicio_matriz, fim_matriz, i, j, k;
+    uint8_t thread_data[100];
+    int32_t thread_num, inicio_matriz, fim_matriz, i, j, k;
     receber_msg(thread_data, MSG_QLQR_PORTA);
 
     thread_num = thread_data[0];
@@ -40,9 +40,9 @@ void paralelo() {
     sair();
 }
 
-main(int argc, char** args) {
-    int i, j, k;
-    unsigned char thread_data[100];
+main(int32_t argc, char** args) {
+    int32_t i, j, k;
+    uint8_t thread_data[100];
 
     if (argc == 1) {
         QUANT_THREADS = atoi(args[0]);
@@ -56,10 +56,10 @@ main(int argc, char** args) {
         }
         Relogio r;
         obter_relogio(r);
-        int t_inicial = r.ms_dia;
+        int32_t t_inicial = r.ms_dia;
 
         // paralelizando
-        int threads, pid;
+        int32_t threads, pid;
         for (threads = 0; threads < QUANT_THREADS; threads++) {
             printf("Thread: %d\n", threads);
             printf("inicio da matriz: %d\n", threads * (TAM / QUANT_THREADS));
@@ -79,7 +79,7 @@ main(int argc, char** args) {
         // fim paralelizacao
 
         obter_relogio(r);
-        int t_final = r.ms_dia;
+        int32_t t_final = r.ms_dia;
 
         printf("Tempo final %d ms", (t_final - t_inicial));
 
@@ -95,7 +95,7 @@ main(int argc, char** args) {
     }
 
     // travando a execucao
-    unsigned char tecla;
+    uint8_t tecla;
     getchar(&tecla);
     sair();
 }

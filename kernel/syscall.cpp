@@ -18,12 +18,12 @@ void Syscall::inicializar(Idt& idt) {
     num = 0;
 
     // adicionando o endereço da função systemcall como o 80ª entrada na IDT
-    idt.adicionar_registro(80, (unsigned)systemcall, 0x08, 0xEE);
+    idt.adicionar_registro(80, (uint32_t)systemcall, 0x08, 0xEE);
 }
 
 // Função que executa a chamanda ao sistema referente ao código no registrador EAX
 void Syscall::chamar_systemcall(REGS* r) {
-    unsigned int syscallid = r->eax;
+    uint32_t syscallid = r->eax;
 
     // switch para decidir systemcall
     switch (syscallid) {
@@ -95,7 +95,7 @@ void Syscall::chamar_systemcall(REGS* r) {
 
 // Aumentar o HEAP do processo
 void Syscall::sbrk(REGS* r) {
-    volatile unsigned int end;
+    volatile uint32_t end;
 
     // obtendo thread em execução
     Thread& t = escalonador.obter_thread(escalonador.obter_pid_em_execucao());
@@ -117,7 +117,7 @@ void Syscall::sbrk(REGS* r) {
 // Obter informações sobre o Kernel
 void Syscall::obter_info_kernel(REGS* r) {
     char* ptr_arquivo = r->ebx;
-    int cod = r->ecx;
+    int32_t cod = r->ecx;
 
     char arquivo[100];
     memcpy(arquivo, ptr_arquivo, strlen(ptr_arquivo) + 1);
@@ -139,10 +139,10 @@ void Syscall::obter_info_kernel(REGS* r) {
 
 //--------------------------------TROCA DE MENSAGENS-------------------------------------------
 void Syscall::enviar_msg(REGS* r) {
-    unsigned char* msg = r->ebx;
-    unsigned int porta = r->ecx;
-    unsigned int sinalizar_recebimento = r->edx;
-    unsigned int pid = escalonador.obter_pid_em_execucao();
+    uint8_t* msg = r->ebx;
+    uint32_t porta = r->ecx;
+    uint32_t sinalizar_recebimento = r->edx;
+    PID pid = escalonador.obter_pid_em_execucao();
 
     if (porta == 80 && !escalonador.driver_em_execucao()) {
         dbg('S');
@@ -158,9 +158,9 @@ void Syscall::enviar_msg(REGS* r) {
 }
 
 void Syscall::enviar_msg_pid(REGS* r) {
-    unsigned char* msg = r->ebx;
-    unsigned int pid_destino = r->ecx;
-    unsigned int pid = escalonador.obter_pid_em_execucao();
+    uint8_t* msg = r->ebx;
+    PID pid_destino = r->ecx;
+    PID pid = escalonador.obter_pid_em_execucao();
 
     // verificando se o o ponteiro está dentro do espaço de endereços do programa
     if (msg < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
@@ -171,9 +171,9 @@ void Syscall::enviar_msg_pid(REGS* r) {
 }
 
 void Syscall::receber_msg(REGS* r) {
-    unsigned char* msg = r->ebx;
-    unsigned int pid = escalonador.obter_pid_em_execucao();
-    int porta = r->ecx;
+    uint8_t* msg = r->ebx;
+    PID pid = escalonador.obter_pid_em_execucao();
+    int32_t porta = r->ecx;
 
     // verificando se o o ponteiro está dentro do espaço de endereços do programa
     if (msg < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
@@ -183,12 +183,12 @@ void Syscall::receber_msg(REGS* r) {
 
 void Syscall::escutar_porta(REGS* r) {
     // definindo qual porta deve ser escutada
-    unsigned int porta = r->ebx;
+    uint32_t porta = r->ebx;
 
     // verificando se o processo é um DRIVER, ou se a porta é maior que 1000
     // as 1000 primeiras portas são reservadas para as IRQS e drivers
     if (escalonador.driver_em_execucao() || porta > 1000) {
-        unsigned int pid = escalonador.obter_pid_em_execucao();
+        PID pid = escalonador.obter_pid_em_execucao();
         r->eax = entregador.adicionar_listener(pid, porta);
     } else {
         r->eax = 0;
@@ -198,15 +198,15 @@ void Syscall::escutar_porta(REGS* r) {
 //--------------------------------SISTEMA DE ARQUIVOS-------------------------------------------
 void Syscall::abrir_arquivo(REGS* r) {
     // unsigned char * caminho = r->ebx;
-    unsigned char caminho[100]; // = r->ebx;
-    memcpy(caminho, (unsigned char*)r->ebx, strlen((unsigned char*)r->ebx) + 1);
+    uint8_t caminho[100]; // = r->ebx;
+    memcpy(caminho, (uint8_t*)r->ebx, strlen((uint8_t*)r->ebx) + 1);
 
-    unsigned char modo = r->ecx;
-    unsigned int* serv = r->edx;
-    unsigned int descritor;
+    uint8_t modo = r->ecx;
+    uint32_t* serv = r->edx;
+    DESCRITOR descritor;
 
     // abrindo arquivo
-    int ret = vfs.abrir(caminho, modo, &descritor, serv);
+    int32_t ret = vfs.abrir(caminho, modo, &descritor, serv);
 
     // colocando o descritor do arquivo em ebx, e o retorno da função em eax
     r->eax = ret;
@@ -219,15 +219,15 @@ void Syscall::abrir_arquivo(REGS* r) {
 }
 
 void Syscall::ler_arquivo(REGS* r) {
-    unsigned int descritor = r->ebx;
-    unsigned char* buf = r->ecx;
-    unsigned int tam = r->edx;
+    DESCRITOR descritor = r->ebx;
+    uint8_t* buf = r->ecx;
+    uint32_t tam = r->edx;
 
     if (buf < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
         // chamando função ler do sistema de arquivos virtual
         // unsigned char teste[100];
 
-        int ret = vfs.ler(descritor, buf, tam);
+        int32_t ret = vfs.ler(descritor, buf, tam);
 
         r->eax = ret;
     } else {
@@ -236,12 +236,12 @@ void Syscall::ler_arquivo(REGS* r) {
 }
 
 void Syscall::escrever_arquivo(REGS* r) {
-    unsigned int descritor = r->ebx;
-    unsigned char* buf = r->ecx;
-    unsigned int tam = r->edx;
+    DESCRITOR descritor = r->ebx;
+    uint8_t* buf = r->ecx;
+    uint32_t tam = r->edx;
 
     if (buf < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
-        int ret = vfs.escrever(descritor, buf, tam);
+        int32_t ret = vfs.escrever(descritor, buf, tam);
         r->eax = ret;
 
     } else {
@@ -250,27 +250,27 @@ void Syscall::escrever_arquivo(REGS* r) {
 }
 
 void Syscall::buscar_arquivo(REGS* r) {
-    unsigned int descritor = r->ebx;
-    unsigned int pos = r->ecx;
-    int ret = vfs.buscar(descritor, pos);
+    DESCRITOR descritor = r->ebx;
+    uint32_t pos = r->ecx;
+    int32_t ret = vfs.buscar(descritor, pos);
     r->eax = ret;
 }
 
 void Syscall::excluir_arquivo(REGS* r) {
-    unsigned int descritor = r->ebx;
-    int ret = vfs.excluir(descritor);
+    DESCRITOR descritor = r->ebx;
+    int32_t ret = vfs.excluir(descritor);
     r->eax = ret;
 }
 
 void Syscall::fechar_arquivo(REGS* r) {
-    unsigned int descritor = r->ebx;
-    int ret = vfs.fechar(descritor);
+    DESCRITOR descritor = r->ebx;
+    int32_t ret = vfs.fechar(descritor);
     r->eax = ret;
 }
 
 void Syscall::obter_info_arquivo(REGS* r) {
-    unsigned int descritor = r->ebx;
-    unsigned char* dados = r->ecx;
+    DESCRITOR descritor = r->ebx;
+    uint8_t* dados = r->ecx;
 
     r->eax = vfs.obter_info_arquivo(descritor, dados);
 }
@@ -278,13 +278,13 @@ void Syscall::obter_info_arquivo(REGS* r) {
 void Syscall::adicionar_no(REGS* r) {
     // apenas drivers podem executar essa função
     if (escalonador.driver_em_execucao()) {
-        int tamanho = r->ecx;
-        unsigned char* nome = r->ebx;
-        unsigned int* descritor = r->edx;
-        unsigned int porta_servidor = r->esi;
+        int32_t tamanho = r->ecx;
+        uint8_t* nome = r->ebx;
+        DESCRITOR* descritor = r->edx;
+        uint32_t porta_servidor = r->esi;
 
-        unsigned char caminho[100]; // = r->ebx;
-        memcpy(caminho, (unsigned char*)nome, strlen((unsigned char*)nome) + 1);
+        uint8_t caminho[100]; // = r->ebx;
+        memcpy(caminho, (uint8_t*)nome, strlen((uint8_t*)nome) + 1);
 
         r->eax = vfs.adicionar_no(caminho, tamanho, porta_servidor, descritor);
     } else {
@@ -294,7 +294,7 @@ void Syscall::adicionar_no(REGS* r) {
 
 void Syscall::montar_no(REGS* r) {
     if (escalonador.driver_em_execucao()) {
-        unsigned int desc = r->ebx;
+        DESCRITOR desc = r->ebx;
         r->eax = vfs.montar_no(desc);
     } else {
         r->eax = 0;
@@ -303,7 +303,7 @@ void Syscall::montar_no(REGS* r) {
 
 void Syscall::remover_no(REGS* r) {
     if (escalonador.driver_em_execucao()) {
-        unsigned int desc = r->ebx;
+        DESCRITOR desc = r->ebx;
         r->eax = vfs.remover_no(desc);
     } else {
         r->eax = 0;
@@ -312,16 +312,16 @@ void Syscall::remover_no(REGS* r) {
 
 //--------------------------------GERéNCIA DE PROCESSOS-------------------------------------------
 void Syscall::executar(REGS* r) {
-    unsigned char* nome = r->ebx;
-    unsigned int descritor = r->esi;
-    unsigned char* args = r->edx;
-    unsigned int argc = 0; // r->ecx;
-    unsigned int serv;
+    uint8_t* nome = r->ebx;
+    DESCRITOR descritor = r->esi;
+    uint8_t* args = r->edx;
+    uint32_t argc = 0; // r->ecx;
+    uint32_t serv;
 
-    int ret = 0;
+    int32_t ret = 0;
 
     // alocando memória para o array de parâmetros
-    unsigned char** cargs = (unsigned char**)kmalloc(sizeof(unsigned char*) * 10);
+    uint8_t** cargs = (uint8_t**)kmalloc(sizeof(uint8_t*) * 10);
 
     // separando os parametros divididos por espaços em branco
     char* tok = strtok(args, " ");
@@ -329,7 +329,7 @@ void Syscall::executar(REGS* r) {
     // quando tok é nulo, final da string alcançado
     while (tok != NULL) {
         // tamanho do token
-        int tam_param = strlen(tok) + 1;
+        int32_t tam_param = strlen(tok) + 1;
 
         // alocando memória para mais um parâmetros
         cargs[argc] = (char*)kmalloc(tam_param);
@@ -345,13 +345,13 @@ void Syscall::executar(REGS* r) {
     }
 
     // obtendo imagem do arquivo
-    unsigned char* imagem = vfs.obter_imagem(descritor);
+    uint8_t* imagem = vfs.obter_imagem(descritor);
 
     // adicionando um processo
-    int res = escalonador.adicionar_processo(nome, imagem, Processo::USUARIO, argc, (char**)cargs);
+    int32_t res = escalonador.adicionar_processo(nome, imagem, Processo::USUARIO, argc, (char**)cargs);
 
     // liberando memoria ocupada pelos parâmetros
-    for (int i = 0; i < argc; i++) {
+    for (int32_t i = 0; i < argc; i++) {
         free(cargs[i]);
     }
 
@@ -396,7 +396,7 @@ void Syscall::obter_pid(REGS* r) {
 }
 
 void Syscall::finalizar_proceso(REGS* r) {
-    unsigned int pid = r->ebx;
+    PID pid = r->ebx;
 
     if (pid != escalonador.obter_pid_em_execucao()) {
         Processo& proc = escalonador.obter_processo(pid);
@@ -412,7 +412,7 @@ void Syscall::finalizar_proceso(REGS* r) {
 
 void Syscall::criar_thread(REGS* r) {
     // obtendo ponto de entrada
-    int entrada = r->ebx;
+    int32_t entrada = r->ebx;
 
     // obtendo thread em execução
     Thread t = escalonador.obter_thread(escalonador.obter_pid_em_execucao());

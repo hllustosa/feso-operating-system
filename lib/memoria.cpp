@@ -1,11 +1,12 @@
 #include "sistema.h"
+#include "hal/tipos.hpp"
 
-typedef long Align; // alinhamento na fronteira de long
+typedef int32_t Align; // alinhamento na fronteira
 union header {
     // cabeçalho do bloco
     struct {
         union header* ptr; // próximo bloco na free list
-        unsigned size;     // tamanho deste bloco
+        uint32_t size;     // tamanho deste bloco
     } s;
     Align x; // força alinhamento dos blocos
 };
@@ -16,15 +17,15 @@ static Header base;          // lista vazia inicial
 static Header* freep = NULL; // início da free list
 
 void free(void* ap);
-void* malloc(unsigned nbytes);
-static Header* morecore(unsigned nu);
+void* malloc(size_t nbytes);
+static Header* morecore(uint32_t nu);
 
 /*
  * malloc: alocador de memória de propósito geral.
  */
-void* malloc(unsigned nbytes) {
+void* malloc(size_t nbytes) {
     Header *p, *prevp;
-    unsigned nunits;
+    uint32_t nunits;
 
     nunits = (nbytes + sizeof(Header) - 1) / sizeof(Header) + 1;
 
@@ -59,10 +60,10 @@ void* malloc(unsigned nbytes) {
 /*
  * A BSS já está mapeada com a imagem ELF — usar antes de sbrk/paginação.
  */
-static unsigned char bootstrap_heap[64 * 1024] __attribute__((aligned(8)));
-static unsigned bootstrap_used = 0;
+static uint8_t bootstrap_heap[64 * 1024] __attribute__((aligned(8)));
+static size_t bootstrap_used = 0;
 
-static Header* morecore(unsigned nu) {
+static Header* morecore(uint32_t nu) {
     char* cp;
     Header* up;
 
@@ -70,7 +71,7 @@ static Header* morecore(unsigned nu) {
         nu = NALLOC;
     }
 
-    unsigned bytes = nu * sizeof(Header);
+    uint32_t bytes = nu * sizeof(Header);
 
     if (bootstrap_used + bytes <= sizeof(bootstrap_heap)) {
         cp = (char*)&bootstrap_heap[bootstrap_used];
@@ -118,6 +119,6 @@ void free(void* ap) {
     freep = p;
 }
 
-void* kmalloc(unsigned nbytes) {
+void* kmalloc(size_t nbytes) {
     return malloc(nbytes);
 }

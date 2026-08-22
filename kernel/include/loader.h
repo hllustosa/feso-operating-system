@@ -15,24 +15,24 @@
  *Estrutura do cabeçalho do arquivo ELF. Valores especficados em: https://wiki.osdev.org/ELF
  */
 typedef struct ELF_FILE {
-    unsigned char magic[4];
-    unsigned char bitness;
-    unsigned char endian;
-    unsigned char ver_1;
-    unsigned char res[9];
-    unsigned short file_type;
-    unsigned short machine;
-    unsigned int ver_2;
-    unsigned int entry;
-    unsigned int phtab_offset;
-    unsigned int shtab_offset;
-    unsigned int flags;
-    unsigned short file_hdr_size;
-    unsigned short phtab_ent_size;
-    unsigned short num_phs;
-    unsigned short shtab_ent_size;
-    unsigned short num_shs;
-    unsigned short shstrtab_index;
+    uint8_t magic[4];
+    uint8_t bitness;
+    uint8_t endian;
+    uint8_t ver_1;
+    uint8_t res[9];
+    uint16_t file_type;
+    uint16_t machine;
+    uint32_t ver_2;
+    uint32_t entry;
+    uint32_t phtab_offset;
+    uint32_t shtab_offset;
+    uint32_t flags;
+    uint16_t file_hdr_size;
+    uint16_t phtab_ent_size;
+    uint16_t num_phs;
+    uint16_t shtab_ent_size;
+    uint16_t num_shs;
+    uint16_t shstrtab_index;
 } __attribute__((packed));
 
 typedef ELF_FILE ELF_FILE_T;
@@ -41,14 +41,14 @@ typedef ELF_FILE ELF_FILE_T;
  *Estrutura do cabeçalho de um segmento de arquivo ELF.
  */
 struct ELF_SEG {
-    unsigned int type;
-    unsigned int offset;
-    unsigned int virt_adr;
-    unsigned int phys_adr;
-    unsigned int disk_size;
-    unsigned int mem_size;
-    unsigned int flags;
-    unsigned int align;
+    uint32_t type;
+    uint32_t offset;
+    uint32_t virt_adr;
+    uint32_t phys_adr;
+    uint32_t disk_size;
+    uint32_t mem_size;
+    uint32_t flags;
+    uint32_t align;
 } __attribute__((packed));
 
 typedef ELF_SEG ELF_SEG_T;
@@ -57,23 +57,23 @@ typedef ELF_SEG ELF_SEG_T;
  *Estrutura do cabeçalho de um seção de um arquivo ELF.
  */
 struct ELF32_SHDR_S {
-    unsigned int sh_name;      /*!<Nome da seção.*/
-    unsigned int sh_type;      /*!<Tipo da seção.*/
-    unsigned int sh_flags;     /*!<Flags.*/
-    unsigned int sh_addr;      /*!<Endereço virtual para execução.*/
-    unsigned int sh_offset;    /*!<Offset da seção dentro do arquivo.*/
-    unsigned int sh_size;      /*!<Tamanho da seção em bytes.*/
-    unsigned int sh_link;      /*!<Link para outra seção.*/
-    unsigned int sh_info;      /*!<Informações Adicionais.*/
-    unsigned int sh_addralign; /*!<Alinhamento da seção.*/
-    unsigned int sh_entsize;   /*!<Tamanho do registro.*/
+    uint32_t sh_name;      /*!<Nome da seção.*/
+    uint32_t sh_type;      /*!<Tipo da seção.*/
+    uint32_t sh_flags;     /*!<Flags.*/
+    uint32_t sh_addr;      /*!<Endereço virtual para execução.*/
+    uint32_t sh_offset;    /*!<Offset da seção dentro do arquivo.*/
+    uint32_t sh_size;      /*!<Tamanho da seção em bytes.*/
+    uint32_t sh_link;      /*!<Link para outra seção.*/
+    uint32_t sh_info;      /*!<Informações Adicionais.*/
+    uint32_t sh_addralign; /*!<Alinhamento da seção.*/
+    uint32_t sh_entsize;   /*!<Tamanho do registro.*/
 };
 
 typedef ELF32_SHDR_S ELF32_SHDR;
 /**
  *Função para carregamento de arquivos elf.
  */
-Lista<ELF_SEG_T> load_elf_exec(unsigned char* imagem, unsigned int* ponto_entrada,
+Lista<ELF_SEG_T> load_elf_exec(uint8_t* imagem, uint32_t* ponto_entrada,
                                Lista<ELF_SEG_T> secoes);
 
 #endif

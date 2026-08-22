@@ -1,6 +1,8 @@
 #ifndef _VIDEO
 #define _VIDEO
 
+#include "hal/tipos.hpp"
+
 #define VID_COLOR_PRETO 0x00
 #define VID_COLOR_AZUL 0x01
 #define VID_COLOR_VERDE 0x02
@@ -27,39 +29,39 @@
 #define ESC_VIDEO_MEM 8
 
 struct Vid_Status {
-    short* tela;
-    int atributo;
-    int cursor_habilitado;
-    int mover_cursor_auto;
-    int vid_pid_foreground;
-    int csr_x;
-    int csr_y;
+    int16_t* tela;
+    int32_t atributo;
+    int32_t cursor_habilitado;
+    int32_t mover_cursor_auto;
+    int32_t vid_pid_foreground;
+    int32_t csr_x;
+    int32_t csr_y;
     char vid_arquivo_out[50];
     char terminal_backup[50];
 };
 
-extern int vid_pid_foreground;
+extern int32_t vid_pid_foreground;
 
 void vid_inicializar();
 void vid_alterar_processo_foreground(Vid_Status* status);
 void vid_recuperar_status(Vid_Status* status);
-void vid_atender_solicitacao(int cod, char* out, int param1, int param2, int tam);
+void vid_atender_solicitacao(int32_t cod, char* out, int32_t param1, int32_t param2, int32_t tam);
 void vid_mudar_para_background(Vid_Status* s, Vid_Status* status_background);
 void vid_mudar_para_foreground(Vid_Status* s, Vid_Status* status_background);
-void vid_limpar_linha(unsigned int caracteres);
+void vid_limpar_linha(uint32_t caracteres);
 void vid_limpar_tela();
-void vid_habilitar_cursor(short estado);
-void vid_mover_cursor(short x, short y);
-void vid_config_color(short cor_texto, short cor_background);
-void vid_scroll(int*);
-void vid_alterar_cor_fundo(short cor, int x, int y);
-void vid_alterar_cor_fonte(short cor, int x, int y);
-void vid_imp_char(unsigned char c, int x, int y);
-void vid_imp_char(unsigned char c);
-void vid_imp_char_cor(unsigned char c, int x, int y);
-void vid_imprimir_string(char* texto, int tam);
-void vid_imprimir_string_pos(char* texto, int tam, int x, int y);
-void vid_ler_video_mem(char* arq, int x1, int y1, int x2, int y2);
-void vid_esc_video_mem(char* arq, int x1, int y1, int x2, int y2);
+void vid_habilitar_cursor(int16_t estado);
+void vid_mover_cursor(int16_t x, int16_t y);
+void vid_config_color(int16_t cor_texto, int16_t cor_background);
+void vid_scroll(int32_t*);
+void vid_alterar_cor_fundo(int16_t cor, int32_t x, int32_t y);
+void vid_alterar_cor_fonte(int16_t cor, int32_t x, int32_t y);
+void vid_imp_char(uint8_t c, int32_t x, int32_t y);
+void vid_imp_char(uint8_t c);
+void vid_imp_char_cor(uint8_t c, int32_t x, int32_t y);
+void vid_imprimir_string(char* texto, int32_t tam);
+void vid_imprimir_string_pos(char* texto, int32_t tam, int32_t x, int32_t y);
+void vid_ler_video_mem(char* arq, int32_t x1, int32_t y1, int32_t x2, int32_t y2);
+void vid_esc_video_mem(char* arq, int32_t x1, int32_t y1, int32_t x2, int32_t y2);
 
 #endif

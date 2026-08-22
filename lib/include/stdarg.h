@@ -1,3 +1,5 @@
+#include "hal/tipos.hpp"
+
 /*
  * stdarg.h
  *
@@ -57,7 +59,7 @@ typedef char* va_list;
  * Amount of space required in an argument list (ie. the stack) for an
  * argument of type t.
  */
-#define __va_argsiz(t) (((sizeof(t) + sizeof(int) - 1) / sizeof(int)) * sizeof(int))
+#define __va_argsiz(t) (((sizeof(t) + sizeof(int32_t) - 1) / sizeof(int32_t)) * sizeof(int32_t))
 
 /*
  * Start variable argument list processing by setting AP to point to the

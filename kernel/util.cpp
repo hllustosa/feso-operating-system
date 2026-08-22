@@ -14,8 +14,8 @@
 
 /* Classe recurso */
 
-void imprimir(int n, int pos) {
-    unsigned short* textmemptr = 0xC00B8000;
+void imprimir(int32_t n, int32_t pos) {
+    uint16_t* textmemptr = reinterpret_cast<uint16_t*>(0xC00B8000);
     char num[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
 
     textmemptr[pos] = num[n / 100] | (0x0F << 8);
@@ -24,7 +24,7 @@ void imprimir(int n, int pos) {
 }
 
 void Recurso::down() {
-    int apicid = multiproc.obter_apicid();
+    int32_t apicid = multiproc.obter_apicid();
 
     // if(id_dono != apicid)
     {
@@ -34,7 +34,7 @@ void Recurso::down() {
 }
 
 void Recurso::up() {
-    /*int apicid = multiproc.obter_apicid();
+    /*int32_t apicid = multiproc.obter_apicid();
 
     if(id_dono == apicid)
     {
@@ -47,46 +47,46 @@ void Recurso::up() {
  * Funções úteis utilizadas pelos outros módulos do SO;
  * algumas são implementações da biblioteca padrão do C.
  */
-int MAIOR(int a, int b) {
+int32_t MAIOR(int32_t a, int32_t b) {
     return a > b ? a : b;
 }
 
 // biblioteca padr?o
-extern "C" unsigned char* memcpy(unsigned char* dest, unsigned char* src, int count) {
-    int i;
+extern "C" uint8_t* memcpy(uint8_t* dest, uint8_t* src, size_t count) {
+    size_t i;
     for (i = 0; i < count; i++) {
         dest[i] = src[i];
     }
     return dest;
 }
 
-int strcmp(const char* s1, const char* s2) {
+int32_t strcmp(const char* s1, const char* s2) {
     while (*s1 == *s2++) {
         if (*s1++ == 0) {
             return (0);
         }
     }
-    return (*(const unsigned char*)s1 - *(const unsigned char*)(s2 - 1));
+    return (*(const uint8_t*)s1 - *(const uint8_t*)(s2 - 1));
 }
 
-unsigned char* memset(unsigned char* dest, unsigned char val, int count) {
-    int i;
+uint8_t* memset(uint8_t* dest, uint8_t val, size_t count) {
+    size_t i;
     for (i = 0; i < count; i++) {
         dest[i] = val;
     }
     return dest;
 }
 
-unsigned short* memsetw(unsigned short* dest, unsigned short val, int count) {
-    int i;
+uint16_t* memsetw(uint16_t* dest, uint16_t val, size_t count) {
+    size_t i;
     for (i = 0; i < count; i++) {
         dest[i] = val;
     }
     return dest;
 }
 
-int strlen(const char* str) {
-    int i = 0;
+size_t strlen(const char* str) {
+    size_t i = 0;
     while (str[i] != '\0') {
         i++;
     }
@@ -95,7 +95,7 @@ int strlen(const char* str) {
 
 char* strtok(char* s, const char* delim) {
     const char* spanp;
-    int c, sc;
+    int32_t c, sc;
     char* tok;
     static char* last;
 
@@ -143,7 +143,7 @@ cont:
 }
 
 char* strcat(char* dest, char* src) {
-    int i, j;
+    size_t i, j;
     for (i = 0; dest[i] != '\0'; i++) {
         ;
     }
@@ -159,7 +159,7 @@ char* strcat(char* dest, char* src) {
 // Port I/O: arch/x86/io/ports.cpp (hal/io.hpp)
 
 // convers?o de dados
-int isdigit(char c) {
+int32_t isdigit(char c) {
     if ((c >= '0') && (c <= '9')) {
         return 1;
     } else {
@@ -167,13 +167,13 @@ int isdigit(char c) {
     }
 }
 
-char* itoa(int val, int base) {
+char* itoa(int32_t val, int32_t base) {
     static char buf[32];
 
-    memset(buf, '\0', 32);
+    memset(reinterpret_cast<uint8_t*>(buf), '\0', 32);
 
-    int i = 30;
-    int negativo = 0;
+    int32_t i = 30;
+    int32_t negativo = 0;
 
     if (val < 0) {
         negativo = 1;
@@ -195,9 +195,9 @@ char* itoa(int val, int base) {
     return &buf[i + 1];
 }
 
-char* itoa2(int val, int base, char* buf) {
-    int i = 30;
-    int negativo = 0;
+char* itoa2(int32_t val, int32_t base, char* buf) {
+    int32_t i = 30;
+    int32_t negativo = 0;
 
     if (val < 0) {
         negativo = 1;
@@ -223,12 +223,12 @@ char* ftoa(double valor) {
     static char fbuf[32] = {0};
     char* buf;
 
-    buf = itoa((int)valor, 10);
+    buf = itoa(static_cast<int32_t>(valor), 10);
 
     strcat(fbuf, buf);
     strcat(fbuf, ".");
 
-    float seg_parte = valor - (int)valor;
+    float seg_parte = valor - static_cast<int32_t>(valor);
     float aux = 0.1;
 
     while (seg_parte < aux && seg_parte > 0) {
@@ -236,24 +236,24 @@ char* ftoa(double valor) {
         strcat(fbuf, "0\0");
     }
 
-    while ((seg_parte - (int)seg_parte) != 0) {
+    while ((seg_parte - static_cast<int32_t>(seg_parte)) != 0) {
         seg_parte *= 10;
     }
 
-    buf = itoa((int)seg_parte, 10);
+    buf = itoa(static_cast<int32_t>(seg_parte), 10);
     strcat(fbuf, buf);
     return fbuf;
 }
 
 double strtod(const char* str, char** endptr) {
     double number;
-    int exponent;
-    int negative;
+    int32_t exponent;
+    int32_t negative;
     char* p = (char*)str;
     double p10;
-    int n;
-    int num_digits;
-    int num_decimals;
+    int32_t n;
+    int32_t num_digits;
+    int32_t num_decimals;
 
     // Skip leading whitespace
     while (*p == ' ') {
@@ -358,8 +358,8 @@ double strtod(const char* str, char** endptr) {
     return number;
 }
 
-int atoi(const char* c) {
-    int value = 0, negativo = 0;
+int32_t atoi(const char* c) {
+    int32_t value = 0, negativo = 0;
 
     if (*c == '-') {
         negativo = 1;
@@ -368,7 +368,7 @@ int atoi(const char* c) {
 
     while (isdigit(*c)) {
         value *= 10;
-        value += (int)(*c - '0');
+        value += static_cast<int32_t>(*c - '0');
         c++;
     }
 
@@ -379,7 +379,7 @@ int atoi(const char* c) {
 }
 
 // outras
-int obter_estado_bit(unsigned char bloco, short index) {
+int32_t obter_estado_bit(uint8_t bloco, int16_t index) {
     switch (index) {
     case 0:
         return (bloco & 0x01) == 0x01;
@@ -410,7 +410,7 @@ int obter_estado_bit(unsigned char bloco, short index) {
     return 0;
 }
 
-void setar_byte(unsigned char* bloco, short index, short val) {
+void setar_byte(uint8_t* bloco, int16_t index, int16_t val) {
     if (val == 1) {
         switch (index) {
         case 0:

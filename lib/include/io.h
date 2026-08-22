@@ -1,6 +1,8 @@
 #ifndef _IO
 #define _IO
 
+#include "hal/tipos.hpp"
+
 // constantes para o teclado
 #define ESC 0x1B
 #define F1 0xE0
@@ -65,15 +67,15 @@
 #define VID_COLOR_MRO_CLARO 0x0E
 #define VID_COLOR_BRANCO 0x0F
 
-int getchar(char* c);
-void puts(unsigned char* texto);
+int32_t getchar(char* c);
+void puts(uint8_t* texto);
 void scanf(const char* mascara, void* param);
 void printf(const char* text, ...);
-void alterar_cor(int texto, int fundo);
-void config_cursor(int val);
-void posicionar_cursor(int x, int y);
-void ler_mem_video(short* dados, int x1, int y1, int x2, int y2);
-void esc_mem_video(short* dados, int x1, int y1, int x2, int y2);
+void alterar_cor(int32_t texto, int32_t fundo);
+void config_cursor(int32_t val);
+void posicionar_cursor(int32_t x, int32_t y);
+void ler_mem_video(int16_t* dados, int32_t x1, int32_t y1, int32_t x2, int32_t y2);
+void esc_mem_video(int16_t* dados, int32_t x1, int32_t y1, int32_t x2, int32_t y2);
 void cls();
 
 #endif

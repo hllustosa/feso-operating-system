@@ -10,8 +10,8 @@
 // Thread
 
 // realiza as configurações necessárias para iniciar uma thread
-void Thread::iniciar(unsigned int flags) {
-    unsigned int indice_seg_dados, indice_seg_codigo;
+void Thread::iniciar(uint32_t flags) {
+    uint32_t indice_seg_dados, indice_seg_codigo;
 
     mutex = 0;
     id_dono = -1;
@@ -67,7 +67,7 @@ void Thread::alternar_para(REGS* r) {
 
     // Copiando os registradores da thread para a pilha que será restaurada
     // ao final do tratamento da interrupção, trap ou exception
-    memcpy((unsigned char*)r, (unsigned char*)&registradores, sizeof(REGS));
+    memcpy((uint8_t*)r, (uint8_t*)&registradores, sizeof(REGS));
 }
 
 // adiciona mensagem a lista de mensagens
@@ -76,7 +76,7 @@ void Thread::adicionar_mensagem(Mensagem msg) {
 }
 
 // remover mensagem da lista e retorná-la
-Mensagem& Thread::obter_mensagem(int pid, int porta) {
+Mensagem& Thread::obter_mensagem(PID pid, uint32_t porta) {
     static Mensagem copia;
 
     // verificando se existem mensagens
@@ -92,7 +92,7 @@ Mensagem& Thread::obter_mensagem(int pid, int porta) {
         mensagens.remover(0);
         return copia;
     } else {
-        for (int i = 0; i < mensagens.tamanho(); i++) {
+        for (int32_t i = 0; i < mensagens.tamanho(); i++) {
             Mensagem& m = mensagens[i];
 
             if (m.pid_remetente == pid || m.porta_destino == porta) {
@@ -118,7 +118,7 @@ void Thread::destruir() {
     if (&p != NULL) {
         // buscando e removendo id da thread
         // da lista de threads do processo
-        for (int i = 0; i < p.threads.tamanho(); i++) {
+        for (int32_t i = 0; i < p.threads.tamanho(); i++) {
             if (p.threads[i] == pid) {
                 p.threads.remover(i);
                 break;
@@ -133,28 +133,28 @@ void Thread::destruir() {
 // Processo
 
 // copia uma page directory
-void Processo::criar_espaco_enderecamento(unsigned int* fonte) {
-    ((int*)mem_virtual.pt_aux)[0] = (unsigned int)0 | 2;
+void Processo::criar_espaco_enderecamento(uint32_t* fonte) {
+    ((int32_t*)mem_virtual.pt_aux)[0] = (uint32_t)0 | 2;
 
     // copiando o espaco de enderecos
-    for (int i = 1; i < 1024; i++) {
-        ((int*)mem_virtual.pt_aux)[i] = fonte[i];
+    for (int32_t i = 1; i < 1024; i++) {
+                ((uint32_t*)mem_virtual.pt_aux)[i] = fonte[i];
     }
 
     // configurando a última entrada para apontar para a própria page directory
-    ((int*)mem_virtual.pt_aux)[1023] = ((unsigned int)(pdir)) | 7;
+    ((int32_t*)mem_virtual.pt_aux)[1023] = ((uint32_t)(pdir)) | 7;
 }
 
 // cria um processo na memória a partir da imagem de arquivo executável ELF
-int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* imagem, int ptipo,
-                             int argc, char* args[]) {
+int32_t Processo::criar_processo(PID p, uint8_t* n, uint8_t* imagem, int32_t ptipo,
+                             int32_t argc, char* args[]) {
     // declarações de variáveis
     Lista<ELF_SEG_T> secoes;
-    unsigned int pos_virtual = 0;
-    unsigned int mem_a_alocar = 0;
-    unsigned int backup_pdir = 0;
-    unsigned int blocos_a_alocar;
-    unsigned int pdir_virtual;
+    uint32_t pos_virtual = 0;
+    uint32_t mem_a_alocar = 0;
+    uint32_t backup_pdir = 0;
+    uint32_t blocos_a_alocar;
+    uint32_t pdir_virtual;
 
     mutex = 0;
     id_dono = -1;
@@ -187,10 +187,10 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
     }
 
     // Need pages covering every section's [virt_adr, virt_adr+mem_size).
-    unsigned int end_max = 0;
-    for (unsigned int i = 0; i < secoes.tamanho(); i++) {
+    uint32_t end_max = 0;
+    for (uint32_t i = 0; i < secoes.tamanho(); i++) {
         mem_a_alocar += secoes[i].mem_size;
-        unsigned int fim = (unsigned int)secoes[i].virt_adr + secoes[i].mem_size;
+        uint32_t fim = (uint32_t)secoes[i].virt_adr + secoes[i].mem_size;
         if (fim > end_max) {
             end_max = fim;
         }
@@ -212,7 +212,7 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
     mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, 0x07);
 
     // zerando o conteúdo da page directory
-    memset((unsigned char*)mem_virtual.pt_aux, 0, sizeof(unsigned int) * 1024);
+    memset((uint8_t*)mem_virtual.pt_aux, 0, sizeof(uint32_t) * 1024);
 
     // faz uma copia da page directory do kernel para a nova page directory do processo
     criar_espaco_enderecamento(mem_virtual.obter_pdir());
@@ -222,16 +222,16 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
     mem_virtual.carregar_page_directory(pdir);
 
     // alocando a memória física e mapeando a memória virtual
-    for (unsigned int i = 0; i < blocos_a_alocar; i++) {
+    for (uint32_t i = 0; i < blocos_a_alocar; i++) {
         // alocando um bloco de endereços físicos
-        unsigned int end_fisico = mem_fisica.alocar(1);
+        uint32_t end_fisico = mem_fisica.alocar(1);
         if (end_fisico == 0) {
             return PROC_SEM_MEMORIA;
         }
         enderecos_fisicos.adicionar(end_fisico);
 
         // mapeando novo endereço físico em um endereço virtual
-        unsigned int end_pt = (unsigned int)mem_virtual.mapear_page_table_espaco_end(
+        uint32_t end_pt = (uint32_t)mem_virtual.mapear_page_table_espaco_end(
             end_fisico, end_virtual, 0x07, mem_virtual.pt_aux);
         enderecos_fisicos.adicionar(end_pt);
 
@@ -240,20 +240,20 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
     }
 
     // mapeando a Page Directory no novo espaço de endereços
-    unsigned int end_pt;
+    uint32_t end_pt;
     pdir_virtual = end_virtual;
-    end_pt = (unsigned int)mem_virtual.mapear_page_table_espaco_end(pdir, pdir_virtual, 0x07,
+    end_pt = (uint32_t)mem_virtual.mapear_page_table_espaco_end(pdir, pdir_virtual, 0x07,
                                                                     mem_virtual.pt_aux);
     end_virtual += 4096;
 
     // alocando pilha (grows down from 0xC0000000; map pages below that)
-    for (int i = 1; i <= QTD_FRAMES_PILHA; i++) {
+    for (int32_t i = 1; i <= QTD_FRAMES_PILHA; i++) {
         // mapeando a pilha no novo espaço de endereços
-        unsigned stack = mem_fisica.alocar(1);
+        uint32_t stack = mem_fisica.alocar(1);
         if (stack == 0) {
             return PROC_SEM_MEMORIA;
         }
-        end_pt = (unsigned int)mem_virtual.mapear_page_table_espaco_end(
+        end_pt = (uint32_t)mem_virtual.mapear_page_table_espaco_end(
             stack, 0xC0000000 - (4096 * i), 0x07, mem_virtual.pt_aux);
         enderecos_fisicos.adicionar(stack);
         enderecos_fisicos.adicionar(end_pt);
@@ -267,8 +267,8 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
     proxima_pilha = 0xC0000000 - QTD_FRAMES_PILHA * 4096;
 
     // alocando primeiro bloco para o HEAP
-    unsigned int inicio_heap = mem_fisica.alocar(1);
-    end_pt = (unsigned int)mem_virtual.mapear_page_table_espaco_end(inicio_heap, end_virtual, 0x07,
+    uint32_t inicio_heap = mem_fisica.alocar(1);
+    end_pt = (uint32_t)mem_virtual.mapear_page_table_espaco_end(inicio_heap, end_virtual, 0x07,
                                                                     mem_virtual.pt_aux);
     enderecos_fisicos.adicionar(end_pt);
     enderecos_fisicos.adicionar(inicio_heap);
@@ -276,38 +276,38 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
     // zerando heap;
     heap = 0;
     ult_end_ret = end_virtual;
-    memset((unsigned char*)ult_end_ret, 0, 4096);
+    memset((uint8_t*)ult_end_ret, 0, 4096);
 
     // configurando a pilha
     // nos primeiros endereços do heap, deve existir um array que aponte para os parâmetros
-    unsigned char** end_args = end_virtual;
-    unsigned char* inicio_parametros = end_virtual + sizeof(char*) * argc;
+    uint8_t** end_args = end_virtual;
+    uint8_t* inicio_parametros = end_virtual + sizeof(char*) * argc;
 
     // copiando parâmetros para espaço de endereços do processo
-    for (int i = 0; i < argc; i++) {
+    for (int32_t i = 0; i < argc; i++) {
         // obtendo o tamanho do parametro
-        int tam = strlen(args[i]) + 1;
+        size_t tam = strlen(args[i]) + 1;
 
         // criando o array de ponteiros que aponta para cada parâmetro
-        end_args[i] = (unsigned char*)((unsigned int)inicio_parametros + heap);
+        end_args[i] = (uint8_t*)((uint32_t)inicio_parametros + heap);
 
         // copiando os dados para o heap do processo. Fazendo com que seja possível acessar os dados
         // de dentro do processo
-        memcpy((unsigned char*)((unsigned int)inicio_parametros + heap), args[i], tam);
+        memcpy((uint8_t*)((uint32_t)inicio_parametros + heap), args[i], tam);
 
         // incrementando o topo do heap
         heap += tam;
     }
 
     // adicionando parâmetros na pilha
-    int* ptr_pilha = (unsigned int)registradores.esp;
+    int32_t* ptr_pilha = (uint32_t)registradores.esp;
     registradores.esp -= 4;
 
     // adicionando ponteiro para array de parametros;
     *ptr_pilha = end_args;
 
     // diminuindo pilha para armazenar próximo ponteiro
-    ptr_pilha = (unsigned int)registradores.esp;
+    ptr_pilha = (uint32_t)registradores.esp;
     registradores.esp -= 4;
 
     // adicionando qtd de argumentos na pilha
@@ -317,8 +317,8 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
     end_virtual += 4096;
 
     // copiando os dados do heap do kernel para a nova área da memória
-    for (unsigned int i = 0; i < secoes.tamanho(); i++) {
-        unsigned char* pos = (unsigned char*)imagem;
+    for (uint32_t i = 0; i < secoes.tamanho(); i++) {
+        uint8_t* pos = (uint8_t*)imagem;
         pos += secoes[i].offset;
 
         // caso o tamanho na memória seja maior que o tamanho no disco, setor BSS
@@ -346,7 +346,7 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
 }
 
 // cria uma nova thread
-Thread Processo::criar_thread(int id, int ponto_entrada, int pilha) {
+Thread Processo::criar_thread(PID id, uint32_t ponto_entrada, uint32_t pilha) {
     Thread thread;
 
     // atribuindo pid do processo ao qual a thread está atrelada
@@ -356,7 +356,7 @@ Thread Processo::criar_thread(int id, int ponto_entrada, int pilha) {
     thread.pid = id;
 
     // zerando valor dos registradores
-    memset((unsigned char*)&thread.registradores, 0, sizeof(REGS));
+    memset((uint8_t*)&thread.registradores, 0, sizeof(REGS));
 
     // atribuindo valores a thread
     thread.tipo = tipo;
@@ -378,17 +378,17 @@ Thread Processo::criar_thread(int id, int ponto_entrada, int pilha) {
 }
 
 // Aumenta a quantidade de memória no heap do processo
-void Processo::aumentar_heap(unsigned int* end, unsigned int tam) {
+void Processo::aumentar_heap(uint32_t* end, uint32_t tam) {
     mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, 0x07);
 
-    const unsigned int start = ult_end_ret;
-    const unsigned int break_end = start + tam;
-    const unsigned int old_end_virtual = end_virtual;
+    const uint32_t start = ult_end_ret;
+    const uint32_t break_end = start + tam;
+    const uint32_t old_end_virtual = end_virtual;
 
     // Não chamar kmalloc/Lista aqui: morecore ainda não fez free() deste bloco.
     // Um malloc aninhado dividiria as mesmas páginas e corromperia a freelist.
     while (end_virtual < break_end) {
-        unsigned int frame = mem_fisica.alocar(1);
+        uint32_t frame = mem_fisica.alocar(1);
         if (frame == 0) {
             *end = 0;
             return;
@@ -408,16 +408,16 @@ void Processo::aumentar_heap(unsigned int* end, unsigned int tam) {
 
     mem_virtual.recarregar_tlb();
 
-    for (unsigned int addr = old_end_virtual; addr < end_virtual; addr += 4096) {
-        memset((unsigned char*)addr, 0, 4096);
+    for (uint32_t addr = old_end_virtual; addr < end_virtual; addr += 4096) {
+        memset((uint8_t*)addr, 0, 4096);
     }
 
     *end = start;
 }
 
 // cria uma nova pilha para uma thread
-int Processo::obter_nova_pilha() {
-    unsigned int aux;
+int32_t Processo::obter_nova_pilha() {
+    uint32_t aux;
 
     if (pilhas_livres.tamanho() > 0) {
         aux = pilhas_livres[0];
@@ -429,8 +429,8 @@ int Processo::obter_nova_pilha() {
         mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, 0x07);
 
         // alocando pilha (grows down from aux; map pages below aux)
-        for (int i = 1; i <= QTD_FRAMES_PILHA; i++) {
-            unsigned stack = mem_fisica.alocar(1);
+        for (int32_t i = 1; i <= QTD_FRAMES_PILHA; i++) {
+            uint32_t stack = mem_fisica.alocar(1);
             if (stack == 0) {
                 return PROC_SEM_MEMORIA;
             }
@@ -449,8 +449,8 @@ int Processo::obter_nova_pilha() {
 // Desaloca todos os frames de memória física ocupados pelo processo
 void Processo::destruir() {
     // liberando memória física ocupada pelo processo
-    for (unsigned int i = 0; i < enderecos_fisicos.tamanho(); i++) {
-        unsigned end = enderecos_fisicos[i];
+    for (uint32_t i = 0; i < enderecos_fisicos.tamanho(); i++) {
+        uint32_t end = enderecos_fisicos[i];
 
         if (end != 0) {
             ;
@@ -484,7 +484,7 @@ void Escalonador::inicializar() {
     threads.rec_num = 1;
     processos.rec_num = 2;
 
-    memset((char*)thread_em_execucao, 0, sizeof(int) * 16);
+    memset((char*)thread_em_execucao, 0, sizeof(int32_t) * 16);
     // thread_em_execucao[0] = 1;
     // thread_em_execucao[1] = 1;
     escalonamento_ativo = 0;
@@ -494,7 +494,7 @@ void Escalonador::inicializar() {
       Para permitir apenas que processo que esteja no RING01 possam fazer E\S.
     */
 
-    int val;
+    int32_t val;
     asm volatile("pushf");                      // Empilhando conteúdo de EFLAGS.
     asm volatile("pop %eax");                   // Salvando em EAX.
     asm volatile("movl %%eax, %0" : "=r"(val)); // Salvando valor de EAX em val.
@@ -504,13 +504,13 @@ void Escalonador::inicializar() {
 }
 
 // Adiciona um novo processo
-int Escalonador::adicionar_processo(unsigned char* nome, unsigned char* imagem, int tipo, int argc,
+int32_t Escalonador::adicionar_processo(uint8_t* nome, uint8_t* imagem, int32_t tipo, int32_t argc,
                                     char* args[]) {
     // Declarando um novo processo
     Processo novo_processo;
 
     // Criando processo
-    int retorno = novo_processo.criar_processo(prox_pid, nome, imagem, tipo, argc, args);
+    int32_t retorno = novo_processo.criar_processo(prox_pid, nome, imagem, tipo, argc, args);
 
     // incrementando contador para atribuição do próximo PID
     prox_pid++;
@@ -549,7 +549,7 @@ int Escalonador::adicionar_processo(unsigned char* nome, unsigned char* imagem, 
 }
 
 // Escalonador adicionar thread
-int Escalonador::adicionar_thread(Processo& p, int ponto_entrada) {
+int32_t Escalonador::adicionar_thread(Processo& p, uint32_t ponto_entrada) {
     if (&p != NULL) {
         // criando nova thread
         Thread nova_thread = p.criar_thread(prox_pid++, ponto_entrada, p.obter_nova_pilha());
@@ -571,12 +571,12 @@ int Escalonador::adicionar_thread(Processo& p, int ponto_entrada) {
 }
 
 // Configura processo IDLE(tempo ocioso do sistema)
-void Escalonador::adicionar_idle(unsigned char* imagem) {
+void Escalonador::adicionar_idle(uint8_t* imagem) {
     // Declarando um novo processo
     Processo novo_processo;
 
     // Criando processo
-    int retorno = novo_processo.criar_processo(prox_pid++, "idle", imagem, Processo::IDLE, 0, NULL);
+    int32_t retorno = novo_processo.criar_processo(prox_pid++, "idle", imagem, Processo::IDLE, 0, NULL);
 
     // Verificando se o processo foi carregado com sucesso
     if (retorno == PROC_SUCESSO) {
@@ -591,7 +591,7 @@ void Escalonador::adicionar_idle(unsigned char* imagem) {
 }
 
 // Eliminar processo
-void Escalonador::eliminar_processo(int pid) {
+void Escalonador::eliminar_processo(PID pid) {
     eliminar_processo(processos[pid]);
 }
 
@@ -599,18 +599,18 @@ void Escalonador::eliminar_processo(Processo& p) {
     // Verificando se o processo existe
     if (&p != NULL) {
         // lista temporaria de threads
-        Lista<int> threads_tmp;
+        Lista<PID> threads_tmp;
 
         // Obtendo pid
-        unsigned int pid = p.pid;
+        PID pid = p.pid;
 
         // copiando para a lista auxiliar
-        for (unsigned int i = 0; i < p.threads.tamanho(); i++) {
+        for (uint32_t i = 0; i < p.threads.tamanho(); i++) {
             threads_tmp.adicionar(p.threads[i]);
         }
 
         // colocando o estado das threads em finalizado
-        for (unsigned int i = 0; i < threads_tmp.tamanho(); i++) {
+        for (uint32_t i = 0; i < threads_tmp.tamanho(); i++) {
             Thread& t = escalonador.obter_thread(threads_tmp[i]);
 
             if (&t != NULL) {
@@ -657,7 +657,7 @@ void Escalonador::eliminar_thread(Thread& t) {
 // Método que escalona a próxima thread a ser executada
 void Escalonador::executar_prox_thread(REGS* r) {
     // obtendo id do processador
-    int id_processador = multiproc.obter_apicid();
+    int32_t id_processador = multiproc.obter_apicid();
 
     // Obtendo a thread atualmente em execução na lista de processos
     Thread& atual = threads[thread_em_execucao[id_processador]];
@@ -668,7 +668,7 @@ void Escalonador::executar_prox_thread(REGS* r) {
             // Em caso da thread estar no estado pronto(thread atual sofrendo preempção)
             if (atual.estado == Processo::PRONTO) {
                 // salvando contexto (copiando os registradores da pilha para o PCB)
-                memcpy((unsigned char*)&atual.registradores, (unsigned char*)r, sizeof(REGS));
+                memcpy((uint8_t*)&atual.registradores, (uint8_t*)r, sizeof(REGS));
 
                 // colocando a thread de volta a lista de threads prontas
                 if (atual.tipo == Processo::USUARIO) {
@@ -680,21 +680,21 @@ void Escalonador::executar_prox_thread(REGS* r) {
             // Em caso de threads que executaram uma chamada bloqueante
             else if (atual.estado == Processo::ESPERANDO) {
                 // salvando contexto
-                memcpy((unsigned char*)&atual.registradores, (unsigned char*)r, sizeof(REGS));
+                memcpy((uint8_t*)&atual.registradores, (uint8_t*)r, sizeof(REGS));
             }
         }
 
         // declarando próxima thread
         Thread* prox;
-        static unsigned int sched_rodada = 0;
+        static uint32_t sched_rodada = 0;
         sched_rodada++;
 
         do {
             // Drivers first; user apps only after console port 80 is up (avoid boot race).
-            const int tem_driver = drivers_prontos.tamanho() > 0;
-            const int console_pronta = (&entregador.obter_porta(80) != NULL);
-            const int tem_user = threads_prontas.tamanho() > 0 && console_pronta;
-            const int prefer_user = tem_user && (!tem_driver || (sched_rodada % 2) == 0);
+            const int32_t tem_driver = drivers_prontos.tamanho() > 0;
+            const int32_t console_pronta = (&entregador.obter_porta(80) != NULL);
+            const int32_t tem_user = threads_prontas.tamanho() > 0 && console_pronta;
+            const int32_t prefer_user = tem_user && (!tem_driver || (sched_rodada % 2) == 0);
 
             if (tem_driver && !prefer_user) {
                 thread_em_execucao[id_processador] = drivers_prontos[0];
@@ -722,9 +722,9 @@ void Escalonador::executar_prox_thread(REGS* r) {
         prox->alternar_para(r);
 
         /*
-        unsigned short *textmemptr = 0xC00B8000;
+        uint16_t *textmemptr = 0xC00B8000;
         char num[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
-        static unsigned char c[] = {0, 0, 0, 0};
+        static uint8_t c[] = {0, 0, 0, 0};
         textmemptr[35 + 3*id_processador] = num[prox->pid/10] | (0x0F << 8);
         textmemptr[36 + 3*id_processador] = num[prox->pid%10] | (0x0F << 8);
         */
@@ -741,7 +741,7 @@ void Escalonador::adicionar_thread_pronta(Thread t) {
 }
 
 // Altera o estado da thread para PRONTO
-void Escalonador::acordar_thread(int pid) {
+void Escalonador::acordar_thread(PID pid) {
     ////down no mutex
     down();
 
@@ -771,8 +771,8 @@ void Escalonador::colocar_thread_atual_em_espera() {
 }
 
 // adiciona uma mensagem a um processo
-int Escalonador::adicionar_mensagem(int pid, Mensagem m) {
-    int ret = false;
+int32_t Escalonador::adicionar_mensagem(PID pid, Mensagem m) {
+    int32_t ret = 0;
 
     // down no mutex
     down();
@@ -802,7 +802,7 @@ int Escalonador::adicionar_mensagem(int pid, Mensagem m) {
 }
 
 // obtem mensagem
-Mensagem& Escalonador::obter_mensagem(int pid, int porta, int pid_responsavel) {
+Mensagem& Escalonador::obter_mensagem(PID pid, uint32_t porta, PID pid_responsavel) {
     Thread& t = threads[pid];
 
     if (&t != NULL) {
@@ -816,32 +816,32 @@ Mensagem& Escalonador::obter_mensagem(int pid, int porta, int pid_responsavel) {
 }
 
 // Método que retorna processo pelo PID
-Processo& Escalonador::obter_processo(unsigned int pid) {
+Processo& Escalonador::obter_processo(PID pid) {
     return processos[pid];
 }
 
-Thread& Escalonador::obter_thread(unsigned int pid) {
+Thread& Escalonador::obter_thread(PID pid) {
     return threads[pid];
 }
 
 // Retorna o pid do processo em execução no momento
-int Escalonador::obter_pid_em_execucao() {
+PID Escalonador::obter_pid_em_execucao() {
     return thread_em_execucao[multiproc.obter_apicid()];
 }
 
 // Método para notificar o Escalonador da ocorrência de uma Exception
-void Escalonador::notificar_exception(unsigned int int_no, REGS* r) {
+void Escalonador::notificar_exception(uint32_t int_no, REGS* r) {
     Thread& thread = threads[thread_em_execucao[multiproc.obter_apicid()]];
     Processo& atual = processos[thread.id_processo];
     dbg('E');
     dbg(static_cast<char>('0' + ((int_no / 10) % 10)));
     dbg(static_cast<char>('0' + (int_no % 10)));
     if (int_no == 14) {
-        unsigned int cr2;
+        uint32_t cr2;
         asm volatile("mov %%cr2, %0" : "=r"(cr2));
         dbg('@');
-        for (int i = 28; i >= 0; i -= 4) {
-            unsigned n = (cr2 >> i) & 0xF;
+        for (int32_t i = 28; i >= 0; i -= 4) {
+            uint32_t n = (cr2 >> i) & 0xF;
             dbg(static_cast<char>(n < 10 ? '0' + n : 'a' + n - 10));
         }
     }
@@ -856,27 +856,27 @@ void Escalonador::notificar_exception(unsigned int int_no, REGS* r) {
 
 // Retorna 1 caso uma thread de um processo servidor (Driver) esteja em execução, e 0 caso não
 // esteja
-int Escalonador::driver_em_execucao() {
+int32_t Escalonador::driver_em_execucao() {
     return threads[thread_em_execucao[multiproc.obter_apicid()]].tipo == Processo::DRIVER;
 }
 
 // Obtém lista de processos em memória
-void Escalonador::obter_info(unsigned char* arq) {
+void Escalonador::obter_info(uint8_t* arq) {
     down();
-    int descritor;
+    DESCRITOR descritor;
     char linha[150], buf[32];
 
     vfs.abrir(arq, 'a', &descritor);
 
-    for (int i = 1; i < prox_pid; i++) {
+    for (int32_t i = 1; i < prox_pid; i++) {
         Processo& proc = processos[i];
 
         if (&proc != NULL) {
             struct Proc {
-                int pid;
+                PID pid;
                 char nome[40];
-                int threads;
-                int tamanho;
+                int32_t threads;
+                int32_t tamanho;
             };
 
             Proc p;
@@ -889,7 +889,7 @@ void Escalonador::obter_info(unsigned char* arq) {
 
             p.tamanho = 0;
 
-            for (int cont = 0; cont < proc.enderecos_fisicos.tamanho(); cont++) {
+            for (int32_t cont = 0; cont < proc.enderecos_fisicos.tamanho(); cont++) {
                 if (proc.enderecos_fisicos[cont] != 0) {
                     p.tamanho += 4;
                 }

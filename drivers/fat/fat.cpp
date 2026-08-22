@@ -18,17 +18,17 @@ char setor_boot[TAM_CLUSTER];
 char buf[TAM_CLUSTER];
 
 Lista<entrada_diretorio> diretorio_raiz;
-unsigned short info_identificar[1024];
+uint16_t info_identificar[1024];
 
-unsigned int primeiro_setor_dados;    // Número do primeiro setor em que arquivos e diretorios podem
+uint32_t primeiro_setor_dados;    // Número do primeiro setor em que arquivos e diretorios podem
                                       // ser alocados
-unsigned int primeiro_setor_fat;      // Primeiro setor ocupado pela tabela FAT
-unsigned int num_total_setores_dados; // Numero total de setores de dados
-unsigned int num_total_clusters;
+uint32_t primeiro_setor_fat;      // Primeiro setor ocupado pela tabela FAT
+uint32_t num_total_setores_dados; // Numero total de setores de dados
+uint32_t num_total_clusters;
 
 //---------------Comunicação com o servidor IDE-------------------------------
-void fat_ler_setor(unsigned char* dados, unsigned int setor_lba) {
-    int arq = abrir("/dev/fat_temp", 'a');
+void fat_ler_setor(uint8_t* dados, uint32_t setor_lba) {
+    int32_t arq = abrir("/dev/fat_temp", 'a');
     fechar(arq);
 
     ler_setor_ata("/dev/fat_temp", setor_lba);
@@ -38,17 +38,17 @@ void fat_ler_setor(unsigned char* dados, unsigned int setor_lba) {
     fechar(arq);
 }
 
-void fat_escrever_setor(unsigned char* dados, unsigned int setor_lba) {
-    int arq = abrir("/dev/fat_temp", 'a');
+void fat_escrever_setor(uint8_t* dados, uint32_t setor_lba) {
+    int32_t arq = abrir("/dev/fat_temp", 'a');
     escrever(arq, dados, TAM_CLUSTER);
     fechar(arq);
 
     escrever_setor_ata("/dev/fat_temp", setor_lba);
 }
 
-void fat_identificar(unsigned char* dados, unsigned int bus, unsigned int drive,
-                     unsigned int tipo) {
-    int arq = abrir("/dev/fat_temp", 'a');
+void fat_identificar(uint8_t* dados, uint32_t bus, uint32_t drive,
+                     uint32_t tipo) {
+    int32_t arq = abrir("/dev/fat_temp", 'a');
     fechar(arq);
 
     identificar("/dev/fat_temp", bus, drive, tipo);
@@ -62,12 +62,12 @@ void fat_identificar(unsigned char* dados, unsigned int bus, unsigned int drive,
 // abre e carrega um arquivo, do disco para o VFS
 void abrir_arquivo(char* nome, char* nome_vfs) {
     // Variável que armazena o primeiro cluster que o arquivo ocupa
-    unsigned int cluster_inicial = 0, tamanho;
+    uint32_t cluster_inicial = 0, tamanho;
 
     // caso não tenha nome, o arquivo é o diretorio padrão
     if (strlen(nome) > 0) {
         // varrendo diretorio raiz para encontrar cluster em que o arquivo está
-        for (int i = 0; i < diretorio_raiz.tamanho(); i++) {
+        for (int32_t i = 0; i < diretorio_raiz.tamanho(); i++) {
             // comparando entradas com nome
             if (!strcmp((const char*)diretorio_raiz[i].dir_nome, nome)) {
                 cluster_inicial = (diretorio_raiz[i].num_primeiro_clusterHI << 16) +
@@ -88,13 +88,13 @@ void abrir_arquivo(char* nome, char* nome_vfs) {
 
     // Se o cluster_inicial é 0 o arquivo é foi encontrado
     if (cluster_inicial != 0) {
-        unsigned int valor, serv;
+        uint32_t valor, serv;
 
         // lendo o setor em que o primeiro cluster foi armazenado
         fat_ler_setor(dados, calcular_setor_absoluto(cluster_inicial));
 
         // abrindo arquivo do VFS
-        int descritor = _abrir(nome_vfs, 'a', &serv);
+        DESCRITOR descritor = _abrir(nome_vfs, 'a', &serv);
 
         // escrevendo dados no arquivo do VFS
         if (tamanho >= TAM_CLUSTER || (cluster_inicial == 2)) {
@@ -136,7 +136,7 @@ void abrir_arquivo(char* nome, char* nome_vfs) {
 
 // remove um arquivo do disco
 void apagar_arquivo(char* nome) {
-    unsigned int cluster_inicial = 0;
+    uint32_t cluster_inicial = 0;
 
     // caso o nome do arquivo seja nulo, ele é o diretório raiz
     if (strlen(nome) == 0) {
@@ -145,7 +145,7 @@ void apagar_arquivo(char* nome) {
     } else // senão, procurar arquivo pelo nome
     {
         // varendo as entradas do diretório raiz
-        for (int i = 0; i < diretorio_raiz.tamanho(); i++) {
+        for (int32_t i = 0; i < diretorio_raiz.tamanho(); i++) {
             // Comparando o nome do arquivo, com as entradas do diretório raiz
             if (!strcmp((const char*)diretorio_raiz[i].dir_nome, nome)) {
                 // Calculando o né cluster inicial do arquivo.
@@ -165,9 +165,9 @@ void apagar_arquivo(char* nome) {
 
     // Se o cluster inicial é diferente de 0, o arquivo foi encontrado
     if (cluster_inicial != 0) {
-        Lista<unsigned int> cadeia_cluster;
-        unsigned int valor;
-        unsigned int zero = 0;
+        Lista<uint32_t> cadeia_cluster;
+        uint32_t valor;
+        uint32_t zero = 0;
 
         // zerando o primeiro cluster depois de obter o valor dele na FAT
         acessar_fat(cluster_inicial, LER_ENTRADA, &valor);
@@ -186,7 +186,7 @@ void apagar_arquivo(char* nome) {
         }
 
         // varrenado a cadeia de clusters e zerando-os
-        for (unsigned int i = 0; i < cadeia_cluster.tamanho(); i++) {
+        for (uint32_t i = 0; i < cadeia_cluster.tamanho(); i++) {
             // Zerando valor na entrada FAT
             acessar_fat(cadeia_cluster[i], ALTERAR_ENTRADA, &zero);
             fat_info.qtd_cluster_livres++;
@@ -209,15 +209,15 @@ void apagar_arquivo(char* nome) {
 } // fim da função
 
 // carrega um arquivo do vfs para o disco
-unsigned int salvar_arquivo(char* nome, char* nome_vfs) {
-    unsigned int cluster, cluster_anterior = 0x00, cluster_ini;
-    unsigned int serv, prim_cluster = 1, ret, tamanho_total = 0, tamanho = 0;
+uint32_t salvar_arquivo(char* nome, char* nome_vfs) {
+    uint32_t cluster, cluster_anterior = 0x00, cluster_ini;
+    uint32_t serv, prim_cluster = 1, ret, tamanho_total = 0, tamanho = 0;
 
     // apaga o arquivo caso ele já exista no disco
     apagar_arquivo(nome);
 
     // abrindo arquivo no vfs
-    int descritor = _abrir(nome_vfs, 'A', &serv);
+    DESCRITOR descritor = _abrir(nome_vfs, 'A', &serv);
 
     // obtendo tamanho do arquivo
     Arq_Info info;
@@ -229,7 +229,7 @@ unsigned int salvar_arquivo(char* nome, char* nome_vfs) {
         // caso seja o primeiro cluster, armazenar em cluster_ini
         // A função retorna o primeiro cluster ocupado pelo arquivo no disco
         if (!prim_cluster) {
-            int prox_cluster = obter_prox_cluster_livre();
+            int32_t prox_cluster = obter_prox_cluster_livre();
             acessar_fat(cluster, ALTERAR_ENTRADA, &prox_cluster);
             cluster = prox_cluster;
         } else {
@@ -256,18 +256,18 @@ unsigned int salvar_arquivo(char* nome, char* nome_vfs) {
 
     // Incluindo arquivo no diretorio raéz
     entrada_diretorio_t en;
-    memcpy(en.dir_nome, (unsigned char*)nome, strlen(nome) + 1);
+    memcpy(en.dir_nome, (uint8_t*)nome, strlen(nome) + 1);
 
     // configurando valor do cluster inicial
-    en.num_primeiro_clusterHI = (unsigned short)(cluster_ini >> 16);
-    en.num_primeiro_clusterLO = (unsigned short)(cluster_ini & 0x0000FFFF);
+    en.num_primeiro_clusterHI = (uint16_t)(cluster_ini >> 16);
+    en.num_primeiro_clusterLO = (uint16_t)(cluster_ini & 0x0000FFFF);
     en.tam_arquivo = tamanho;
 
     // decrementando qtd de clusters livres e atualizando a fat info no disco
     fat_info.qtd_cluster_livres -= tamanho_total / TAM_CLUSTER;
     salvar_fatinfo();
 
-    int tam = strlen(nome);
+    int32_t tam = strlen(nome);
     if (tam == 0) {
         en.dir_atributos = ATR_VOLUME_ID;
     } else {
@@ -288,7 +288,7 @@ char data[1024];
 #define PORTA 91
 
 void fat_inicializar() {
-    int arq;
+    int32_t arq;
 
     // escutando porta 91
     escutar_porta(PORTA);
@@ -300,7 +300,7 @@ void fat_inicializar() {
     adicionar_no("/hdd", -1, &arq, PORTA);
 
     // adicionar todos os arquivos do disco
-    for (int i = 0; i < diretorio_raiz.tamanho(); i++) {
+    for (int32_t i = 0; i < diretorio_raiz.tamanho(); i++) {
         // obtendo entrada
         entrada_diretorio& arquivo = diretorio_raiz[i];
 
@@ -325,7 +325,7 @@ No no;
 void fat_tratar_solicitacoes(char* msg) {
     // convertendo mensagem em bloco
     Bloco_Vfs* b = (Bloco_Vfs*)msg;
-    int serv, desc;
+    int32_t serv, desc;
 
     // se o código for igual a 1 (abrir arquivo)
     if (b->cod == VFS_BLOCO_ABRIR) {
@@ -341,7 +341,7 @@ void fat_tratar_solicitacoes(char* msg) {
             abrir_arquivo(n.arq->dir_nome, b->nome);
 
             // colocando o descritor do arquivo na mensagem
-            *(int*)msg = b->descritor;
+            *(int32_t*)msg = b->descritor;
         } else {
             // para impedir a criação de diretórios
             if (b->param1 != 'D') {
@@ -369,7 +369,7 @@ void fat_tratar_solicitacoes(char* msg) {
         // teste para verificar se o né foi encontrado
         if (&n != NULL) {
             // obtendo posição do começo do nome do arquivo
-            int pos = strlen(n.nome) - 1;
+            int32_t pos = strlen(n.nome) - 1;
             while (n.nome[pos] != '/') {
                 pos--;
             }
@@ -395,7 +395,7 @@ void fat_tratar_solicitacoes(char* msg) {
         // teste para verificar se o né foi encontrado
         if (&n != NULL) {
             // obtendo posição do começo do nome do arquivo
-            int pos = strlen(n.nome) - 1;
+            int32_t pos = strlen(n.nome) - 1;
             while (n.nome[pos] != '/') {
                 pos--;
             }
@@ -416,9 +416,9 @@ void fat_tratar_solicitacoes(char* msg) {
 }
 
 // declaração da mensagem
-unsigned char msg[100];
+uint8_t msg[100];
 
-main(int argc, char* args[]) {
+main(int32_t argc, char* args[]) {
     // inicializar driver
     fat_inicializar();
 

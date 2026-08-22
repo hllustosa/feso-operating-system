@@ -1,6 +1,7 @@
 #ifndef _SYSCALL
 #define _SYSCALL
 
+#include "hal/tipos.hpp"
 #include "idt.h"
 
 #define INFO_PROCESSOS 1
@@ -95,7 +96,7 @@ escalonador.obter_processo   escalonador.adicionar_thread
 */
 class Syscall {
   public:
-    unsigned int num;
+    uint32_t num;
     void inicializar(Idt& idt);
     void chamar_systemcall(REGS* r);
     void sbrk(REGS* r);
