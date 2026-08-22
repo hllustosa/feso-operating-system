@@ -68,3 +68,13 @@ Manter:
 **Código novo:** deve nascer já neste padrão. Identificadores C++ (classes, funções) seguem a Regra 1 e **não** precisam espelhar o nome do arquivo.
 
 **Exemplos:** `processo.cpp`, `drivers/console/teclado.cpp`, `lib/syscall_asm.asm`. Evitar: `Processo.cpp`, `Console/`, `_Syscall.asm`.
+
+---
+
+## Regra 4 — Artefatos finais sem extensão
+
+**Padrão:** binários e executáveis finais do feSO **não** usam extensão de arquivo (sem `.o`, `.bin`, `.elf`, etc.).
+
+**Inclui:** kernel (`/boot/kernel` na ISO; em `build/boot/kernel` no host), módulos de driver e app (`drivers/console`, `app/shell`, …), trampolim (`drivers/tramp`).
+
+**Exceção — intermediários:** objetos gerados só para o toolchain em `build/` (saída de `g++ -c` / `nasm`) podem continuar com `.o`. Imagem de mídia (`feso.iso`) e arquivos de dados (`doc.txt`) mantêm extensão própria.

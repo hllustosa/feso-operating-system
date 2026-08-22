@@ -47,8 +47,8 @@ ARCH_OBJ    := $(BUILD)/arch/x86/boot/start.o \
 KERNEL_OBJ  := $(patsubst kernel/%.cpp,$(BUILD)/kernel/%.o,$(KERNEL_CPP)) \
                $(patsubst kernel/adaptadores/%.cpp,$(BUILD)/kernel/adaptadores/%.o,$(ADAPT_CPP))
 
-KERNEL_BIN  := $(BUILD)/kernel.bin
-TRAMP_OUT   := $(BUILD)/trampolim.o
+KERNEL_BIN  := $(BUILD)/boot/kernel
+TRAMP_OUT   := $(BUILD)/trampolim
 
 DRIVER_MODULES := console fat hdd ide iso9660 timer
 APP_MODULES    := editor idle shell egauss strassen matrizes tetris
@@ -68,8 +68,8 @@ APP_SRC_strassen := apps/strassen/strassen.cpp
 APP_SRC_matrizes := apps/matrizes/matrizes.cpp
 APP_SRC_tetris   := apps/tetris/tetris.cpp
 
-DRIVER_TARGETS := $(addprefix $(BUILD)/drivers/,$(addsuffix .o,$(DRIVER_MODULES)))
-APP_TARGETS    := $(addprefix $(BUILD)/apps/,$(addsuffix .o,$(APP_MODULES)))
+DRIVER_TARGETS := $(addprefix $(BUILD)/drivers/,$(DRIVER_MODULES))
+APP_TARGETS    := $(addprefix $(BUILD)/apps/,$(APP_MODULES))
 
 .PHONY: all iso run run-gui run-test test test-host test-qemu prepare-grub-legacy docs clean format format-check lint lint-fix
 
@@ -80,10 +80,10 @@ prepare-grub-legacy:
 
 iso: all prepare-grub-legacy
 	@mkdir -p $(ISO_ROOT)/boot/grub $(ISO_ROOT)/drivers $(ISO_ROOT)/app
-	cp $(KERNEL_BIN) $(ISO_ROOT)/boot/kernel.bin
-	cp $(TRAMP_OUT) $(ISO_ROOT)/drivers/tramp.o
-	@for m in $(DRIVER_MODULES); do cp $(BUILD)/drivers/$$m.o $(ISO_ROOT)/drivers/; done
-	@for m in $(APP_MODULES); do cp $(BUILD)/apps/$$m.o $(ISO_ROOT)/app/; done
+	cp $(KERNEL_BIN) $(ISO_ROOT)/boot/kernel
+	cp $(TRAMP_OUT) $(ISO_ROOT)/drivers/tramp
+	@for m in $(DRIVER_MODULES); do cp $(BUILD)/drivers/$$m $(ISO_ROOT)/drivers/; done
+	@for m in $(APP_MODULES); do cp $(BUILD)/apps/$$m $(ISO_ROOT)/app/; done
 	cp platform/isofiles/app/doc.txt $(ISO_ROOT)/app/doc.txt
 	cp platform/grub/legacy/* $(ISO_ROOT)/boot/grub/
 	cp platform/grub/menu.lst $(ISO_ROOT)/boot/grub/menu.lst
@@ -215,55 +215,55 @@ MOD_STRASSEN_OBJS := $(addprefix $(BUILD)/mod/strassen/,$(notdir $(APP_SRC_stras
 MOD_MATRIZES_OBJS := $(addprefix $(BUILD)/mod/matrizes/,$(notdir $(APP_SRC_matrizes:.cpp=.o)))
 MOD_TETRIS_OBJS   := $(addprefix $(BUILD)/mod/tetris/,$(notdir $(APP_SRC_tetris:.cpp=.o)))
 
-$(BUILD)/drivers/console.o: $(MOD_CONSOLE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
+$(BUILD)/drivers/console: $(MOD_CONSOLE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/driver.ld -o $@ $(MOD_CONSOLE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 
-$(BUILD)/drivers/fat.o: $(MOD_FAT_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
+$(BUILD)/drivers/fat: $(MOD_FAT_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/driver.ld -o $@ $(MOD_FAT_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 
-$(BUILD)/drivers/hdd.o: $(MOD_HDD_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
+$(BUILD)/drivers/hdd: $(MOD_HDD_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/driver.ld -o $@ $(MOD_HDD_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 
-$(BUILD)/drivers/ide.o: $(MOD_IDE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
+$(BUILD)/drivers/ide: $(MOD_IDE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/driver.ld -o $@ $(MOD_IDE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 
-$(BUILD)/drivers/iso9660.o: $(MOD_ISO9660_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
+$(BUILD)/drivers/iso9660: $(MOD_ISO9660_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/driver.ld -o $@ $(MOD_ISO9660_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 
-$(BUILD)/drivers/timer.o: $(MOD_TIMER_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
+$(BUILD)/drivers/timer: $(MOD_TIMER_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/driver.ld -o $@ $(MOD_TIMER_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 
-$(BUILD)/apps/editor.o: $(MOD_EDITOR_OBJS) $(LIB_OBJ)
+$(BUILD)/apps/editor: $(MOD_EDITOR_OBJS) $(LIB_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/app.ld -o $@ $(MOD_EDITOR_OBJS) $(LIB_OBJ)
 
-$(BUILD)/apps/idle.o: $(MOD_IDLE_OBJS) $(LIB_OBJ)
+$(BUILD)/apps/idle: $(MOD_IDLE_OBJS) $(LIB_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/app.ld -o $@ $(MOD_IDLE_OBJS) $(LIB_OBJ)
 
-$(BUILD)/apps/shell.o: $(MOD_SHELL_OBJS) $(LIB_OBJ)
+$(BUILD)/apps/shell: $(MOD_SHELL_OBJS) $(LIB_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/app.ld -o $@ $(MOD_SHELL_OBJS) $(LIB_OBJ)
 
-$(BUILD)/apps/egauss.o: $(MOD_EGAUSS_OBJS) $(LIB_OBJ)
+$(BUILD)/apps/egauss: $(MOD_EGAUSS_OBJS) $(LIB_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/app.ld -o $@ $(MOD_EGAUSS_OBJS) $(LIB_OBJ)
 
-$(BUILD)/apps/strassen.o: $(MOD_STRASSEN_OBJS) $(LIB_OBJ)
+$(BUILD)/apps/strassen: $(MOD_STRASSEN_OBJS) $(LIB_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/app.ld -o $@ $(MOD_STRASSEN_OBJS) $(LIB_OBJ)
 
-$(BUILD)/apps/matrizes.o: $(MOD_MATRIZES_OBJS) $(LIB_OBJ)
+$(BUILD)/apps/matrizes: $(MOD_MATRIZES_OBJS) $(LIB_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/app.ld -o $@ $(MOD_MATRIZES_OBJS) $(LIB_OBJ)
 
-$(BUILD)/apps/tetris.o: $(MOD_TETRIS_OBJS) $(LIB_OBJ)
+$(BUILD)/apps/tetris: $(MOD_TETRIS_OBJS) $(LIB_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/app.ld -o $@ $(MOD_TETRIS_OBJS) $(LIB_OBJ)
 

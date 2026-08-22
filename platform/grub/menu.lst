@@ -3,15 +3,15 @@ timeout=0
 title feSO
 foreground bbbbbb
 background 000000
-kernel /boot/kernel.bin
-module /drivers/timer.o -DRIVER
-module /drivers/ide.o -DRIVER
-module /drivers/hdd.o -DRIVER
-module /drivers/console.o -DRIVER
-module /drivers/iso9660.o -DRIVER
-module /app/editor.o -APP
+kernel /boot/kernel
+module /drivers/timer -DRIVER
+module /drivers/ide -DRIVER
+module /drivers/hdd -DRIVER
+module /drivers/console -DRIVER
+module /drivers/iso9660 -DRIVER
+module /app/editor -APP
 module /app/doc.txt -APP
-module /app/shell.o -APP_INI
-module /app/idle.o -IDLE
-module /app/tetris.o -APP
-module /drivers/tramp.o -TRAMP
+module /app/shell -APP_INI
+module /app/idle -IDLE
+module /app/tetris -APP
+module /drivers/tramp -TRAMP

@@ -9,9 +9,9 @@
 
 using hal::POS_INICIAL_KERNEL;
 
-static const char* const kModulosMenu[] = {"timer.o",   "ide.o",    "hdd.o",   "console.o",
-                                           "iso9660.o", "editor.o", "doc.txt", "shell.o",
-                                           "idle.o",    "tetris.o", "tramp.o"};
+static const char* const kModulosMenu[] = {"timer",   "ide",    "hdd",   "console",
+                                           "iso9660", "editor", "doc.txt", "shell",
+                                           "idle",    "tetris", "tramp"};
 static const int kQtdModulosMenu = sizeof(kModulosMenu) / sizeof(kModulosMenu[0]);
 
 static int extrair_flag_modulo(unsigned char* cmdline, int* pos_param) {

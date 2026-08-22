@@ -11,7 +11,7 @@ HDRFILES    := $(shell find $(KPROJDIRS) -type f -name "*.h")
 COBJFILES   := $(patsubst %.cpp, %.o, $(CSRCFILES)) 
 ASMOBJFILES := $(patsubst %.asm, %.o, $(ASMSRCFILES)) 
 EXECUTABLE  := $(PATH_BIN)/libfeso.o
-TRAMPOLIM   := tramp.o
+TRAMPOLIM   := tramp
 
 # FERRAMENTAS
 ########################
