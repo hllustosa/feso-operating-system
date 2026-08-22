@@ -78,3 +78,83 @@ Manter:
 **Inclui:** kernel (`/boot/kernel` na ISO; em `build/boot/kernel` no host), módulos de driver e app (`drivers/console`, `app/shell`, …), trampolim (`drivers/tramp`).
 
 **Exceção — intermediários:** objetos gerados só para o toolchain em `build/` (saída de `g++ -c` / `nasm`) podem continuar com `.o`. Imagem de mídia (`feso.iso`) e arquivos de dados (`doc.txt`) mantêm extensão própria.
+
+---
+
+## Regra 5 — Convenções de código limpo
+
+Aplica-se a **código novo** e a arquivos que forem editados de propósito. Não migrar o legado em massa só para cumprir esta regra.
+
+### 5.1 Nomes de identificadores
+
+- **Funções, métodos, variáveis, parâmetros e membros:** `snake_case`, nomes claros (evitar abreviações opacas como `tmp`/`aux`/`x`, salvo índices curtos de loop óbvios).
+- **Classes, structs, `enum class` e aliases de tipo semânticos:** `PascalCase` (CamelCase com inicial maiúscula). Ex.: `Processo`, `InfoArquivo`, `EstadoProcesso`.
+- **Proibido:** identificadores no estilo `Arq_Info`, `Tec_Status`, `Bloco_Ide` (mistura de abreviação + underscore + Maiúscula). Preferir `InfoArquivo`, `StatusTeclado`, `BlocoIde`.
+- Constantes nomeadas / macros de configuração: `MAIUSCULAS_COM_UNDERLINE` ou `constexpr` com nome significativo em `snake_case`/`PascalCase` conforme o papel.
+- Idioma: Regra 1.
+
+### 5.2 Tipagem canônica
+
+- Preferir tipos de `hal/tipos.hpp` e `arch/<arch>/tipos_arch.hpp` (`uint32_t`, `feso::Pid`, `feso::EnderecoVirtual`, `feso::Tamanho`, etc.).
+- Evitar `unsigned int` / `int` genéricos em API nova quando existir alias adequado.
+- Enums e resultados de domínio podem viver em headers do módulo (`processo.hpp`, `vfs.hpp`); primitivos e aliases de ponteiro/ID ficam em `hal/tipos.hpp`.
+
+### 5.3 Sem números ou strings mágicas
+
+- Não espalhar literais com significado de domínio no meio da lógica (portas, opcodes, IRQs, tamanhos de setor, magic de protocolo, paths fixos).
+- Definir antes em `.hpp`/`.h` (ou no topo do `.cpp` só se for estritamente local ao arquivo), com nome significativo e/ou comentário da origem (spec ATA, Multiboot, ELF, etc.).
+
+### 5.4 Ordem no arquivo `.cpp`
+
+De cima para baixo, em geral:
+
+1. Includes  
+2. Constantes / tipos estritamente locais (quando a Regra 5.6 permitir)  
+3. Funções de **maior abstração** / API principal  
+4. Funções de nível médio  
+5. Auxiliares / detalhes / funções menos importantes **no final**
+
+No `.hpp`: tipos e API pública primeiro.
+
+### 5.5 Comentários (incentivados)
+
+- Além da Regra 2: em headers com structs/protocolos complexos, documentar campos/layout e **citar fonte confiável** (especificação, referência estável).
+- Comentários explicam o *porquê*, restrições e invariantes — não repetem o óbvio do código.
+
+### 5.6 Definições mínimas no `.cpp`
+
+- O `.cpp` é sobretudo **implementação**.
+- **No cabeçalho** do módulo: `struct`/`class`/`enum`/`typedef`/`using` compartilháveis, protótipos da API, constantes/macros de domínio.
+- **No `.cpp`:** implementação, estado interno (`static` / namespace anônimo quando couber), helpers privados cujo protótipo não precisa ser público.
+- **Proibido** como padrão: `.cpp` cheio de `#define`, `struct` e listas de protótipos no topo (ex. legado em `drivers/hdd/hdd.cpp`). Extrair para `include/…hpp` ao limpar o módulo.
+- **Exceção:** tipo/constante estritamente local a uma função ou detalhe em namespace anônimo sem uso externo.
+
+### 5.7 Assembly apenas atrás do HAL
+
+- `kernel/`, `drivers/`, `apps/` e a lib de usuário **não** embutem `asm`/`__asm__` nem consomem `.asm` diretamente.
+- Instruções de máquina e acesso a registradores ficam em `arch/<arch>/…`, expostos por APIs em `hal/`. O cliente chama a função do HAL.
+- Arquivos `.asm` de boot/syscall/trampolim pertencem a `arch/…`.
+- Ao tocar código com `asm` fora dessa camada, extrair para o HAL/arch.
+
+### 5.8 Extensão de headers e includes
+
+- Headers **novos** em C++: preferir `.hpp`. Legado `.h` só ao estender módulo que já é `.h`.
+- Headers do projeto: `#include "..."`. Biblioteca padrão / externos (se houver): `#include <...>`.
+
+### Exemplos
+
+Preferir:
+
+```cpp
+struct InfoArquivo {
+    feso::Tamanho tamanho;
+};
+constexpr uint8_t ATA_CMD_IDENTIFY = 0xEC; // ATA/ATAPI: IDENTIFY DEVICE
+```
+
+Evitar:
+
+```cpp
+struct Arq_Info { unsigned int tam; };
+outportb(0x1F7, 0xEC); // literais mágicos no meio da lógica
+```
