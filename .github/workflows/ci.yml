@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  lint-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar clang-format e clang-tidy
+        run: sudo apt-get update && sudo apt-get install -y clang-format clang-tidy
+
+      - name: Verificar formatacao
+        run: make format-check
+
+      - name: Lint C++
+        run: make lint
+
+  build-test:
+    runs-on: ubuntu-latest
+    needs: lint-format
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Dev Container image
+        run: docker build -t feso-dev -f .devcontainer/Dockerfile .
+
+      - name: Compilar e testar
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace feso-dev bash -c "
+            make clean
+            make iso FESO_TESTES_BOOT=1
+            make test-host
+            make test-qemu
+          "
+
+  docs:
+    runs-on: ubuntu-latest
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image e gerar docs
+        run: |
+          docker build -t feso-dev -f .devcontainer/Dockerfile .
+          docker run --rm -v "$PWD:/workspace" -w /workspace feso-dev make docs
+
+      - name: Upload artifact de documentacao
+        uses: actions/upload-artifact@v4
+        with:
+          name: doxygen-html
+          path: build/docs/html

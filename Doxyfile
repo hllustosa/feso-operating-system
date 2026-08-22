@@ -1,0 +1,9 @@
+PROJECT_NAME           = "feSO"
+OUTPUT_DIRECTORY       = build/docs
+INPUT                  = kernel arch/x86 hal lib drivers apps
+RECURSIVE              = YES
+GENERATE_LATEX         = NO
+GENERATE_HTML          = YES
+EXTRACT_ALL            = YES
+OPTIMIZE_OUTPUT_FOR_C  = NO
+MARKDOWN_SUPPORT       = YES

@@ -1,0 +1,10 @@
+build/
+*.o
+*.iso
+*.bin
+i386-elf-*.tar.xz
+docs/
+*.stackdump
+.DS_Store
+*.swp
+*~

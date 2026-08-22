@@ -1,0 +1,13 @@
+{
+  "name": "feSO",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-vscode.cpptools"]
+    }
+  },
+  "postCreateCommand": "make iso",
+  "remoteUser": "root"
+}

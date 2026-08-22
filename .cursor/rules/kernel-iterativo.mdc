@@ -1,0 +1,29 @@
+---
+description: Mudanças no kernel em passos pequenos, testados pelo humano
+alwaysApply: true
+---
+
+# Alterações iterativas no kernel
+
+Este é um sistema operacional hobby. O agente não consegue executar nem testar o OS de forma confiável. O humano testa no QEMU (ou em hardware) e reporta o resultado.
+
+## Fluxo obrigatório
+
+1. Faça a **menor alteração possível** que possa ser testada sozinha.
+2. Pare. Explique o que mudou e como testar.
+3. Espere o resultado do teste humano antes da próxima alteração.
+4. Não empilhe vários consertos não relacionados no mesmo turno.
+5. Prefira: diagnosticar → uma hipótese → um patch → verificar.
+
+## Depois de cada alteração, diga ao humano
+
+- Quais arquivos mudaram e por quê (1–2 frases)
+- Como compilar/rodar, se necessário
+- O que conta como sucesso
+- O que colar de volta (log de panic, descrição da tela, saída do console)
+
+## Não fazer
+
+- Refatorar em larga escala enquanto corrige um bug
+- Assumir que a alteração funcionou sem confirmação do humano
+- Propor um plano longo e implementar tudo de uma vez
