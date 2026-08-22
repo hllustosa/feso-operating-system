@@ -7,11 +7,11 @@
 #include "gdt.h"
 
 #define DELAY_200                                                                                  \
-    for (int delay = 0; delay < 1000000; delay++)                                                  \
+    for (int32_t delay = 0; delay < 1000000; delay++)                                                  \
         ;
 
 volatile Multiproc multiproc;
-volatile int mutex = 0;
+volatile int32_t mutex = 0;
 
 //========================================================================================================================
 // Mutex
@@ -27,7 +27,7 @@ void up() {
 //========================================================================================================================
 // Multiproc
 void Multiproc::inicializar() {
-    int desc, reg, _processadores_iniciados;
+    uint32_t desc, reg, _processadores_iniciados;
     MP_FLOAT_POINT mpfloatpoint;
     mutex = 0;
 
@@ -54,11 +54,11 @@ void Multiproc::inicializar() {
         habilitar_apic();
 
         // colocando o endereço da pagedirectory para acesso em outros processadores
-        unsigned int* ptr_pdir = (0x7D008 + POS_INICIAL_KERNEL);
+        uint32_t* ptr_pdir = (0x7D008 + POS_INICIAL_KERNEL);
         *ptr_pdir = mem_virtual.obter_pdir();
 
         // colocando endereço do código trampolim
-        unsigned int* ptr_jmp = (0x7D000 + POS_INICIAL_KERNEL);
+        uint32_t* ptr_jmp = (0x7D000 + POS_INICIAL_KERNEL);
         *ptr_jmp = (trampolim - POS_INICIAL_KERNEL);
 
         // verificando se algum ioapic foi detectado
@@ -74,15 +74,15 @@ void Multiproc::inicializar() {
         }
 
         // adicionando uma TSS para cada processador
-        for (int i = 1; i < processadores.tamanho(); i++) {
-            unsigned int pilha = (unsigned int)kmalloc(4096);
+        for (int32_t i = 1; i < processadores.tamanho(); i++) {
+            uint32_t pilha = (uint32_t)kmalloc(4096);
             gdt.adicionar_tss(pilha + 4092);
         }
 
         // Escrevendo dados sobre os processador
         vfs.abrir("/dev/mpinfo", 'a', &desc);
 
-        for (int i = 0; i < processadores.tamanho(); i++) {
+        for (int32_t i = 0; i < processadores.tamanho(); i++) {
             // salva a quantidade de processadores iniciados até o momento
             _processadores_iniciados = processadores_iniciados;
 
@@ -107,7 +107,7 @@ void Multiproc::inicializar() {
                 DELAY_200;
 
                 // enviar sequência SIPI-SIPI para um processador
-                for (int cont = 0; cont < 1; cont++) {
+                for (int32_t cont = 0; cont < 1; cont++) {
                     // enviando para o apic id do processador
                     reg = 0 | (processadores[i].lapicid << 24);
                     escrever_reg_apic(0x310, reg);
@@ -141,7 +141,7 @@ void Multiproc::inicializar() {
         vfs.escrever(desc, "\n\n", 2);
 
         // Escrevendo informações sobre interrupções
-        for (int i = 0; i < interrupcoes.tamanho(); i++) {
+        for (int32_t i = 0; i < interrupcoes.tamanho(); i++) {
             vfs.escrever(desc, "source_bus_irq ", strlen("source_bus_irq "));
             vfs.escrever(desc, itoa(interrupcoes[i].source_bus_irq, 10), 32);
             vfs.escrever(desc, "\n", 1);
@@ -168,8 +168,8 @@ void Multiproc::inicializar() {
 }
 
 void Multiproc::inicializar_ioapic() {
-    unsigned int dados1, dados2, arq;
-    unsigned int deliverymode, destinationmode, pinpolarity, triggermode, mask, destino;
+    uint32_t dados1, dados2, arq;
+    uint32_t deliverymode, destinationmode, pinpolarity, triggermode, mask, destino;
 
     // desabilitando PIC (mascarando interrupções)
     outportb(0xa1, 0xff);
@@ -179,9 +179,9 @@ void Multiproc::inicializar_ioapic() {
     vfs.abrir("/dev/ioapic.txt", 'a', &arq);
 
     // configurando todas as interrupções
-    for (int i = 0; i < interrupcoes.tamanho(); i++) {
+    for (int32_t i = 0; i < interrupcoes.tamanho(); i++) {
         // calculando posição do primeiro registrador para a IRQ i
-        unsigned int registrador_irq = 0x10 + (interrupcoes[i].indice * 2);
+        uint32_t registrador_irq = 0x10 + (interrupcoes[i].indice * 2);
 
         // configurando modo de destino
         destinationmode = 0x00; //(0x00 physical mode | 0x01 logical mode)
@@ -203,7 +203,7 @@ void Multiproc::inicializar_ioapic() {
         }
 
         // configurando polaridade do pino
-        int po = interrupcoes[i].flag[0] & 0x03;
+        uint32_t po = interrupcoes[i].flag[0] & 0x03;
         switch (po) {
         case 0:
             pinpolarity = 0x00;
@@ -220,7 +220,7 @@ void Multiproc::inicializar_ioapic() {
         }
 
         // configurando trigger mode
-        int el = interrupcoes[i].flag[0] & 0x0C;
+        uint32_t el = interrupcoes[i].flag[0] & 0x0C;
         switch (el) {
         case 0:
             triggermode = 0x00;
@@ -267,7 +267,7 @@ void Multiproc::inicializar_ioapic() {
 
 void Multiproc::habilitar_apic() {
     // lendo registrador do apic
-    int reg = 0;
+    uint32_t reg = 0;
 
     // setando bit para habilitar apic
     reg = reg | 0x100;
@@ -287,8 +287,8 @@ void Multiproc::habilitar_apic() {
     No caso, o outro temporizador é o próprio PIT.
 */
 void Multiproc::habilitar_apic_timer() {
-    unsigned int frequencia, arq;
-    unsigned char aux;
+    uint32_t frequencia, arq;
+    uint8_t aux;
 
     // inicializando LAPIC em um estado conhecido
     escrever_reg_apic(0xE0, 0xFFFFFFFF);
@@ -358,18 +358,18 @@ void Multiproc::carregar_codigo_trampolim(char* imagem) {
     secoes = load_elf_exec(imagem, &entrada, secoes);
 
     // copiando os dados do heap do kernel para a nova área da memória
-    for (unsigned int i = 0; i < secoes.tamanho(); i++) {
-        unsigned char* pos = (unsigned char*)imagem;
+    for (uint32_t i = 0; i < secoes.tamanho(); i++) {
+        uint8_t* pos = (uint8_t*)imagem;
         pos += secoes[i].offset;
         memcpy(secoes[i].phys_adr + POS_INICIAL_KERNEL, pos, secoes[i].disk_size);
     }
 }
 
-int Multiproc::buscar_rsdt() {
+int32_t Multiproc::buscar_rsdt() {
     RSDT rsdt;
     RSDT_HEADER* rsdtaux;
 
-    unsigned int end, arq;
+    uint32_t end, arq;
     char* ptr = POS_INICIAL_KERNEL + 639 * 1024;
     char* ptr_final = POS_INICIAL_KERNEL + 640 * 1024;
     char encontrado = 0;
@@ -399,13 +399,13 @@ int Multiproc::buscar_rsdt() {
                     memcpy((char*)&rsdt, (char*)rsdtaux, sizeof(RSDT));
 
                     vfs.escrever(arq, "\n", 1);
-                    vfs.escrever(arq, itoa((int)rsdp.rsdt_end, 10), 30);
+                    vfs.escrever(arq, itoa((int32_t)rsdp.rsdt_end, 10), 30);
                     vfs.escrever(arq, "\n", 1);
                     encontrado = 1;
 
                     vfs.escrever(arq, rsdt.cabecalho.assinatura, 4);
                     vfs.escrever(arq, "\n", 1);
-                    vfs.escrever(arq, itoa((int)rsdt.cabecalho.tam, 10), 30);
+                    vfs.escrever(arq, itoa((int32_t)rsdt.cabecalho.tam, 10), 30);
                     vfs.escrever(arq, "\n", 1);
 
                     break;
@@ -427,9 +427,9 @@ int Multiproc::buscar_rsdt() {
     } while (cont < 2);
 
     if (encontrado) {
-        int qtd_registros = (rsdt.cabecalho.tam - sizeof(RSDT_HEADER)) / 4;
+        int32_t qtd_registros = (rsdt.cabecalho.tam - sizeof(RSDT_HEADER)) / 4;
 
-        for (int i = 0; i < qtd_registros; i++) {
+        for (int32_t i = 0; i < qtd_registros; i++) {
             RSDT h, *haux;
             end = (RSDT*)(rsdt.conteudo[i] - (rsdt.conteudo[i] % 4096));
 
@@ -442,7 +442,7 @@ int Multiproc::buscar_rsdt() {
 
             if (h.cabecalho.assinatura[0] == 'A' && h.cabecalho.assinatura[1] == 'P' &&
                 h.cabecalho.assinatura[2] == 'I' && h.cabecalho.assinatura[3] == 'C') {
-                analisar_madt((unsigned int*)haux);
+                analisar_madt((uint32_t*)haux);
                 vfs.fechar(arq);
                 return 1;
             }
@@ -458,24 +458,24 @@ int Multiproc::buscar_rsdt() {
     }
 }
 
-void Multiproc::analisar_madt(unsigned int* end) {
+void Multiproc::analisar_madt(uint32_t* end) {
     MADT* madt = (MADT*)end;
-    MADT_ENTRY* madt_entrada = (unsigned int)madt + sizeof(MADT_HEADER);
-    unsigned int endereco, idapics = 0;
+    MADT_ENTRY* madt_entrada = (uint32_t)madt + sizeof(MADT_HEADER);
+    uint32_t endereco, idapics = 0;
 
-    endereco = (unsigned int)end - ((unsigned int)end % 4096);
+    endereco = (uint32_t)end - ((uint32_t)end % 4096);
     mem_virtual.mapear_page_table(endereco, endereco, 0x03);
 
-    int qtd_itens = (madt->header.header.tam - sizeof(MADT_HEADER)) / 4;
+    int32_t qtd_itens = (madt->header.header.tam - sizeof(MADT_HEADER)) / 4;
 
-    int arq;
+    uint32_t arq;
     vfs.abrir("/dev/madt", 'a', &arq);
-    vfs.escrever(arq, itoa((int)madt_entrada->type, 10), 5);
+    vfs.escrever(arq, itoa((int32_t)madt_entrada->type, 10), 5);
     vfs.escrever(arq, "\n", 1);
 
-    int pos = sizeof(MADT_HEADER);
+    int32_t pos = sizeof(MADT_HEADER);
 
-    for (int i = 0; i < 16; i++) {
+    for (int32_t i = 0; i < 16; i++) {
         MP_CONFIG_INTERRUPT mp_nova_int;
 
         mp_nova_int.tipo = 2;
@@ -491,9 +491,9 @@ void Multiproc::analisar_madt(unsigned int* end) {
     }
 
     while (pos < madt->header.header.tam) {
-        vfs.escrever(arq, itoa((unsigned int)madt_entrada->type, 10), 5);
+        vfs.escrever(arq, itoa((uint32_t)madt_entrada->type, 10), 5);
         vfs.escrever(arq, " ", 1);
-        vfs.escrever(arq, itoa((unsigned int)madt_entrada->size, 10), 5);
+        vfs.escrever(arq, itoa((uint32_t)madt_entrada->size, 10), 5);
         vfs.escrever(arq, "\n", 1);
 
         pos += madt_entrada->size;
@@ -544,13 +544,13 @@ void Multiproc::analisar_madt(unsigned int* end) {
             interrupcoes.adicionar(mp_nova_int);
         }
 
-        madt_entrada = (unsigned int)madt_entrada + madt_entrada->size;
+        madt_entrada = (uint32_t)madt_entrada + madt_entrada->size;
     }
 
     vfs.fechar(arq);
 }
 
-int Multiproc::buscar_floating_point_struc(MP_FLOAT_POINT* mpfloatpoint) {
+int32_t Multiproc::buscar_floating_point_struc(MP_FLOAT_POINT* mpfloatpoint) {
     char* ptr = POS_INICIAL_KERNEL + 639 * 1024;
     char* ptr_final = POS_INICIAL_KERNEL + 640 * 1024;
     char encontrado = 0;
@@ -564,7 +564,7 @@ int Multiproc::buscar_floating_point_struc(MP_FLOAT_POINT* mpfloatpoint) {
                 é assinatura a Floating Point Structure
             */
             if (ptr[0] == '_') {
-                int arq;
+                uint32_t arq;
 
                 if (ptr[1] == 'M' && ptr[2] == 'P' && ptr[3] == '_') {
                     vfs.abrir("/dev/mp", 'a', &arq);
@@ -573,7 +573,7 @@ int Multiproc::buscar_floating_point_struc(MP_FLOAT_POINT* mpfloatpoint) {
                     memcpy((char*)mpfloatpoint, ptr, sizeof(MP_FLOAT_POINT));
 
                     vfs.escrever(arq, "\n", 1);
-                    vfs.escrever(arq, itoa((int)mpfloatpoint->config_ptr - 100, 10), 30);
+                    vfs.escrever(arq, itoa((int32_t)mpfloatpoint->config_ptr - 100, 10), 30);
 
                     MP_CONFIG_TABLE* mpconfig =
                         (MP_CONFIG_TABLE*)(mpfloatpoint->config_ptr + POS_INICIAL_KERNEL);
@@ -614,7 +614,7 @@ void Multiproc::analisar_MPConfigTable(char* ptr) {
         char* entrada = (char*)ptr + POS_INICIAL_KERNEL + sizeof(MP_CONFIG_TABLE);
 
         // varrendo todos os itens da tabela
-        for (int i = 0; i < mpconfig->qtd_itens; i++) {
+        for (int32_t i = 0; i < mpconfig->qtd_itens; i++) {
             // se o primeiro valor da entrada for 0, então a entrada se refere a um processador
             if (entrada[0] == 0) {
                 MP_CONFIG_TABLE_PROC p;
@@ -644,25 +644,25 @@ void Multiproc::analisar_MPConfigTable(char* ptr) {
     }
 }
 
-unsigned int Multiproc::ler_reg_apic(int registrador) {
-    int* reg = (int)apic + registrador;
+uint32_t Multiproc::ler_reg_apic(uint32_t registrador) {
+    uint32_t* reg = reinterpret_cast<uint32_t*>(apic + registrador);
     return reg[0];
 }
 
-void Multiproc::escrever_reg_apic(int registrador, int dado) {
-    int* reg = (int)apic + registrador;
+void Multiproc::escrever_reg_apic(uint32_t registrador, uint32_t dado) {
+    uint32_t* reg = reinterpret_cast<uint32_t*>(apic + registrador);
     reg[0] = dado;
 }
 
-void Multiproc::escrever_reg_ioapic(int reg, int dado) {
-    volatile unsigned int* ioapic_ptr = (volatile unsigned int*)ioapic;
+void Multiproc::escrever_reg_ioapic(uint32_t reg, uint32_t dado) {
+    volatile uint32_t* ioapic_ptr = (volatile uint32_t*)ioapic;
     ioapic_ptr[0] = (reg & 0xff);
     ioapic_ptr[4] = dado;
 }
 
-unsigned int Multiproc::ler_reg_ioapic(int reg) {
+uint32_t Multiproc::ler_reg_ioapic(uint32_t reg) {
     // colocando o endereço do registrador no ioregsel
-    volatile unsigned int* ioapic_ptr = (volatile unsigned int*)ioapic;
+    volatile uint32_t* ioapic_ptr = (volatile uint32_t*)ioapic;
     ioapic_ptr[0] = (reg & 0xff);
 
     // lendo iowin
@@ -675,7 +675,7 @@ void Multiproc::enviar_eoi_apic() {
     }
 }
 
-int Multiproc::obter_apicid() {
+int32_t Multiproc::obter_apicid() {
     if (multiproc_habilitado) {
         return (ler_reg_apic(0x20) >> 24) & 0x0f;
     } else {
@@ -689,16 +689,16 @@ void trampolim() {
     __asm__ __volatile__("cli");
 
     // habilitando paginação. colocando endereço da Page directory no registrador cr3
-    asm volatile("mov %0, %%cr3" ::"b"(*((unsigned int*)0x7D008) - POS_INICIAL_KERNEL));
+    asm volatile("mov %0, %%cr3" ::"b"(*((uint32_t*)0x7D008) - POS_INICIAL_KERNEL));
 
     // recarregando o valor do registrador cr0 para ativar a paginação
-    unsigned int cr0;
+    uint32_t cr0;
     asm volatile("mov %%cr0, %0" : "=b"(cr0));
     cr0 |= 0x80000000;
     asm volatile("mov %0, %%cr0" ::"b"(cr0));
 
     // configurando iopl para 1
-    int val;
+    int32_t val;
     asm volatile("pushf");                      // Empilhando conteúdo de EFLAGS.
     asm volatile("pop %eax");                   // Salvando em EAX.
     asm volatile("movl %%eax, %0" : "=r"(val)); // Salvando valor de EAX em val.
@@ -723,7 +723,7 @@ void trampolim() {
     multiproc.habilitar_apic_timer();
 
     // configurando pilha
-    unsigned int esp;
+    uint32_t esp;
     asm volatile("mov %%esp, %0" : "=r"(esp));
     asm volatile("mov %0, %%esp" ::"r"(esp + POS_INICIAL_KERNEL - multiproc.obter_apicid() * 512));
     asm volatile("mov %0, %%ebp" ::"r"(esp + POS_INICIAL_KERNEL - multiproc.obter_apicid() * 512));
