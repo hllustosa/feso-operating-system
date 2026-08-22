@@ -1,8 +1,8 @@
 #include "smp.h"
-#include "Processo.h"
-#include "Memoria.h"
-#include "Util.h"
-#include "Vfs.h"
+#include "processo.h"
+#include "memoria.h"
+#include "util.h"
+#include "vfs.h"
 #include "idt.h"
 #include "gdt.h"
 

@@ -1,6 +1,6 @@
-#include "Util.h"
-#include "Io.h"
-#include "Sistema.h"
+#include "util.h"
+#include "io.h"
+#include "sistema.h"
 
 main() {
     printf("teste\n");

@@ -1,7 +1,7 @@
 #ifndef _GDT
 #define _GDT
 
-#include "Memoria.h"
+#include "memoria.h"
 
 /**
  * Estrutura do TSS (task state segment) estrutura utilizada no troca de contexto via hardware.

@@ -21,8 +21,8 @@ CXXFLAGS := -Wall -w -O0 -fpermissive -fstrength-reduce -fomit-frame-pointer \
             -finline-functions -fno-exceptions -fno-builtin \
             -I. -Ihal -Ikernel/include -Ilib/include \
             -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores \
-            -Idrivers/Console/include -Idrivers/Fat/include -Idrivers/Iso9660/include \
-            -Iapps/Editor/include -Iapps/Egauss/include
+            -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include \
+            -Iapps/editor/include -Iapps/egauss/include
 
 ifdef FESO_TESTES_BOOT
 CXXFLAGS += -DFESO_TESTES_BOOT
@@ -32,17 +32,17 @@ ifdef FESO_DEBUG_BOOT
 CXXFLAGS += -DFESO_DEBUG_BOOT
 endif
 
-LIB_CPP := lib/Syscall.cpp lib/Io.cpp lib/Ide.cpp lib/Memoria.cpp lib/Util.cpp lib/Sistimer.cpp
-LIB_OBJ := $(patsubst lib/%.cpp,$(BUILD)/lib/%.o,$(LIB_CPP)) $(BUILD)/lib/_Syscall.o
+LIB_CPP := lib/syscall.cpp lib/io.cpp lib/ide.cpp lib/memoria.cpp lib/util.cpp lib/sistimer.cpp
+LIB_OBJ := $(patsubst lib/%.cpp,$(BUILD)/lib/%.o,$(LIB_CPP)) $(BUILD)/lib/syscall_asm.o
 HAL_IO_OBJ := $(BUILD)/arch/x86/io/ports.o
 
-ARCH_ASM    := arch/x86/boot/Start.asm
+ARCH_ASM    := arch/x86/boot/start.asm
 ARCH_CPP    := $(wildcard arch/x86/cpu/*.cpp) $(wildcard arch/x86/interrupt/*.cpp) \
                $(wildcard arch/x86/io/*.cpp) $(wildcard arch/x86/mm/*.cpp)
 KERNEL_CPP  := $(wildcard kernel/*.cpp)
 ADAPT_CPP   := $(wildcard kernel/adaptadores/*.cpp)
 
-ARCH_OBJ    := $(BUILD)/arch/x86/boot/Start.o \
+ARCH_OBJ    := $(BUILD)/arch/x86/boot/start.o \
                $(patsubst arch/x86/%.cpp,$(BUILD)/arch/x86/%.o,$(ARCH_CPP))
 KERNEL_OBJ  := $(patsubst kernel/%.cpp,$(BUILD)/kernel/%.o,$(KERNEL_CPP)) \
                $(patsubst kernel/adaptadores/%.cpp,$(BUILD)/kernel/adaptadores/%.o,$(ADAPT_CPP))
@@ -53,20 +53,20 @@ TRAMP_OUT   := $(BUILD)/trampolim.o
 DRIVER_MODULES := console fat hdd ide iso9660 timer
 APP_MODULES    := editor idle shell egauss strassen matrizes tetris
 
-DRIVER_SRC_console  := drivers/Console/Console.cpp drivers/Console/Teclado.cpp drivers/Console/Video.cpp
-DRIVER_SRC_fat      := drivers/Fat/Fat.cpp drivers/Fat/Fataux.cpp
-DRIVER_SRC_hdd      := drivers/Hdd/Hdd.cpp
-DRIVER_SRC_ide      := drivers/Ide/Ide.cpp
-DRIVER_SRC_iso9660  := drivers/Iso9660/Iso9660.cpp
-DRIVER_SRC_timer    := drivers/Timer/Timer.cpp
+DRIVER_SRC_console  := drivers/console/console.cpp drivers/console/teclado.cpp drivers/console/video.cpp
+DRIVER_SRC_fat      := drivers/fat/fat.cpp drivers/fat/fat_aux.cpp
+DRIVER_SRC_hdd      := drivers/hdd/hdd.cpp
+DRIVER_SRC_ide      := drivers/ide/ide.cpp
+DRIVER_SRC_iso9660  := drivers/iso9660/iso9660.cpp
+DRIVER_SRC_timer    := drivers/timer/timer.cpp
 
-APP_SRC_editor   := apps/Editor/Editor.cpp
-APP_SRC_idle     := apps/Idle/Idle.cpp
-APP_SRC_shell    := apps/Shell/Shell.cpp
-APP_SRC_egauss   := apps/Egauss/Egauss.cpp
-APP_SRC_strassen := apps/Strassen/Strassen.cpp
-APP_SRC_matrizes := apps/Matrizes/Matrizes.cpp
-APP_SRC_tetris   := apps/Tetris/Tetris.cpp
+APP_SRC_editor   := apps/editor/editor.cpp
+APP_SRC_idle     := apps/idle/idle.cpp
+APP_SRC_shell    := apps/shell/shell.cpp
+APP_SRC_egauss   := apps/egauss/egauss.cpp
+APP_SRC_strassen := apps/strassen/strassen.cpp
+APP_SRC_matrizes := apps/matrizes/matrizes.cpp
+APP_SRC_tetris   := apps/tetris/tetris.cpp
 
 DRIVER_TARGETS := $(addprefix $(BUILD)/drivers/,$(addsuffix .o,$(DRIVER_MODULES)))
 APP_TARGETS    := $(addprefix $(BUILD)/apps/,$(addsuffix .o,$(APP_MODULES)))
@@ -153,7 +153,7 @@ $(BUILD)/trampolim_raw.o: arch/x86/boot/trampolim.asm
 	@mkdir -p $(dir $@)
 	$(NASM) -o $@ $<
 
-$(BUILD)/arch/x86/boot/Start.o: arch/x86/boot/Start.asm
+$(BUILD)/arch/x86/boot/start.o: arch/x86/boot/start.asm
 	@command -v nasm >/dev/null 2>&1 || { echo "Erro: nasm nao encontrado. Instale nasm ou use o Dev Container."; exit 1; }
 	@mkdir -p $(dir $@)
 	$(NASM) -o $@ $<
@@ -175,7 +175,7 @@ $(BUILD)/lib/%.o: lib/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
-$(BUILD)/lib/_Syscall.o: lib/_Syscall.asm
+$(BUILD)/lib/syscall_asm.o: lib/syscall_asm.asm
 	@mkdir -p $(dir $@)
 	$(NASM) -o $@ $<
 
@@ -203,17 +203,17 @@ $(eval $(call compile_module_objs,$(APP_SRC_tetris),tetris))
 
 MOD_CONSOLE_OBJS  := $(addprefix $(BUILD)/mod/console/,$(notdir $(DRIVER_SRC_console:.cpp=.o)))
 MOD_FAT_OBJS      := $(addprefix $(BUILD)/mod/fat/,$(notdir $(DRIVER_SRC_fat:.cpp=.o)))
-MOD_HDD_OBJS      := $(BUILD)/mod/hdd/Hdd.o
-MOD_IDE_OBJS      := $(BUILD)/mod/ide/Ide.o
-MOD_ISO9660_OBJS  := $(BUILD)/mod/iso9660/Iso9660.o
-MOD_TIMER_OBJS    := $(BUILD)/mod/timer/Timer.o
-MOD_EDITOR_OBJS   := $(BUILD)/mod/editor/Editor.o
-MOD_IDLE_OBJS     := $(BUILD)/mod/idle/Idle.o
-MOD_SHELL_OBJS    := $(BUILD)/mod/shell/Shell.o
-MOD_EGAUSS_OBJS   := $(BUILD)/mod/egauss/Egauss.o
-MOD_STRASSEN_OBJS := $(BUILD)/mod/strassen/Strassen.o
-MOD_MATRIZES_OBJS := $(BUILD)/mod/matrizes/Matrizes.o
-MOD_TETRIS_OBJS   := $(BUILD)/mod/tetris/Tetris.o
+MOD_HDD_OBJS      := $(addprefix $(BUILD)/mod/hdd/,$(notdir $(DRIVER_SRC_hdd:.cpp=.o)))
+MOD_IDE_OBJS      := $(addprefix $(BUILD)/mod/ide/,$(notdir $(DRIVER_SRC_ide:.cpp=.o)))
+MOD_ISO9660_OBJS  := $(addprefix $(BUILD)/mod/iso9660/,$(notdir $(DRIVER_SRC_iso9660:.cpp=.o)))
+MOD_TIMER_OBJS    := $(addprefix $(BUILD)/mod/timer/,$(notdir $(DRIVER_SRC_timer:.cpp=.o)))
+MOD_EDITOR_OBJS   := $(addprefix $(BUILD)/mod/editor/,$(notdir $(APP_SRC_editor:.cpp=.o)))
+MOD_IDLE_OBJS     := $(addprefix $(BUILD)/mod/idle/,$(notdir $(APP_SRC_idle:.cpp=.o)))
+MOD_SHELL_OBJS    := $(addprefix $(BUILD)/mod/shell/,$(notdir $(APP_SRC_shell:.cpp=.o)))
+MOD_EGAUSS_OBJS   := $(addprefix $(BUILD)/mod/egauss/,$(notdir $(APP_SRC_egauss:.cpp=.o)))
+MOD_STRASSEN_OBJS := $(addprefix $(BUILD)/mod/strassen/,$(notdir $(APP_SRC_strassen:.cpp=.o)))
+MOD_MATRIZES_OBJS := $(addprefix $(BUILD)/mod/matrizes/,$(notdir $(APP_SRC_matrizes:.cpp=.o)))
+MOD_TETRIS_OBJS   := $(addprefix $(BUILD)/mod/tetris/,$(notdir $(APP_SRC_tetris:.cpp=.o)))
 
 $(BUILD)/drivers/console.o: $(MOD_CONSOLE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 	@mkdir -p $(dir $@)

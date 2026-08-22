@@ -1,9 +1,9 @@
 #include "grub_modulos.hpp"
-#include "Memoria.h"
-#include "Processo.h"
-#include "Vfs.h"
+#include "memoria.h"
+#include "processo.h"
+#include "vfs.h"
 #include "smp.h"
-#include "Util.h"
+#include "util.h"
 #include "arch/x86/boot/multiboot.hpp"
 #include "hal/constants.hpp"
 

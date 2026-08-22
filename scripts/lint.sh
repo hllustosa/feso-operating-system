@@ -49,11 +49,11 @@ KERNEL_ARGS=(
   -I"$ROOT/arch/x86/interrupt"
   -I"$ROOT/arch/x86/boot"
   -I"$ROOT/kernel/adaptadores"
-  -I"$ROOT/drivers/Console/include"
-  -I"$ROOT/drivers/Fat/include"
-  -I"$ROOT/drivers/Iso9660/include"
-  -I"$ROOT/apps/Editor/include"
-  -I"$ROOT/apps/Egauss/include"
+  -I"$ROOT/drivers/console/include"
+  -I"$ROOT/drivers/fat/include"
+  -I"$ROOT/drivers/iso9660/include"
+  -I"$ROOT/apps/editor/include"
+  -I"$ROOT/apps/egauss/include"
 )
 
 HOST_ARGS=(

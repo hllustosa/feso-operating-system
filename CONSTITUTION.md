@@ -56,3 +56,15 @@ Manter:
 **Doxygen:** onde a API já usa `/*!` ou `/**`, manter o marcador; só corrigir encoding e texto.
 
 **Licença nos fontes:** não colocar cabeçalho GPL (nem outro bloco de licença) no topo dos arquivos. O arquivo começa direto no `#include`, guard ou código.
+
+---
+
+## Regra 3 — Nomes de arquivos e diretórios
+
+**Padrão:** nomes de arquivos-fonte e de diretórios do projeto usam **snake_case** e começam com **letra minúscula** (`[a-z][a-z0-9_]*`).
+
+**Escopo:** pastas e arquivos em `apps/`, `drivers/`, `kernel/`, `lib/`, `arch/`, `hal/`, `platform/`, `tests/` (e afins). Não se aplica a `build/` nem a artefatos gerados.
+
+**Código novo:** deve nascer já neste padrão. Identificadores C++ (classes, funções) seguem a Regra 1 e **não** precisam espelhar o nome do arquivo.
+
+**Exemplos:** `processo.cpp`, `drivers/console/teclado.cpp`, `lib/syscall_asm.asm`. Evitar: `Processo.cpp`, `Console/`, `_Syscall.asm`.

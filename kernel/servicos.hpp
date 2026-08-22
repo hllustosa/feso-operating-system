@@ -1,12 +1,12 @@
 #ifndef KERNEL_SERVICOS_HPP
 #define KERNEL_SERVICOS_HPP
 
-#include "Memoria.h"
-#include "Processo.h"
-#include "Mensagem.h"
-#include "Vfs.h"
-#include "Testes.h"
-#include "Syscall.h"
+#include "memoria.h"
+#include "processo.h"
+#include "mensagem.h"
+#include "vfs.h"
+#include "testes.h"
+#include "syscall.h"
 
 class Gdt;
 class Idt;

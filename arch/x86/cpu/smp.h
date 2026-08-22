@@ -1,9 +1,9 @@
 #ifndef _MULTIPROC
 #define _MULTIPROC
 
-#include "Memoria.h"
-#include "Loader.h"
-#include "Avl.h"
+#include "memoria.h"
+#include "loader.h"
+#include "avl.h"
 
 /**
  * Estrutura utilizada no suporte a múltiplos processadores.
