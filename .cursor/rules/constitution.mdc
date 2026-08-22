@@ -1,0 +1,12 @@
+---
+description: Seguir CONSTITUTION.md em código novo e alterações
+alwaysApply: true
+---
+
+# Constituição do projeto
+
+Ao escrever ou alterar código neste repositório, siga as regras em `CONSTITUTION.md` na raiz do projeto.
+
+- Não duplique o texto das regras aqui; o arquivo `CONSTITUTION.md` é a fonte de verdade.
+- Código novo e mudanças locais devem obedecer às regras já registradas.
+- Não migre legado em massa só para “cumprir” a constituição, salvo item explícito nela ou pedido do humano.
