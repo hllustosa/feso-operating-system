@@ -14,8 +14,7 @@
 #include "hal/interrupt.hpp"
 #include "arch/x86/boot/multiboot.hpp"
 
-int main(MULTIBOOT_INFO* mbd, int end_fim_kernel, int bss)
-{
+int main(MULTIBOOT_INFO* mbd, int end_fim_kernel, int bss) {
     mem_fisica.inicializar(mbd, end_fim_kernel);
     mem_virtual.inicializar();
 
@@ -34,9 +33,9 @@ int main(MULTIBOOT_INFO* mbd, int end_fim_kernel, int bss)
 
 #ifdef FESO_DEBUG_BOOT
     {
-	dbg('Q');
-	dbg(static_cast<char>('0' + (escalonador.threads_prontas.tamanho() % 10)));
-	dbg(static_cast<char>('0' + (escalonador.drivers_prontos.tamanho() % 10)));
+        dbg('Q');
+        dbg(static_cast<char>('0' + (escalonador.threads_prontas.tamanho() % 10)));
+        dbg(static_cast<char>('0' + (escalonador.drivers_prontos.tamanho() % 10)));
     }
 #endif
 
@@ -49,5 +48,6 @@ int main(MULTIBOOT_INFO* mbd, int end_fim_kernel, int bss)
 
     hal::cpu_habilitar_interrupcoes();
 
-    for (;;) {}
+    for (;;) {
+    }
 }

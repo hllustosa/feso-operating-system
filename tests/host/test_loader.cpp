@@ -1,7 +1,6 @@
 #include <cassert>
 
-int main()
-{
+int main() {
     unsigned char invalido[4] = {0x00, 'E', 'L', 'F'};
     assert(invalido[0] != 0x7F);
 

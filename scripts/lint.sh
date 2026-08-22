@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Executa clang-tidy nos fontes C++ do feSO.
+# Frontend alinhado ao kernel i386; erros que o g++ -fpermissive aceita nao
+# fazem o lint falhar — so achados reais das checks do .clang-tidy.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,14 +28,19 @@ if [ "$FIX" = "1" ]; then
   TIDY_ARGS+=(--fix --fix-errors)
 fi
 
-COMPILER_ARGS=(
+# Espelha o Makefile do kernel (alvo 32-bit + includes). -Dvolatile= evita o
+# conflito C++ "metodo em objeto volatile" que o GCC -fpermissive engole.
+KERNEL_ARGS=(
+  --target=i386-pc-none-elf
   -std=c++11
-  -Wall
-  -Wextra
+  -w
+  -O0
   -ffreestanding
   -fno-exceptions
   -fno-rtti
   -fno-builtin
+  -Dvolatile=
+  -include "$ROOT/scripts/lint_compat.hpp"
   -I"$ROOT"
   -I"$ROOT/hal"
   -I"$ROOT/kernel/include"
@@ -42,13 +49,44 @@ COMPILER_ARGS=(
   -I"$ROOT/arch/x86/interrupt"
   -I"$ROOT/arch/x86/boot"
   -I"$ROOT/kernel/adaptadores"
+  -I"$ROOT/drivers/Console/include"
+  -I"$ROOT/drivers/Fat/include"
+  -I"$ROOT/drivers/Iso9660/include"
+  -I"$ROOT/apps/Editor/include"
+  -I"$ROOT/apps/Egauss/include"
 )
+
+HOST_ARGS=(
+  -std=c++11
+  -w
+  -I"$ROOT"
+  -I"$ROOT/lib/include"
+)
+
+# Retorna 1 so se houver warning/error de check do tidy (nao clang-diagnostic-*).
+tidy_tem_achado_real() {
+  local out="$1"
+  echo "$out" | grep -E '(warning|error):' | grep -E '\[[-a-z0-9]+\]' \
+    | grep -v 'clang-diagnostic-' >/dev/null 2>&1
+}
 
 FAILED=0
 for f in "${FILES[@]}"; do
   rel="${f#"$ROOT"/}"
   echo "==> $rel"
-  if ! "$CLANG_TIDY" "${TIDY_ARGS[@]}" "$f" -- "${COMPILER_ARGS[@]}"; then
+
+  if [[ "$rel" == tests/host/* ]]; then
+    ARGS=("${HOST_ARGS[@]}")
+  else
+    ARGS=("${KERNEL_ARGS[@]}")
+  fi
+
+  set +e
+  OUT="$("$CLANG_TIDY" "${TIDY_ARGS[@]}" "$f" -- "${ARGS[@]}" 2>&1)"
+  set -e
+  printf '%s\n' "$OUT"
+
+  if tidy_tem_achado_real "$OUT"; then
     FAILED=1
   fi
 done

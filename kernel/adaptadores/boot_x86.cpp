@@ -5,8 +5,7 @@
 
 namespace hal {
 
-InformacaoBoot boot_info_de_multiboot(const void* multiboot_bruto)
-{
+InformacaoBoot boot_info_de_multiboot(const void* multiboot_bruto) {
     InformacaoBoot info;
     info.multiboot_bruto = 0;
     info.memoria_inferior_kb = 0;

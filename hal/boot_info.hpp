@@ -7,8 +7,8 @@ namespace hal {
 
 struct ModuloBoot {
     const uint8_t* dados;
-    size_t         tamanho;
-    const char*         linha_comando;
+    size_t tamanho;
+    const char* linha_comando;
 };
 
 struct RegiaoMemoria {
@@ -18,13 +18,13 @@ struct RegiaoMemoria {
 };
 
 struct InformacaoBoot {
-    uint32_t              memoria_inferior_kb;
-    uint32_t              memoria_superior_kb;
-    const RegiaoMemoria*       regioes;
-    size_t                qtd_regioes;
-    const ModuloBoot*          modulos;
-    size_t                qtd_modulos;
-    const void*                multiboot_bruto;
+    uint32_t memoria_inferior_kb;
+    uint32_t memoria_superior_kb;
+    const RegiaoMemoria* regioes;
+    size_t qtd_regioes;
+    const ModuloBoot* modulos;
+    size_t qtd_modulos;
+    const void* multiboot_bruto;
 };
 
 /** Converte estrutura Multiboot bruta (x86) em InformacaoBoot portável. */

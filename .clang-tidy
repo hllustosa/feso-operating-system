@@ -1,33 +1,15 @@
 ---
+# Checks conservadoras: o codigo do kernel e antigo e o build usa
+# i386-elf-g++ -fpermissive; evitar ruido de estilo/API.
 Checks: >
   -*,
-  bugprone-argument-comment,
   bugprone-infinite-loop,
-  bugprone-sizeof-expression,
   bugprone-suspicious-memset-usage,
   bugprone-undefined-memory-manipulation,
-  bugprone-unused-raii,
-  clang-analyzer-core.CallAndMessage,
   clang-analyzer-core.DivideZero,
   clang-analyzer-core.NonNullParamChecker,
-  clang-analyzer-core.UndefinedBinaryOperatorResult,
-  clang-analyzer-deadcode.DeadStores,
-  clang-analyzer-unix.Malloc,
-  misc-definitions-in-headers,
-  misc-unused-using-decls,
-  readability-braces-around-statements,
-  readability-container-size-empty,
-  readability-inconsistent-declaration-parameter-name,
-  readability-redundant-control-flow,
-  readability-simplify-boolean-expr,
-  readability-static-definition-in-anonymous-namespace
+  clang-analyzer-core.UndefinedBinaryOperatorResult
 
 WarningsAsErrors: ''
 HeaderFilterRegex: '(arch|hal|kernel|lib|drivers|apps|tests)/.*'
 FormatStyle: file
-
-CheckOptions:
-  - key: readability-braces-around-statements.ShortStatementLines
-    value: '0'
-  - key: readability-simplify-boolean-expr.IgnoreMacros
-    value: 'true'

@@ -9,14 +9,12 @@
 
 using hal::POS_INICIAL_KERNEL;
 
-static const char* const kModulosMenu[] = {
-    "timer.o", "ide.o", "hdd.o", "console.o", "iso9660.o",
-    "editor.o", "doc.txt", "shell.o", "idle.o", "tetris.o", "tramp.o"
-};
+static const char* const kModulosMenu[] = {"timer.o",   "ide.o",    "hdd.o",   "console.o",
+                                           "iso9660.o", "editor.o", "doc.txt", "shell.o",
+                                           "idle.o",    "tetris.o", "tramp.o"};
 static const int kQtdModulosMenu = sizeof(kModulosMenu) / sizeof(kModulosMenu[0]);
 
-static int extrair_flag_modulo(unsigned char* cmdline, int* pos_param)
-{
+static int extrair_flag_modulo(unsigned char* cmdline, int* pos_param) {
     int tam_cmd = strlen(reinterpret_cast<char*>(cmdline));
 
     for (int pos = tam_cmd - 1; pos >= 0; pos--) {
@@ -32,8 +30,8 @@ static int extrair_flag_modulo(unsigned char* cmdline, int* pos_param)
     return 0;
 }
 
-static void extrair_nome_modulo(unsigned char* cmdline, int pos_param, int indice, char* nome_modulo)
-{
+static void extrair_nome_modulo(unsigned char* cmdline, int pos_param, int indice,
+                                char* nome_modulo) {
     int pos_nome = -1;
 
     for (int pos = pos_param - 2; pos >= 0; pos--) {
@@ -47,7 +45,8 @@ static void extrair_nome_modulo(unsigned char* cmdline, int pos_param, int indic
     }
 
     if (pos_nome >= 0) {
-        memcpy(nome_modulo, &cmdline[pos_nome], strlen(reinterpret_cast<char*>(&cmdline[pos_nome])) + 1);
+        memcpy(nome_modulo, &cmdline[pos_nome],
+               strlen(reinterpret_cast<char*>(&cmdline[pos_nome])) + 1);
     } else if (indice >= 0 && indice < kQtdModulosMenu) {
         memcpy(nome_modulo, kModulosMenu[indice], strlen(kModulosMenu[indice]) + 1);
     } else {
@@ -55,23 +54,21 @@ static void extrair_nome_modulo(unsigned char* cmdline, int pos_param, int indic
     }
 }
 
-void inicializar_modulos_grub(MULTIBOOT_INFO* mbd)
-{
+void inicializar_modulos_grub(MULTIBOOT_INFO* mbd) {
     char nome[25], nome_modulo[25];
     int pasta, arq, pos_param;
 
     vfs.abrir("/modulos", 'D', &pasta);
     vfs.fechar(pasta);
 
-    mbd = reinterpret_cast<MULTIBOOT_INFO*>(
-        reinterpret_cast<unsigned int>(mbd) + POS_INICIAL_KERNEL);
+    mbd =
+        reinterpret_cast<MULTIBOOT_INFO*>(reinterpret_cast<unsigned int>(mbd) + POS_INICIAL_KERNEL);
     MULTIBOOT_MOD_LIST* modulos = reinterpret_cast<MULTIBOOT_MOD_LIST*>(
         static_cast<unsigned int>(mbd->mods_addr) + POS_INICIAL_KERNEL);
 
-
     for (int i = 0; i < static_cast<int>(mbd->mods_count); i++) {
-        unsigned char* imagem = reinterpret_cast<unsigned char*>(
-            modulos[i].mod_start + POS_INICIAL_KERNEL);
+        unsigned char* imagem =
+            reinterpret_cast<unsigned char*>(modulos[i].mod_start + POS_INICIAL_KERNEL);
         unsigned char cmdline_buf[128];
         unsigned char* cmdline_orig = reinterpret_cast<unsigned char*>(
             static_cast<int>(modulos[i].cmdline) + POS_INICIAL_KERNEL);
@@ -96,11 +93,11 @@ void inicializar_modulos_grub(MULTIBOOT_INFO* mbd)
         const char* flag = reinterpret_cast<char*>(&cmdline_buf[pos_param]);
 
         if (!strcmp(flag, "DRIVER")) {
-            escalonador.adicionar_processo(
-                reinterpret_cast<unsigned char*>(nome_modulo), imagem, Processo::DRIVER, 0, NULL);
+            escalonador.adicionar_processo(reinterpret_cast<unsigned char*>(nome_modulo), imagem,
+                                           Processo::DRIVER, 0, NULL);
         } else if (!strcmp(flag, "APP_INI")) {
-            int ret = escalonador.adicionar_processo(
-                reinterpret_cast<unsigned char*>(nome_modulo), imagem, Processo::USUARIO, 0, NULL);
+            int ret = escalonador.adicionar_processo(reinterpret_cast<unsigned char*>(nome_modulo),
+                                                     imagem, Processo::USUARIO, 0, NULL);
             dbg(ret == 1 ? 's' : 'f');
         } else if (!strcmp(flag, "TRAMP")) {
             multiproc.carregar_codigo_trampolim(reinterpret_cast<char*>(imagem));

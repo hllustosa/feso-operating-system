@@ -6,13 +6,13 @@
 
 namespace hal {
 
-using EnderecoFisico  = uint32_t;
+using EnderecoFisico = uint32_t;
 using EnderecoVirtual = uint32_t;
 
 enum class FlagsPagina : uint32_t {
-    Presente  = 1 << 0,
-    Escrita   = 1 << 1,
-    Usuario   = 1 << 2,
+    Presente = 1 << 0,
+    Escrita = 1 << 1,
+    Usuario = 1 << 2,
 };
 
 void mm_habilitar_paginacao();
