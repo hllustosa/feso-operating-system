@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Sistema.h"
 #include "Util.h"
 
@@ -21,7 +8,7 @@ int abrir(unsigned char* caminho, char modo) {
 
     if (servidor != 0) {
         BlocoVfs b;              // criando bloco para o servidor do sistema de arquivos
-        b.cod = VFS_BLOCO_ABRIR; // opera��o de abertura de arquivo
+        b.cod = VFS_BLOCO_ABRIR; // operação de abertura de arquivo
         b.pid = obter_pid();     // pid do processo atual para resposta
         b.descritor = descritor; // descritor do arquivo
         b.param1 = modo;
@@ -58,7 +45,7 @@ int excluir(unsigned int descritor) {
 
     if (ret == VFS_ARQUIVO_EXTERNO) {
         BlocoVfs b;                // criando bloco para o servidor do sistema de arquivos
-        b.cod = VFS_BLOCO_EXCLUIR; // opera��o de exclus�o de arquivo
+        b.cod = VFS_BLOCO_EXCLUIR; // operação de exclusão de arquivo
         b.pid = obter_pid();       // pid do processo atual para resposta
         b.descritor = descritor;   // descritor do arquivo
 
@@ -128,10 +115,10 @@ int executar(unsigned char* caminho, unsigned int argc, unsigned char* args) {
 
     // verificando se o arquivo foi encontrado
     if (desc != VFS_ERR_ARQ_NAO_ENCONTRADO) {
-        // obtendo posi��o final do caminho
+        // obtendo posição final do caminho
         pos = strlen(caminho) - 1;
 
-        // obtendo posi��o do come�o do nome do arquivo
+        // obtendo posição do começo do nome do arquivo
         while ((pos >= 0) && (caminho[pos] != '/')) {
             pos--;
         }

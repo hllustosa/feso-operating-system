@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Video.h"
 #include "Teclado.h"
 #include "Util.h"
@@ -156,7 +143,7 @@ unsigned char layout[128] = {
     '/' // 109-115
 };
 
-// layout quando CAPS LOCK ESTÁ ATIVADO
+// layout quando CAPS LOCK ESTÃ ATIVADO
 unsigned char layout_caps[128] = {
     0,
     ESC,
@@ -276,7 +263,7 @@ unsigned char layout_caps[128] = {
     '/' // 109-115
 };
 
-// layout quando shift está sendo pressionado
+// layout quando shift estÃ¡ sendo pressionado
 unsigned char layout_shift[128] = {
     0,
     ESC,
@@ -396,7 +383,7 @@ unsigned char layout_shift[128] = {
     '?' // 109-115
 };
 
-//--------------------------------FUNÇÕES PARA ATENDER SOLICITAÇÃO E TROCAR PROCESSO
+//--------------------------------FUNÃ‡Ã•ES PARA ATENDER SOLICITAÃ‡ÃƒO E TROCAR PROCESSO
 // FOREGROUND-------------------------------------------
 void tec_inicializar() {
     char ant = -1, prox = 0;
@@ -461,10 +448,10 @@ void tec_atender_solicitacao(int pid, char* arq) {
     vid_habilitar_cursor(1);
 }
 
-//--------------------------------FUNÇÕES DE CONTROLE DO
+//--------------------------------FUNÃ‡Ã•ES DE CONTROLE DO
 // TECLADO-------------------------------------------
 
-// funções para ligar e delisgar o LED do caps lock
+// funÃ§Ãµes para ligar e delisgar o LED do caps lock
 void tec_espera() {
     asm volatile("1:inb   $0x64, %al\n"
                  "  testb $0x02, %al\n"
@@ -493,7 +480,7 @@ void tec_des_caps() {
     outportb(0x60, 0x00);
 }
 
-// função para imprimir caracteres acentuados
+// funÃ§Ã£o para imprimir caracteres acentuados
 int tec_caractere_acentuado(unsigned char c) {
     int char_imp = 1;
 
@@ -594,7 +581,7 @@ int tec_caractere_acentuado(unsigned char c) {
     return char_imp;
 }
 
-// função de tratamento do teclado
+// funÃ§Ã£o de tratamento do teclado
 int tec_tratar_pressionamento() {
     // comando de troca processo em foreground
     int trocar_processo = 0;
@@ -603,8 +590,10 @@ int tec_tratar_pressionamento() {
     unsigned char scancode;
     scancode = inportb(0x60);
 
-    /*caso os maior bit esteja setado,
-    uma tecla foi liberada ao invés de pressionada*/
+    /*
+     * Caso o bit mais significativo esteja setado, a tecla foi liberada
+     * em vez de pressionada.
+     */
     if (scancode & 0x80) {
         // zerando o primeiro bit
         scancode &= 0x7F;
@@ -618,7 +607,7 @@ int tec_tratar_pressionamento() {
             alt_press = 0;
         }
 
-    } else if (evento_teclado) // Caso um tecla tenha sido pressionada e função evento_teclado
+    } else if (evento_teclado) // Caso um tecla tenha sido pressionada e funÃ§Ã£o evento_teclado
                                // esteja definida
     {
         // Verifica se o CAPS LOCK foi pressionada
@@ -752,7 +741,7 @@ void tec_corrigir_pressionamento(unsigned char c) {
             char val = lista1[lista1.tamanho() - 1];
             lista1.remover(lista1.tamanho() - 1);
 
-            // adicionar no começo da segunda lista
+            // adicionar no comeÃ§o da segunda lista
             lista2.adicionar_em(0, val);
 
             // enviar tratamento para controlador do video
@@ -760,7 +749,7 @@ void tec_corrigir_pressionamento(unsigned char c) {
         }
     } else if (c == SETA_DIR) {
         if (lista2.tamanho() > 0) {
-            // remover caractere do começo da segunda lista
+            // remover caractere do comeÃ§o da segunda lista
             vid_imp_char(c);
             char val = lista2[0];
             lista2.remover(0);
@@ -770,7 +759,7 @@ void tec_corrigir_pressionamento(unsigned char c) {
         }
     } else if (c == '\r' || c == HOME) {
         // remove todos os caracteres do final da
-        // lista 1 e adiciona no começo da lista dois
+        // lista 1 e adiciona no comeÃ§o da lista dois
         while (lista1.tamanho() > 0) {
             char val = lista1[lista1.tamanho() - 1];
             lista1.remover(lista1.tamanho() - 1);
@@ -789,7 +778,7 @@ void tec_corrigir_pressionamento(unsigned char c) {
 
     } else if (c == DEL) {
         if (lista2.tamanho() > 0) {
-            // remove um caractere do começo
+            // remove um caractere do comeÃ§o
             // da segunda lista
             lista2.remover(0);
             vid_imp_char(DEL);
@@ -802,7 +791,7 @@ void tec_corrigir_pressionamento(unsigned char c) {
         lista1.adicionar(c);
 
         // caso existam caracteres na lista2, eles devem ser
-        // reimpressos uma posição para direita
+        // reimpressos uma posiÃ§Ã£o para direita
         if (lista2.tamanho() > 0) {
             // reimprimindo os caracteres da lista2
             for (int i = 0; i < lista2.tamanho(); i++) {
@@ -820,14 +809,14 @@ void tec_corrigir_pressionamento(unsigned char c) {
 void evento_teclado(unsigned char tecla, int ctrl, int alt, int shift) {
     char mensagem[100];
     if (teclado_ativado) {
-        // no modo canonico, fazer a correção antes de enviar para a tela
+        // no modo canÃ´nico, fazer a correÃ§Ã£o antes de enviar para a tela
         if (!modo_canonico) {
             // se o enter tiver sido pressionado, enviar dados para o cliente
             if (tecla == ENTER) {
                 int tamanho = lista1.tamanho() + lista2.tamanho();
                 int pos = 0;
 
-                // alocando espaço
+                // alocando espaÃ§o
                 unsigned char* buf = (unsigned char*)malloc(sizeof(unsigned char) * tamanho);
 
                 // adicionando dados ao buffer
@@ -864,7 +853,7 @@ void evento_teclado(unsigned char tecla, int ctrl, int alt, int shift) {
                     }
                     lista_aux.limpar();
                 }
-                // liberando memória
+                // liberando memÃ³ria
                 free(buf);
                 lista1.limpar();
                 lista2.limpar();
@@ -881,7 +870,7 @@ void evento_teclado(unsigned char tecla, int ctrl, int alt, int shift) {
                 // desabilitando cursor
                 vid_habilitar_cursor(0);
             } else {
-                // senão, continuar tratando os pressionamentos
+                // senÃ£o, continuar tratando os pressionamentos
                 tec_corrigir_pressionamento(tecla);
             }
         } else {

@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #ifndef _MENSAGEM
 #define _MENSAGEM
 
@@ -85,18 +72,18 @@ struct Mensagem {
  * ocorreram.
  */
 class Entregador : public Recurso {
-    Lista<int> kernel_listerners; /*!<Lista de processos listeners de todos os eventos do kernel. */
-    Lista<int> kernel_listerners_evt_proc_criado;      /*!<Lista de processos listeners do evento de
+    Lista<int> kernel_listeners; /*!<Lista de processos listeners de todos os eventos do kernel. */
+    Lista<int> kernel_listeners_evt_proc_criado;      /*!<Lista de processos listeners do evento de
                                                           criação de processos. */
-    Lista<int> kernel_listerners_evt_proc_destruido;   /*!<Lista de processos listeners do evento de
+    Lista<int> kernel_listeners_evt_proc_destruido;   /*!<Lista de processos listeners do evento de
                                                           remoção de processos. */
-    Lista<int> kernel_listerners_evt_porta_alocada;    /*!<Lista de processos listeners do evento de
+    Lista<int> kernel_listeners_evt_porta_alocada;    /*!<Lista de processos listeners do evento de
                                                           porta alocada. */
-    Lista<int> kernel_listerners_evt_porta_desalocada; /*!<Lista de processos listeners do evento de
+    Lista<int> kernel_listeners_evt_porta_desalocada; /*!<Lista de processos listeners do evento de
                                                           porta desalocada. */
     Lista<int>
-        kernel_listerners_evt_vfs; /*!<Lista de processos listeners de eventos relativos ao VFS. */
-    Lista<int> kernel_listerners_exception; /*!<Lista de processos listeners de evetos relativos à
+        kernel_listeners_evt_vfs; /*!<Lista de processos listeners de eventos relativos ao VFS. */
+    Lista<int> kernel_listeners_exception; /*!<Lista de processos listeners de evetos relativos à
                                                exceções. */
     Arvore<Porta> portas;       /*!<Estrutura contendo dados sobre as portas alocadas. */
     Lista<int> portas_alocadas; /*!<Lista de portas alocadas atualmente. */
@@ -120,7 +107,7 @@ class Entregador : public Recurso {
 
     /**
      *Método executado sempre que algum evento ocorre do Kernel ocorre.  O método consulta as listas
-     *de listeners e envia uma mensagem para cada processo contido na lista de listerners referente
+     *de listeners e envia uma mensagem para cada processo contido na lista de listeners referente
      *ao 	 *evento ocorrido.
      */
     void notificar_evento(char* dados, int evt_num);
@@ -134,12 +121,12 @@ class Entregador : public Recurso {
      *Aloca a porta cujo número é indicado pelo parâmetro porta para thread indicada pelo parâmetro
      *PID. Apenas processos servidores podem alocar portas abaixo do número 1000.
      */
-    int adicionar_listerner(unsigned pid, unsigned porta);
+    int adicionar_listener(unsigned pid, unsigned porta);
 
     /**
      *Desaloca a porta cujo número é especificado pelo parâmetro porta.
      */
-    void remover_listerner(unsigned porta);
+    void remover_listener(unsigned porta);
 
     /**
      *Envia uma mensagem com o conteúdo da cadeia indicada pelo parâmetro msg da thread especificada

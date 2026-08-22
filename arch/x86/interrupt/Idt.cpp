@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "idt.h"
 #include "Syscall.h"
 #include "Memoria.h"
@@ -19,13 +6,13 @@
 #include "Mensagem.h"
 #include "Util.h"
 
-// Inst�ncia GLOBAL da IDT
+// Instância GLOBAL da IDT
 Idt idt;
 
 // ponteiro para a  IDT
 volatile struct IDT_PTR idtp;
 
-// declara��o de interrup��es (fun��es contidas no start.asm)
+// declaração de interrupções (funções contidas no start.asm)
 extern "C" void isr0();
 extern "C" void isr1();
 extern "C" void isr2();
@@ -63,34 +50,34 @@ REGISTRO_IDT registros[256];
 
 // Configura a IDT
 void Idt::inicializar() {
-    // Obtendo o endere�o da IDT para que a fun��o em assembly  possa carregar a IDT  */
+    // Obtendo o endereço da IDT para que a função em assembly  possa carregar a IDT  */
     idtp.limite = (sizeof(struct REGISTRO_IDT) * 256) - 1;
     idtp.base = (unsigned int)&registros;
 
     // Limpando a IDT, inicializando com zeros */
     memset((unsigned char*)registros, 0, sizeof(struct REGISTRO_IDT) * 256);
 
-    // Chamar fun��o em assembly para configurar IDT
+    // Chamar função em assembly para configurar IDT
     carregar_idt();
 
-    // Instala ISRs (rotinas para tratamento de exce��o)
+    // Instala ISRs (rotinas para tratamento de exceção)
     instalar_isrs();
 }
 
-// Adicionar fun��es � IDT
+// Adicionar funções é IDT
 void Idt::adicionar_registro(unsigned char num, unsigned long base, unsigned short sel,
                              unsigned char flags) {
-    // Dividindo o endere�o base da rotina de tratamento de interrup��o
+    // Dividindo o endereço base da rotina de tratamento de interrupção
     registros[num].base_low = (base & 0xFFFF);
     registros[num].base_high = (base >> 16) & 0xFFFF;
 
-    // Definindo qual segmento ser� usado pela ISR (rotina de tratamento de interrup��o)
+    // Definindo qual segmento será usado pela ISR (rotina de tratamento de interrupção)
     registros[num].seg = sel;
     registros[num].sempre_zero = 0;
     registros[num].flags = flags;
 }
 
-// Instala as ISRs (interrupt server routines) para as exce��es
+// Instala as ISRs (interrupt server routines) para as exceções
 void Idt::instalar_isrs() {
     adicionar_registro(0, (unsigned)isr0, 0x08, 0x8E);
     adicionar_registro(1, (unsigned)isr1, 0x08, 0x8E);
@@ -126,7 +113,7 @@ void Idt::instalar_isrs() {
     adicionar_registro(31, (unsigned)isr31, 0x08, 0x8E);
 }
 
-// Fun��o chamada a partir da Start.asm para tratamento das interrup��es
+// Função chamada a partir da Start.asm para tratamento das interrupções
 extern "C" void tratar_exception(REGS* r) {
     down();
 
@@ -140,7 +127,7 @@ extern "C" void tratar_exception(REGS* r) {
         evt.param1 = escalonador.obter_pid_em_execucao();
         memcpy(evt.dados, (char*)r, sizeof(REGS));
 
-        // notificando exce��o
+        // notificando exceção
         char msg[100];
         memcpy(msg, (char*)&evt, sizeof(Evento));
         entregador.notificar_evento(msg, KERNEL_PORTA_EXCEPTION);

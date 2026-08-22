@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Util.h"
 #include "smp.h"
 
@@ -56,13 +43,15 @@ void Recurso::up() {
     }*/
 }
 
-/*Funçõe úteis utilizadas pelos outros módulos
-do SO, algumas são implementações da biblioteca padrão do C */
+/*
+ * FunÃ§Ãµes Ãºteis utilizadas pelos outros mÃ³dulos do SO;
+ * algumas sÃ£o implementaÃ§Ãµes da biblioteca padrÃ£o do C.
+ */
 int MAIOR(int a, int b) {
     return a > b ? a : b;
 }
 
-// biblioteca padrão
+// biblioteca padr?o
 extern "C" unsigned char* memcpy(unsigned char* dest, unsigned char* src, int count) {
     int i;
     for (i = 0; i < count; i++) {
@@ -115,7 +104,7 @@ char* strtok(char* s, const char* delim) {
     }
 
     /*
-     * Skip (span) leading delimiters (s += strspn(s, delim), sort of).
+     * Pula delimitadores iniciais (equivalente a s += strspn(s, delim)).
      */
 cont:
     c = *s++;
@@ -125,15 +114,15 @@ cont:
         }
     }
 
-    if (c == 0) { /* no non-delimiter characters */
+    if (c == 0) { // sem caracteres que n?o sejam delimitadores
         last = NULL;
         return (NULL);
     }
     tok = s - 1;
 
     /*
-     * Scan token (scan for delimiters: s += strcspn(s, delim), sort of).
-     * Note that delim must have one NUL; we stop if we see that, too.
+     * Percorre o token (busca delimitadores; equivalente a s += strcspn(s, delim)).
+     * delim deve terminar em NUL; tamb?m paramos ao encontr?-lo.
      */
     for (;;) {
         c = *s++;
@@ -150,7 +139,7 @@ cont:
             }
         } while (sc != 0);
     }
-    /* NOTREACHED */
+    // inalcanÃ§Ã¡vel
 }
 
 char* strcat(char* dest, char* src) {
@@ -169,7 +158,7 @@ char* strcat(char* dest, char* src) {
 
 // Port I/O: arch/x86/io/ports.cpp (hal/io.hpp)
 
-// conversão de dados
+// convers?o de dados
 int isdigit(char c) {
     if ((c >= '0') && (c <= '9')) {
         return 1;

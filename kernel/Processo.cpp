@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Processo.h"
 #include "Mensagem.h"
 #include "Memoria.h"
@@ -22,7 +9,7 @@
 //========================================================================================================================
 // Thread
 
-// realiza as configura��es necess�rias para iniciar uma thread
+// realiza as configurações necessárias para iniciar uma thread
 void Thread::iniciar(unsigned int flags) {
     unsigned int indice_seg_dados, indice_seg_codigo;
 
@@ -66,20 +53,20 @@ void Thread::iniciar(unsigned int flags) {
     // configurando eflags
     registradores.eflags = flags;
 
-    // colocando o valor de entrada do execut�vel em EIP
+    // colocando o valor de entrada do executável em EIP
     registradores.eip = entrada;
 
     // colocando o valor da pilha em ESP
     inicio_pilha = registradores.useresp = registradores.esp;
 }
 
-// Alterna a execu��o para a nova thread (ap�s o retorno da ISR)
+// Alterna a execução para a nova thread (após o retorno da ISR)
 void Thread::alternar_para(REGS* r) {
-    // carregando novo espa�o de endere�amento
+    // carregando novo espaço de endereçamento
     mem_virtual.carregar_page_directory(pdir);
 
-    /*Copiando os registradores da thread para a pilha que ser� restaurada
-    ao final do tratamento da interrup��o, trap ou exception*/
+    // Copiando os registradores da thread para a pilha que será restaurada
+    // ao final do tratamento da interrupção, trap ou exception
     memcpy((unsigned char*)r, (unsigned char*)&registradores, sizeof(REGS));
 }
 
@@ -88,7 +75,7 @@ void Thread::adicionar_mensagem(Mensagem msg) {
     mensagens.adicionar(msg);
 }
 
-// remover mensagem da lista e retorn�-la
+// remover mensagem da lista e retorná-la
 Mensagem& Thread::obter_mensagem(int pid, int porta) {
     static Mensagem copia;
 
@@ -98,9 +85,9 @@ Mensagem& Thread::obter_mensagem(int pid, int porta) {
         return *ret;
     }
 
-    // Verficando se h� restri��o de remetente
+    // Verificando se há restrição de remetente
     if (pid == 0) {
-        /* Copy out before remover() frees the node (and invalidates Lista cache). */
+        // Copia antes de remover(): libera o nó e invalida o cache da Lista
         copia = mensagens[0];
         mensagens.remover(0);
         return copia;
@@ -121,7 +108,7 @@ Mensagem& Thread::obter_mensagem(int pid, int porta) {
 }
 
 void Thread::destruir() {
-    // liberando mem�ria ocupada pelas mensagens
+    // liberando memória ocupada pelas mensagens
     mensagens.limpar();
 
     // obter processo ao qual a thread pertence
@@ -154,14 +141,14 @@ void Processo::criar_espaco_enderecamento(unsigned int* fonte) {
         ((int*)mem_virtual.pt_aux)[i] = fonte[i];
     }
 
-    // configurando a �ltima entrada para apontar para a pr�pria page directory
+    // configurando a última entrada para apontar para a própria page directory
     ((int*)mem_virtual.pt_aux)[1023] = ((unsigned int)(pdir)) | 7;
 }
 
-// cria um processo na mem�ria a partir da imagem de arquivo execut�vel ELF
+// cria um processo na memória a partir da imagem de arquivo executável ELF
 int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* imagem, int ptipo,
                              int argc, char* args[]) {
-    // declara��es de var�aveis
+    // declarações de variáveis
     Lista<ELF_SEG_T> secoes;
     unsigned int pos_virtual = 0;
     unsigned int mem_a_alocar = 0;
@@ -178,22 +165,22 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
     // atribui nome ao processo
     memcpy(this->nome, n, strlen(n) + 1);
 
-    // obtendo valor de CR3 (endere�o da page direcoty atual)
+    // obtendo valor de CR3 (endereço da page directory atual)
     __asm__ __volatile__("mov %%cr3, %0" : "=b"(backup_pdir));
 
     // atribuindo pid;
     pid = p;
 
-    // atribuindo estado inicial (ainda n�o iniciado)
+    // atribuindo estado inicial (ainda não iniciado)
     estado = 0;
 
-    // iniciando o espa�o de endere�amento com 0
+    // iniciando o espaço de endereçamento com 0
     end_virtual = 0;
 
-    // lendo o cabe�alho do arquivo ELF e obtendo as informa��es sobre as se��es
+    // lendo o cabeçalho do arquivo ELF e obtendo as informações sobre as seções
     secoes = load_elf_exec(imagem, &entrada, secoes);
 
-    // caso n�o existam se��es, o arquivo � inv�lido
+    // caso não existam seções, o arquivo é inválido
     if (secoes.tamanho() == 0) {
         free(imagem);
         return PROC_FORMATO_INVALIDO;
@@ -209,50 +196,50 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
         }
     }
 
-    // calculando quantos blocos de 4kb ser�o necess�rios
+    // calculando quantos blocos de 4kb seráo necessários
     blocos_a_alocar = end_max / 4096 + 1;
     if (blocos_a_alocar < (mem_a_alocar / 4096 + 1)) {
         blocos_a_alocar = mem_a_alocar / 4096 + 1;
     }
 
-    // zerando o espa�o de endere�amento (endere�o f�sico da page directory)
+    // zerando o espaço de endereçamento (endereço físico da page directory)
     pdir = mem_fisica.alocar(1);
     if (pdir == 0) {
         return PROC_SEM_MEMORIA;
     }
 
-    // mapeando endere�o f�sico da nova page table para o endere�o virtual tempor�rio
+    // mapeando endereço físico da nova page table para o endereço virtual temporário
     mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, 0x07);
 
-    // zerando o conte�do da page directory
+    // zerando o conteúdo da page directory
     memset((unsigned char*)mem_virtual.pt_aux, 0, sizeof(unsigned int) * 1024);
 
     // faz uma copia da page directory do kernel para a nova page directory do processo
     criar_espaco_enderecamento(mem_virtual.obter_pdir());
 
-    /*carrega a page directory do processo, para realizar a copia
-    das se��es do arquivo para o novo espa�o de endere�amento*/
+    // Carrega a page directory do processo para copiar
+    // as seções do arquivo para o novo espaço de endereçamento
     mem_virtual.carregar_page_directory(pdir);
 
-    // alocando a mem�ria f�sica e mapeando a mem�ria virtual
+    // alocando a memória física e mapeando a memória virtual
     for (unsigned int i = 0; i < blocos_a_alocar; i++) {
-        // alocando um bloco de endere�os f�sicos
+        // alocando um bloco de endereços físicos
         unsigned int end_fisico = mem_fisica.alocar(1);
         if (end_fisico == 0) {
             return PROC_SEM_MEMORIA;
         }
         enderecos_fisicos.adicionar(end_fisico);
 
-        // mapeando novo endere�o f�sico em um endere�o virtual
+        // mapeando novo endereço físico em um endereço virtual
         unsigned int end_pt = (unsigned int)mem_virtual.mapear_page_table_espaco_end(
             end_fisico, end_virtual, 0x07, mem_virtual.pt_aux);
         enderecos_fisicos.adicionar(end_pt);
 
-        // aumentando o endere�o virtual
+        // aumentando o endereço virtual
         end_virtual += 4096;
     }
 
-    // mapeando a Page Directory no novo espa�o de endere�os
+    // mapeando a Page Directory no novo espaço de endereços
     unsigned int end_pt;
     pdir_virtual = end_virtual;
     end_pt = (unsigned int)mem_virtual.mapear_page_table_espaco_end(pdir, pdir_virtual, 0x07,
@@ -261,7 +248,7 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
 
     // alocando pilha (grows down from 0xC0000000; map pages below that)
     for (int i = 1; i <= QTD_FRAMES_PILHA; i++) {
-        // mapeando a pilha no novo espa�o de endere�os
+        // mapeando a pilha no novo espaço de endereços
         unsigned stack = mem_fisica.alocar(1);
         if (stack == 0) {
             return PROC_SEM_MEMORIA;
@@ -272,11 +259,11 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
         enderecos_fisicos.adicionar(end_pt);
     }
 
-    // Apontando a pilha para o final do espa�o de endere�amento
+    // Apontando a pilha para o final do espaço de endereçamento
     registradores.esp = 0xC0000000 - 4;
     registradores.ebp = 0xC0000000 - 4;
 
-    // calculando a posi��o do come�o da pr�xima pilha
+    // calculando a posição do começo da próxima pilha
     proxima_pilha = 0xC0000000 - QTD_FRAMES_PILHA * 4096;
 
     // alocando primeiro bloco para o HEAP
@@ -292,19 +279,19 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
     memset((unsigned char*)ult_end_ret, 0, 4096);
 
     // configurando a pilha
-    // nos primeiros endere�os do heap, deve existir um array que aponte para os par�metros
+    // nos primeiros endereços do heap, deve existir um array que aponte para os parâmetros
     unsigned char** end_args = end_virtual;
     unsigned char* inicio_parametros = end_virtual + sizeof(char*) * argc;
 
-    // copiando par�metros para espa�o de endere�os do processo
+    // copiando parâmetros para espaço de endereços do processo
     for (int i = 0; i < argc; i++) {
         // obtendo o tamanho do parametro
         int tam = strlen(args[i]) + 1;
 
-        // criando o array de ponteiros que aponta para cada par�metro
+        // criando o array de ponteiros que aponta para cada parâmetro
         end_args[i] = (unsigned char*)((unsigned int)inicio_parametros + heap);
 
-        // copiando os dados para o heap do processo. Fazendo com que seja poss�vel acessar os dados
+        // copiando os dados para o heap do processo. Fazendo com que seja possível acessar os dados
         // de dentro do processo
         memcpy((unsigned char*)((unsigned int)inicio_parametros + heap), args[i], tam);
 
@@ -312,14 +299,14 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
         heap += tam;
     }
 
-    // adicionando par�metros na pilha
+    // adicionando parâmetros na pilha
     int* ptr_pilha = (unsigned int)registradores.esp;
     registradores.esp -= 4;
 
     // adicionando ponteiro para array de parametros;
     *ptr_pilha = end_args;
 
-    // diminuindo pilha para armazenar pr�ximo ponteiro
+    // diminuindo pilha para armazenar próximo ponteiro
     ptr_pilha = (unsigned int)registradores.esp;
     registradores.esp -= 4;
 
@@ -329,12 +316,12 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
     ult_end_ret += heap;
     end_virtual += 4096;
 
-    // copiando os dados do heap do kernel para a nova �rea da mem�ria
+    // copiando os dados do heap do kernel para a nova área da memória
     for (unsigned int i = 0; i < secoes.tamanho(); i++) {
         unsigned char* pos = (unsigned char*)imagem;
         pos += secoes[i].offset;
 
-        // caso o tamanho na mem�ria seja maior que o tamanho no disco, setor BSS
+        // caso o tamanho na memória seja maior que o tamanho no disco, setor BSS
         if (secoes[i].mem_size > secoes[i].disk_size) {
             memset(secoes[i].virt_adr, 0, secoes[i].mem_size);
         }
@@ -342,14 +329,14 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
         memcpy(secoes[i].virt_adr, pos, secoes[i].disk_size);
     }
 
-    // limpando lista de se��es
+    // limpando lista de seções
     secoes.limpar();
 
-    // restaurando espa�o de endere�amento do kernel
+    // restaurando espaço de endereçamento do kernel
     // mem_virtual.carregar_page_directory(mem_virtual.pdirptr);
     mem_virtual.carregar_page_directory(backup_pdir);
 
-    // liberando o espa�o ocupado pelo arquivo no heap do kernel
+    // liberando o espaço ocupado pelo arquivo no heap do kernel
     free(imagem);
 
     // criando thread inicial para o processo
@@ -362,10 +349,10 @@ int Processo::criar_processo(unsigned int p, unsigned char* n, unsigned char* im
 Thread Processo::criar_thread(int id, int ponto_entrada, int pilha) {
     Thread thread;
 
-    // atribuindo pid do processo ao qual a thread est� atrelada
+    // atribuindo pid do processo ao qual a thread está atrelada
     thread.id_processo = pid;
 
-    // atribu�ndo id da thread
+    // atribuindo id da thread
     thread.pid = id;
 
     // zerando valor dos registradores
@@ -376,10 +363,10 @@ Thread Processo::criar_thread(int id, int ponto_entrada, int pilha) {
     thread.estado = estado;
     thread.pdir = pdir;
 
-    // atribu�ndo ponto de entrada
+    // atribuindo ponto de entrada
     thread.entrada = ponto_entrada;
 
-    // atribu�ndo endere�o do come�o da pilha
+    // atribuindo endereço do começo da pilha
     thread.registradores.esp = pilha;
     thread.registradores.ebp = pilha;
 
@@ -390,7 +377,7 @@ Thread Processo::criar_thread(int id, int ponto_entrada, int pilha) {
     return thread;
 }
 
-// aumenta a quantidade de memria no heap do processo
+// Aumenta a quantidade de memória no heap do processo
 void Processo::aumentar_heap(unsigned int* end, unsigned int tam) {
     mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, 0x07);
 
@@ -398,8 +385,8 @@ void Processo::aumentar_heap(unsigned int* end, unsigned int tam) {
     const unsigned int break_end = start + tam;
     const unsigned int old_end_virtual = end_virtual;
 
-    /* Never call kmalloc/Lista here: morecore has not yet free()d this block.
-       Nested malloc would split the same pages and corrupt the freelist. */
+    // Não chamar kmalloc/Lista aqui: morecore ainda não fez free() deste bloco.
+    // Um malloc aninhado dividiria as mesmas páginas e corromperia a freelist.
     while (end_virtual < break_end) {
         unsigned int frame = mem_fisica.alocar(1);
         if (frame == 0) {
@@ -438,7 +425,7 @@ int Processo::obter_nova_pilha() {
     } else {
         aux = proxima_pilha;
 
-        // mapeando endere�o f�sico da nova page table para o endere�o virtual tempor�rio
+        // mapeando endereço físico da nova page table para o endereço virtual temporário
         mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, 0x07);
 
         // alocando pilha (grows down from aux; map pages below aux)
@@ -459,9 +446,9 @@ int Processo::obter_nova_pilha() {
     return aux;
 }
 
-// Desaloca todos os frames de mem�ria f�sica ocupados pelo processo
+// Desaloca todos os frames de memória física ocupados pelo processo
 void Processo::destruir() {
-    // liberando mem�ria f�sica ocupada pelo processo
+    // liberando memória física ocupada pelo processo
     for (unsigned int i = 0; i < enderecos_fisicos.tamanho(); i++) {
         unsigned end = enderecos_fisicos[i];
 
@@ -471,13 +458,13 @@ void Processo::destruir() {
         mem_fisica.desalocar(end, 1);
     }
 
-    // liberando mem�ria ocupada pela page directory do processo
+    // liberando memória ocupada pela page directory do processo
     mem_fisica.desalocar(pdir, 1);
 
-    // liberando mem�ria da lista de endere�os f�sicos
+    // liberando memória da lista de endereços físicos
     enderecos_fisicos.limpar();
 
-    // liberando mem�ria da lista pilhas livres
+    // liberando memória da lista pilhas livres
     pilhas_livres.limpar();
 
     // limpando a lista de threads
@@ -503,15 +490,15 @@ void Escalonador::inicializar() {
     escalonamento_ativo = 0;
 
     /*
-      Alterando IOPL (n�vel de privil�gio para opera��es de entrada e sa�da).
+      Alterando IOPL (nível de privilégio para operações de entrada e saída).
       Para permitir apenas que processo que esteja no RING01 possam fazer E\S.
     */
 
     int val;
-    asm volatile("pushf");                      // Empilhando conte�do de EFLAGS.
+    asm volatile("pushf");                      // Empilhando conteúdo de EFLAGS.
     asm volatile("pop %eax");                   // Salvando em EAX.
     asm volatile("movl %%eax, %0" : "=r"(val)); // Salvando valor de EAX em val.
-    val = val | 0x1000;                         // Setando o 12� bits.
+    val = val | 0x1000;                         // Setando o 12º bits.
     asm volatile("push %0" ::"r"(val));         // Empilhando VAL.
     asm volatile("popf");                       // Alterando o valor de EFLAGS.
 }
@@ -525,15 +512,15 @@ int Escalonador::adicionar_processo(unsigned char* nome, unsigned char* imagem, 
     // Criando processo
     int retorno = novo_processo.criar_processo(prox_pid, nome, imagem, tipo, argc, args);
 
-    // incrementando contador para atribui��o do pr�ximo PID
+    // incrementando contador para atribuição do próximo PID
     prox_pid++;
 
     // Verificando se o processo foi carregado com sucesso
     if (retorno == PROC_SUCESSO) {
-        // Atribu�ndo pid do processo pai
+        // Atribuindo pid do processo pai
         novo_processo.pid_pai = obter_pid_em_execucao();
 
-        // adicionando a lista de processos, sendo o PID a chave para acess�-lo
+        // adicionando a lista de processos, sendo o PID a chave para acessá-lo
         processos.adicionar(novo_processo.pid, novo_processo);
 
         // adicionando thread principal a lista de threads
@@ -593,7 +580,7 @@ void Escalonador::adicionar_idle(unsigned char* imagem) {
 
     // Verificando se o processo foi carregado com sucesso
     if (retorno == PROC_SUCESSO) {
-        // adicionando a lista de processos, sendo o PID a chave para acess�-lo
+        // adicionando a lista de processos, sendo o PID a chave para acessá-lo
         processos.adicionar(novo_processo.pid, novo_processo);
 
         // adicionando a thread principal a lista de threads
@@ -617,7 +604,7 @@ void Escalonador::eliminar_processo(Processo& p) {
         // Obtendo pid
         unsigned int pid = p.pid;
 
-        // copiando para a lista aux�liar
+        // copiando para a lista auxiliar
         for (unsigned int i = 0; i < p.threads.tamanho(); i++) {
             threads_tmp.adicionar(p.threads[i]);
         }
@@ -632,10 +619,10 @@ void Escalonador::eliminar_processo(Processo& p) {
             }
         }
 
-        // limpando lista tempor�ria
+        // limpando lista temporária
         threads_tmp.limpar();
 
-        // Liberando mem�ria ocupada pelo processo
+        // Liberando memória ocupada pelo processo
         p.destruir();
 
         // Removendo processo da lista de processos
@@ -667,18 +654,18 @@ void Escalonador::eliminar_thread(Thread& t) {
     }
 }
 
-// M�todo que escalona a pr�xima thread a ser executada
+// Método que escalona a próxima thread a ser executada
 void Escalonador::executar_prox_thread(REGS* r) {
     // obtendo id do processador
     int id_processador = multiproc.obter_apicid();
 
-    // Obtendo a thread atualmente em execu��o na lista de processos
+    // Obtendo a thread atualmente em execução na lista de processos
     Thread& atual = threads[thread_em_execucao[id_processador]];
 
     if (!((thread_em_execucao[id_processador] == pid_idle) && (drivers_prontos.tamanho() == 0) &&
           (threads_prontas.tamanho() == 0) && (atual.estado == Processo::PRONTO))) {
         if (&atual != NULL) {
-            // Em caso da thread estar no estado pronto(thread atual sofrendo preemp��o)
+            // Em caso da thread estar no estado pronto(thread atual sofrendo preempção)
             if (atual.estado == Processo::PRONTO) {
                 // salvando contexto (copiando os registradores da pilha para o PCB)
                 memcpy((unsigned char*)&atual.registradores, (unsigned char*)r, sizeof(REGS));
@@ -697,7 +684,7 @@ void Escalonador::executar_prox_thread(REGS* r) {
             }
         }
 
-        // declarando pr�xima thread
+        // declarando próxima thread
         Thread* prox;
         static unsigned int sched_rodada = 0;
         sched_rodada++;
@@ -720,18 +707,18 @@ void Escalonador::executar_prox_thread(REGS* r) {
                 thread_em_execucao[id_processador] = pid_idle;
             }
 
-            // obtendo pr�ximo processo da fila
+            // obtendo próximo processo da fila
             prox = &threads[thread_em_execucao[id_processador]];
 
         } while (prox == NULL);
 
-        // inicia a thread caso ela n�o tenha sido iniciada
+        // inicia a thread caso ela não tenha sido iniciada
         if ((prox->estado != Processo::PRONTO) && (prox->estado != Processo::FINALIZADO)) {
             // executando tarefa pela primeira vez
             prox->iniciar(r->eflags);
         }
 
-        // alternando para pr�xima thread
+        // alternando para próxima thread
         prox->alternar_para(r);
 
         /*
@@ -744,7 +731,7 @@ void Escalonador::executar_prox_thread(REGS* r) {
     }
 }
 
-// M�todo que adiciona processo a lista de processos prontos
+// Método que adiciona processo a lista de processos prontos
 void Escalonador::adicionar_thread_pronta(Thread t) {
     if (t.tipo == Processo::DRIVER) {
         drivers_prontos.adicionar(t.pid);
@@ -762,7 +749,7 @@ void Escalonador::acordar_thread(int pid) {
 
     if (&t != NULL) {
         if (t.estado == Processo::ESPERANDO) {
-            // alterando o estado do thread destinat�ria para pronto
+            // alterando o estado do thread destinatéria para pronto
             t.estado = Processo::PRONTO;
 
             // adicionando a lista de prontos
@@ -774,9 +761,9 @@ void Escalonador::acordar_thread(int pid) {
     up();
 }
 
-// Coloca thread atualment em execu��o em estado de espera
+// Coloca thread atualmente em execução em estado de espera
 void Escalonador::colocar_thread_atual_em_espera() {
-    // obtendo inst�ncia da thread atual
+    // obtendo instância da thread atual
     Thread& t_atual = threads[obter_pid_em_execucao()];
 
     // alterando estado para ESPERANDO
@@ -796,9 +783,9 @@ int Escalonador::adicionar_mensagem(int pid, Mensagem m) {
         // adicionando mensagem a lista
         t.adicionar_mensagem(m);
 
-        // verificando se o processo est� em estado de espera
+        // verificando se o processo está em estado de espera
         if (t.estado == Processo::ESPERANDO) {
-            // alterando o estado do thread destinat�ria para pronto
+            // alterando o estado do thread destinatéria para pronto
             t.estado = Processo::PRONTO;
 
             // adicionando a lista de prontos
@@ -819,7 +806,7 @@ Mensagem& Escalonador::obter_mensagem(int pid, int porta, int pid_responsavel) {
     Thread& t = threads[pid];
 
     if (&t != NULL) {
-        // Obtendo �ltima mensagem
+        // Obtendo última mensagem
         if (porta == MSG_QLQR_PORTA) {
             pid_responsavel = 0;
         }
@@ -828,7 +815,7 @@ Mensagem& Escalonador::obter_mensagem(int pid, int porta, int pid_responsavel) {
     }
 }
 
-// M�todo que retorna processo pelo PID
+// Método que retorna processo pelo PID
 Processo& Escalonador::obter_processo(unsigned int pid) {
     return processos[pid];
 }
@@ -837,12 +824,12 @@ Thread& Escalonador::obter_thread(unsigned int pid) {
     return threads[pid];
 }
 
-// Retorna o pid do processo em execu��o no momento
+// Retorna o pid do processo em execução no momento
 int Escalonador::obter_pid_em_execucao() {
     return thread_em_execucao[multiproc.obter_apicid()];
 }
 
-// M�todo para notificar o Escalonador da ocorr�ncia de uma Exception
+// Método para notificar o Escalonador da ocorrência de uma Exception
 void Escalonador::notificar_exception(unsigned int int_no, REGS* r) {
     Thread& thread = threads[thread_em_execucao[multiproc.obter_apicid()]];
     Processo& atual = processos[thread.id_processo];
@@ -867,13 +854,13 @@ void Escalonador::notificar_exception(unsigned int int_no, REGS* r) {
     executar_prox_thread(r);
 }
 
-// Retorna 1 caso uma thread de um processo servidor (Driver) esteja em execu��o, e 0 caso n�o
+// Retorna 1 caso uma thread de um processo servidor (Driver) esteja em execução, e 0 caso não
 // esteja
 int Escalonador::driver_em_execucao() {
     return threads[thread_em_execucao[multiproc.obter_apicid()]].tipo == Processo::DRIVER;
 }
 
-// Obt�m lista de processos em mem�ria
+// Obtém lista de processos em memória
 void Escalonador::obter_info(unsigned char* arq) {
     down();
     int descritor;

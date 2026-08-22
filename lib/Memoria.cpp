@@ -1,54 +1,43 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Sistema.h"
 
-typedef long Align; /* for alignment to long boundary */
+typedef long Align; // alinhamento na fronteira de long
 union header {
-    /* block header */
+    // cabeçalho do bloco
     struct {
-        union header* ptr; /* next block if on free list */
-        unsigned size;     /* size of this block */
+        union header* ptr; // próximo bloco na free list
+        unsigned size;     // tamanho deste bloco
     } s;
-    Align x; /* force alignment of blocks */
+    Align x; // força alinhamento dos blocos
 };
 
 typedef union header Header;
 
-static Header base;          /* empty list to get started */
-static Header* freep = NULL; /* start of free list */
+static Header base;          // lista vazia inicial
+static Header* freep = NULL; // início da free list
 
 void free(void* ap);
 void* malloc(unsigned nbytes);
 static Header* morecore(unsigned nu);
 
-/* malloc: general-purpose storage allocator */
+/*
+ * malloc: alocador de memória de propósito geral.
+ */
 void* malloc(unsigned nbytes) {
     Header *p, *prevp;
     unsigned nunits;
 
     nunits = (nbytes + sizeof(Header) - 1) / sizeof(Header) + 1;
 
-    if ((prevp = freep) == NULL) { /* no free list yet */
+    if ((prevp = freep) == NULL) { // free list ainda inexistente
         base.s.ptr = freep = prevp = &base;
         base.s.size = 0;
     }
 
     for (p = prevp->s.ptr;; prevp = p, p = p->s.ptr) {
-        if (p->s.size >= nunits) {     /* big enough */
-            if (p->s.size == nunits) { /* exactly */
+        if (p->s.size >= nunits) {     // bloco grande o bastante
+            if (p->s.size == nunits) { // tamanho exato
                 prevp->s.ptr = p->s.ptr;
-            } else { /* allocate tail end */
+            } else { // aloca a porção final do bloco
                 p->s.size -= nunits;
                 p += p->s.size;
                 p->s.size = nunits;
@@ -58,16 +47,18 @@ void* malloc(unsigned nbytes) {
             return (void*)(p + 1);
         }
 
-        if (p == freep) { /* wrapped around free list */
+        if (p == freep) { // deu a volta na free list
             if ((p = morecore(nunits)) == NULL) {
-                return NULL; /* none left */
+                return NULL; // sem memória
             }
         }
     }
 }
 
 #define NALLOC 1024
-/* BSS is already mapped with the ELF image — use it before sbrk/paging. */
+/*
+ * A BSS já está mapeada com a imagem ELF — usar antes de sbrk/paginação.
+ */
 static unsigned char bootstrap_heap[64 * 1024] __attribute__((aligned(8)));
 static unsigned bootstrap_used = 0;
 
@@ -102,22 +93,22 @@ static Header* morecore(unsigned nu) {
 
 void free(void* ap) {
     Header *bp, *p;
-    bp = (Header*)ap - 1; /* point to block header */
+    bp = (Header*)ap - 1; // aponta para o cabeçalho do bloco
 
     for (p = freep; !(bp > p && bp < p->s.ptr); p = p->s.ptr) {
         if (p >= p->s.ptr && (bp > p || bp < p->s.ptr)) {
-            break; /* freed block at start or end of arena */
+            break; // bloco liberado no início ou no fim da arena
         }
     }
 
-    if (bp + bp->s.size == p->s.ptr) { /* join to upper nbr */
+    if (bp + bp->s.size == p->s.ptr) { // une ao vizinho superior
         bp->s.size += p->s.ptr->s.size;
         bp->s.ptr = p->s.ptr->s.ptr;
     } else {
         bp->s.ptr = p->s.ptr;
     }
 
-    if (p + p->s.size == bp) { /* join to lower nbr */
+    if (p + p->s.size == bp) { // une ao vizinho inferior
         p->s.size += bp->s.size;
         p->s.ptr = bp->s.ptr;
     } else {

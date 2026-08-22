@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Util.h"
 #include "Io.h"
 #include "Sistema.h"
@@ -72,10 +59,10 @@ void exec(char cmd[QTD_PARAM][TAM_PARAM]) {
         strcat(comando, pasta_atual);
     }
 
-    // concatenando par�metro 1 do comando
+    // concatenando parâmetro 1 do comando
     strcat(comando, cmd[1]);
 
-    // unindo par�metros	em uma �nica string
+    // unindo parâmetros	em uma única string
     for (int i = 2; i < 10; i++) {
         if (cmd[i][0] != '\0') {
             strcat(param, cmd[i]);
@@ -117,10 +104,10 @@ void novo(char cmd[QTD_PARAM][TAM_PARAM]) {
 
     strcat(path, cmd[1]);
 
-    // verificando se o aquivo j� existe
+    // verificando se o aquivo já existe
     int descritor = abrir(path, 'b');
 
-    // caso o arquivo n�o exista, ent�o cri�-lo
+    // caso o arquivo não exista, então criá-lo
     if (descritor < 0) {
         descritor = abrir(path, 'a');
 
@@ -198,11 +185,11 @@ void listar(char cmd[QTD_PARAM][TAM_PARAM]) {
 
     memset(path, '\0', 100);
 
-    // se n�o houver par�metros
-    // listar diret�rio atual
+    // se não houver parâmetros
+    // listar diretório atual
     if (strlen(cmd[1]) == 0) {
         strcat(path, pasta_atual);
-    } else // sen�o, listar diret�rio especificado
+    } else // senão, listar diretório especificado
     {
         if (cmd[1][0] != '/') { // se comeca com / o caminho e absoluto
             strcat(path, pasta_atual);
@@ -410,10 +397,10 @@ void ir(char cmd[QTD_PARAM][TAM_PARAM]) {
 
     if (ret != VFS_DIR_NAO_ENCONTRADO) {
         if (cmd[1][0] != '\0') {
-            // atribuindo novo valor ao diret�rio atuals
+            // atribuindo novo valor ao diretório atuals
             memcpy(pasta_atual, path, strlen(path) + 1);
 
-            // adiciona / caso n�o tenha sido selecionado o diretorio raiz
+            // adiciona / caso não tenha sido selecionado o diretorio raiz
             if (strcmp("/", cmd[1])) {
                 strcat(pasta_atual, "/");
             }
@@ -620,12 +607,12 @@ void analisar_comando(char* comando) {
 
     tok = strtok(comando, " ");
 
-    // limpando comando e par�metros
+    // limpando comando e parâmetros
     for (int i = 0; i < QTD_PARAM; i++) {
         memset(comando_analisado[i], '\0', TAM_PARAM);
     }
 
-    // separando o comando nos espa�os em branco
+    // separando o comando nos espaços em branco
     while (tok != NULL) {
         memcpy(comando_analisado[pos++], tok, strlen(tok));
         tok = strtok(NULL, " ");

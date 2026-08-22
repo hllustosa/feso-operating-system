@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "smp.h"
 #include "Processo.h"
 #include "Memoria.h"
@@ -44,42 +31,42 @@ void Multiproc::inicializar() {
     MP_FLOAT_POINT mpfloatpoint;
     mutex = 0;
 
-    // configurando vari�vel para multiprocessamento
+    // configurando variável para multiprocessamento
     multiproc_habilitado = 0;
 
-    // configurando vari�vel para controle de processadores iniciados
+    // configurando variável para controle de processadores iniciados
     processadores_iniciados = 1;
 
     /*
         Buscando tabela APIC dentro das estruturas ACPI.
-        Indica a presen�a de multiplos processadores.
+        Indica a presença de multiplos processadores.
     */
     if (buscar_rsdt()) {
         multiproc_habilitado = 1;
 
-        // alocando mem�ria virtual para o apic
+        // alocando memória virtual para o apic
         apic = POS_INICIAL_KERNEL + 0x4B000;
 
-        // mapeando a mem�ria f�sica do APIC na mem�ria virtual
+        // mapeando a memória física do APIC na memória virtual
         mem_virtual.mapear_page_table(0xFEE00000, apic, 0x03);
 
         // habilitando apic do processador (BSP)
         habilitar_apic();
 
-        // colocando o endere�o da pagedirectory para acesso em outros processadores
+        // colocando o endereço da pagedirectory para acesso em outros processadores
         unsigned int* ptr_pdir = (0x7D008 + POS_INICIAL_KERNEL);
         *ptr_pdir = mem_virtual.obter_pdir();
 
-        // colocando endere�o do c�digo trampolim
+        // colocando endereço do código trampolim
         unsigned int* ptr_jmp = (0x7D000 + POS_INICIAL_KERNEL);
         *ptr_jmp = (trampolim - POS_INICIAL_KERNEL);
 
         // verificando se algum ioapic foi detectado
         if (ioapics.tamanho() > 0) {
-            // alocando mem�ria virtual para o ioapic
+            // alocando memória virtual para o ioapic
             ioapic = POS_INICIAL_KERNEL + 0x4C000;
 
-            // mapeando a mem�ria f�sica do IOAPIC na mem�ria virtual
+            // mapeando a memória física do IOAPIC na memória virtual
             mem_virtual.mapear_page_table(0xFEC00000, ioapic, 0x03);
 
             // habilitando e inicializando ioapic
@@ -96,7 +83,7 @@ void Multiproc::inicializar() {
         vfs.abrir("/dev/mpinfo", 'a', &desc);
 
         for (int i = 0; i < processadores.tamanho(); i++) {
-            // salva a quantidade de processadores iniciados at� o momento
+            // salva a quantidade de processadores iniciados até o momento
             _processadores_iniciados = processadores_iniciados;
 
             vfs.escrever(desc, "id lapic: ", strlen("id lapic: "));
@@ -107,7 +94,7 @@ void Multiproc::inicializar() {
             vfs.escrever(desc, itoa(obter_estado_bit(processadores[i].cpu_enable_bsp, 0), 10), 3);
             vfs.escrever(desc, "\n", 1);
 
-            // verificando se a CPU est� habilitada e n�o � a BSP
+            // verificando se a CPU está habilitada e não é a BSP
             if (obter_estado_bit(processadores[i].cpu_enable_bsp, 0) &&
                 obter_apicid() != processadores[i].lapicid) {
                 // enviar INIT IPI para o processador
@@ -119,7 +106,7 @@ void Multiproc::inicializar() {
 
                 DELAY_200;
 
-                // enviar sequ�ncia SIPI-SIPI para um processador
+                // enviar sequência SIPI-SIPI para um processador
                 for (int cont = 0; cont < 1; cont++) {
                     // enviando para o apic id do processador
                     reg = 0 | (processadores[i].lapicid << 24);
@@ -153,7 +140,7 @@ void Multiproc::inicializar() {
         vfs.escrever(desc, itoa(ioapics[0].ioapic_add, 10), 32);
         vfs.escrever(desc, "\n\n", 2);
 
-        // Escrevendo informa��es sobre interrup��es
+        // Escrevendo informações sobre interrupções
         for (int i = 0; i < interrupcoes.tamanho(); i++) {
             vfs.escrever(desc, "source_bus_irq ", strlen("source_bus_irq "));
             vfs.escrever(desc, itoa(interrupcoes[i].source_bus_irq, 10), 32);
@@ -184,16 +171,16 @@ void Multiproc::inicializar_ioapic() {
     unsigned int dados1, dados2, arq;
     unsigned int deliverymode, destinationmode, pinpolarity, triggermode, mask, destino;
 
-    // desabilitando PIC (mascarando interrup��es)
+    // desabilitando PIC (mascarando interrupções)
     outportb(0xa1, 0xff);
     outportb(0x21, 0xff);
 
-    // abrindo arquivo para salvar dados sobre configura��o do ioapic
+    // abrindo arquivo para salvar dados sobre configuração do ioapic
     vfs.abrir("/dev/ioapic.txt", 'a', &arq);
 
-    // configurando todas as interrup��es
+    // configurando todas as interrupções
     for (int i = 0; i < interrupcoes.tamanho(); i++) {
-        // calculando posi��o do primeiro registrador para a IRQ i
+        // calculando posição do primeiro registrador para a IRQ i
         unsigned int registrador_irq = 0x10 + (interrupcoes[i].indice * 2);
 
         // configurando modo de destino
@@ -220,7 +207,7 @@ void Multiproc::inicializar_ioapic() {
         switch (po) {
         case 0:
             pinpolarity = 0x00;
-            break; //(conforme especifica��o)
+            break; //(conforme especificação)
         case 1:
             pinpolarity = 0x00;
             break; //(active high)
@@ -237,7 +224,7 @@ void Multiproc::inicializar_ioapic() {
         switch (el) {
         case 0:
             triggermode = 0x00;
-            break; //(conforme especifica��o)
+            break; //(conforme especificação)
         case 1:
             triggermode = 0x00;
             break; //(edge trigger)
@@ -249,13 +236,13 @@ void Multiproc::inicializar_ioapic() {
             break; //(level trigger)
         }
 
-        // configurando m�scara
+        // configurando méscara
         mask = 0x00;
 
         // definindo destino (dependendo do destination mode)
         destino = 0x00; // cpu 0
 
-        // configurando n�mero do vetor e outros flags
+        // configurando número do vetor e outros flags
         dados1 = interrupcoes[i].source_bus_irq + 32;
         dados1 = (mask << 16) | (triggermode << 15) | (pinpolarity << 13) |
                  (destinationmode << 11) | (deliverymode << 8) | dados1;
@@ -293,11 +280,11 @@ void Multiproc::habilitar_apic() {
 }
 
 /*
-    Cada LAPIC possui um timer. A frequ�ncia desse timer
-    � igual a frequ�ncia do barramento da CPU. Para calcular a frequ�ncia,
-    � necess�rio contar quantos ticks (ou quantos pulsos) s�o gerados
-    pelo timer do LAPIC em um per�odo de tempo determinado por outro temporizador.
-    No caso, o outro temporizador � o pr�prio PIT.
+    Cada LAPIC possui um timer. A frequência desse timer
+    é igual a frequência do barramento da CPU. Para calcular a frequência,
+    é necessário contar quantos ticks (ou quantos pulsos) são gerados
+    pelo timer do LAPIC em um peréodo de tempo determinado por outro temporizador.
+    No caso, o outro temporizador é o próprio PIT.
 */
 void Multiproc::habilitar_apic_timer() {
     unsigned int frequencia, arq;
@@ -314,7 +301,7 @@ void Multiproc::habilitar_apic_timer() {
     // dividindo por 16 o clock do bus
     escrever_reg_apic(0x03E0, 0x03);
 
-    // one-shot mode para interrup��o 0x22 ou 34d
+    // one-shot mode para interrupção 0x22 ou 34d
     escrever_reg_apic(0x320, 0x22);
 
     // configurando PIT
@@ -338,18 +325,18 @@ void Multiproc::habilitar_apic_timer() {
     // desabilitando o LAPIC timer
     escrever_reg_apic(0x320, 0x10000);
 
-    // configurando n�mero m�ximo de tics
+    // configurando número máximo de tics
     escrever_reg_apic(0x380, 0xFFFFFF);
 
     /*
         calculando frequencia da CPU
-        (Frequ�ncia em hz � igual a (0xFFFFFFFF - qtd de ticks do lapic) * 16 * 100)
-        16 � o divisor da frequ�ncia do timer do LAPIC configurando anteriomente
-        100 � o tempo em ms esperado at� que o PIT zerasse seu contador
+        (Frequéncia em hz é igual a (0xFFFFFFFF - qtd de ticks do lapic) * 16 * 100)
+        16 é o divisor da frequência do timer do LAPIC configurando anteriomente
+        100 é o tempo em ms esperado até que o PIT zerasse seu contador
     */
     frequencia = ((0xFFFFFFFF - ler_reg_apic(0x380)) + 1) * 16 * 100;
 
-    // Configurando frequ�ncia para gerar uma interrup��o
+    // Configurando frequência para gerar uma interrupção
     frequencia = frequencia / 100 / 16;
 
     vfs.abrir("/dev/lapict", 'a', &arq);
@@ -364,13 +351,13 @@ void Multiproc::habilitar_apic_timer() {
 void Multiproc::carregar_codigo_trampolim(char* imagem) {
     Lista<ELF_SEG_T> secoes;
 
-    // carregando alterando ponteiro para posi��o do c�digo
+    // carregando alterando ponteiro para posição do código
     char* ptr = (POS_INICIAL_KERNEL + 0x64000);
 
-    // lendo o cabe�alho do arquivo ELF e obtendo as informa��es sobre as se��es
+    // lendo o cabeçalho do arquivo ELF e obtendo as informações sobre as seções
     secoes = load_elf_exec(imagem, &entrada, secoes);
 
-    // copiando os dados do heap do kernel para a nova �rea da mem�ria
+    // copiando os dados do heap do kernel para a nova área da memória
     for (unsigned int i = 0; i < secoes.tamanho(); i++) {
         unsigned char* pos = (unsigned char*)imagem;
         pos += secoes[i].offset;
@@ -391,11 +378,11 @@ int Multiproc::buscar_rsdt() {
     vfs.abrir("/dev/acpi", 'a', &arq);
 
     do {
-        // buscando n� ultimo kb do mem�ria base
+        // buscando né ultimo kb do memória base
         for (; ptr < ptr_final; ptr += 16) {
             /*
                 procurando pela string RSD PTR
-                � assinatura da RSDP
+                é assinatura da RSDP
             */
             if (ptr[0] == 'R') {
                 if (ptr[1] == 'S' && ptr[2] == 'D' && ptr[3] == ' ' && ptr[4] == 'P' &&
@@ -426,8 +413,8 @@ int Multiproc::buscar_rsdt() {
             }
         }
 
-        /* caso a estrutura n�o tenha sido encontrada
-        na mem�ria base buscar na mem�ria ROM da BIOS */
+        // Caso a estrutura não tenha sido encontrada na memória base,
+        // buscar na memória ROM da BIOS.
         if (!encontrado) {
             ptr = POS_INICIAL_KERNEL + 0x000E0000;
             ptr_final = POS_INICIAL_KERNEL + 0x000FFFFF;
@@ -570,11 +557,11 @@ int Multiproc::buscar_floating_point_struc(MP_FLOAT_POINT* mpfloatpoint) {
     char cont = 0;
 
     do {
-        // buscando n� ultimo kb do mem�ria base
+        // buscando né ultimo kb do memória base
         for (; ptr < ptr_final; ptr += 16) {
             /*
                 procurando pela string _MP_
-                � assinatura a Floating Point Structure
+                é assinatura a Floating Point Structure
             */
             if (ptr[0] == '_') {
                 int arq;
@@ -602,8 +589,8 @@ int Multiproc::buscar_floating_point_struc(MP_FLOAT_POINT* mpfloatpoint) {
             }
         }
 
-        /* caso a estrutura n�o tenha sido encontrada
-        na mem�ria base buscar na mem�ria ROM da BIOS */
+        // Caso a estrutura não tenha sido encontrada na memória base,
+        // buscar na memória ROM da BIOS.
         if (!encontrado) {
             ptr = 0x0F0000;
             ptr_final = 0x0FFFFF;
@@ -623,12 +610,12 @@ void Multiproc::analisar_MPConfigTable(char* ptr) {
 
     if (mpconfig->assinatura[0] == 'P' && mpconfig->assinatura[1] == 'C' &&
         mpconfig->assinatura[2] == 'M' && mpconfig->assinatura[3] == 'P') {
-        // obtendo posi��o da primeira entrada na tabela
+        // obtendo posição da primeira entrada na tabela
         char* entrada = (char*)ptr + POS_INICIAL_KERNEL + sizeof(MP_CONFIG_TABLE);
 
         // varrendo todos os itens da tabela
         for (int i = 0; i < mpconfig->qtd_itens; i++) {
-            // se o primeiro valor da entrada for 0, ent�o a entrada se refere a um processador
+            // se o primeiro valor da entrada for 0, então a entrada se refere a um processador
             if (entrada[0] == 0) {
                 MP_CONFIG_TABLE_PROC p;
                 memcpy((char*)&p, entrada, sizeof(MP_CONFIG_TABLE_PROC));
@@ -636,7 +623,7 @@ void Multiproc::analisar_MPConfigTable(char* ptr) {
 
                 entrada += 20;
             }
-            // se o primeiro valor da entrada for 2, ent�o a entrada se refere a um IOAPIC
+            // se o primeiro valor da entrada for 2, então a entrada se refere a um IOAPIC
             else if (entrada[0] == 2) {
                 MP_CONFIG_TABLE_IOAPIC ioapic;
                 memcpy((char*)&ioapic, entrada, sizeof(MP_CONFIG_TABLE_IOAPIC));
@@ -649,7 +636,7 @@ void Multiproc::analisar_MPConfigTable(char* ptr) {
                 interrupcoes.adicionar(interrupt);
 
                 entrada += 8;
-            } else // sen�o, qualquer outra entrada
+            } else // senão, qualquer outra entrada
             {
                 entrada += 8;
             }
@@ -674,7 +661,7 @@ void Multiproc::escrever_reg_ioapic(int reg, int dado) {
 }
 
 unsigned int Multiproc::ler_reg_ioapic(int reg) {
-    // colocando o endere�o do registrador no ioregsel
+    // colocando o endereço do registrador no ioregsel
     volatile unsigned int* ioapic_ptr = (volatile unsigned int*)ioapic;
     ioapic_ptr[0] = (reg & 0xff);
 
@@ -696,15 +683,15 @@ int Multiproc::obter_apicid() {
     }
 }
 
-// FUN��O TRAMPOLIM UTILIZADA PARA CONFIGURAR OS APs (OUTROS PROCESSADORES)
+// FUNÇÃO TRAMPOLIM UTILIZADA PARA CONFIGURAR OS APs (OUTROS PROCESSADORES)
 void trampolim() {
-    // desabilitando interrup��es
+    // desabilitando interrupções
     __asm__ __volatile__("cli");
 
-    // habilitando pagina��o. colocando endere�o da Page directory no registrador cr3
+    // habilitando paginação. colocando endereço da Page directory no registrador cr3
     asm volatile("mov %0, %%cr3" ::"b"(*((unsigned int*)0x7D008) - POS_INICIAL_KERNEL));
 
-    // recarregando o valor do registrador cr0 para ativar a pagina��o
+    // recarregando o valor do registrador cr0 para ativar a paginação
     unsigned int cr0;
     asm volatile("mov %%cr0, %0" : "=b"(cr0));
     cr0 |= 0x80000000;
@@ -712,17 +699,17 @@ void trampolim() {
 
     // configurando iopl para 1
     int val;
-    asm volatile("pushf");                      // Empilhando conte�do de EFLAGS.
+    asm volatile("pushf");                      // Empilhando conteúdo de EFLAGS.
     asm volatile("pop %eax");                   // Salvando em EAX.
     asm volatile("movl %%eax, %0" : "=r"(val)); // Salvando valor de EAX em val.
-    val = val | 0x1000;                         // Setando o 12� bits.
+    val = val | 0x1000;                         // Setando o 12º bits.
     asm volatile("push %0" ::"r"(val));         // Empilhando VAL.
     asm volatile("popf");                       // Alterando o valor de EFLAGS.
 
     // carrega gdt original
     carregar_gdt();
 
-    // Alterando o registrador que armazena a posi��o do TSS
+    // Alterando o registrador que armazena a posição do TSS
     asm volatile(" mov %0, %%eax; ltr %%ax" ::"r"(
         0x38 + multiproc.obter_apicid() * 0x08)); // asm volatile(" mov $0x2B, %ax; ltr %ax");
 
@@ -744,10 +731,10 @@ void trampolim() {
     // incrementando contagem de processadores iniciados
     multiproc.processadores_iniciados++;
 
-    // habilitando interrup��es
+    // habilitando interrupções
     asm volatile("sti");
 
-    // aguardando interrup��o
+    // aguardando interrupção
     for (;;) {
         asm("hlt");
     }

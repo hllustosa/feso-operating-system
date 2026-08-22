@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Util.h"
 
 #define DBL_DIG 15
@@ -39,7 +26,7 @@ unsigned char* memcpy(unsigned char* dest, unsigned char* src, int count) {
     return dest;
 }
 
-// compara??o de strings
+// comparação de strings
 int strcmp(const char* s1, const char* s2) {
     while (*s1 == *s2++) {
         if (*s1++ == 0) {
@@ -84,7 +71,7 @@ char* strtok(char* s, const char* delim) {
     }
 
     /*
-     * Skip (span) leading delimiters (s += strspn(s, delim), sort of).
+     * Pula delimitadores iniciais (equivalente a s += strspn(s, delim)).
      */
 cont:
     c = *s++;
@@ -94,15 +81,15 @@ cont:
         }
     }
 
-    if (c == 0) { /* no non-delimiter characters */
+    if (c == 0) { // sem caracteres que n?o sejam delimitadores
         last = NULL;
         return (NULL);
     }
     tok = s - 1;
 
     /*
-     * Scan token (scan for delimiters: s += strcspn(s, delim), sort of).
-     * Note that delim must have one NUL; we stop if we see that, too.
+     * Percorre o token (busca delimitadores; equivalente a s += strcspn(s, delim)).
+     * delim deve terminar em NUL; tamb?m paramos ao encontr?-lo.
      */
     for (;;) {
         c = *s++;
@@ -119,7 +106,7 @@ cont:
             }
         } while (sc != 0);
     }
-    /* NOTREACHED */
+    // inalcançável
 }
 
 char* strcat(char* dest, char* src) {

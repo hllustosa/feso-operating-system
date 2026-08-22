@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Testes.h"
 #include "hal/io.hpp"
 
@@ -117,13 +104,13 @@ void Testes::testar_mem_virtual() {
 
     vfs.abrir("/testes/mem_virtual", 'a', &desc);
 
-    // backup do endereço físico
+    // backup do endereÃ§o fÃ­sico
     __asm__ __volatile__("mov %%cr3, %0" : "=b"(pdir_atual_fisico));
 
     // criando nova pdir
     pdir_copia = mem_fisica.alocar(1);
 
-    // mapeando em um endereço virtual auxíliar
+    // mapeando em um endereÃ§o virtual auxiliar
     mem_virtual.mapear_page_table(pdir_copia, mem_virtual.pt_aux, 0x03);
 
     // obtendo pdir atual
@@ -134,7 +121,7 @@ void Testes::testar_mem_virtual() {
         ((int*)mem_virtual.pt_aux)[i] = ((unsigned int*)pdir_atual)[i];
     }
 
-    // configurando a última entrada para apontar para a própria page directory
+    // configurando a Ãºltima entrada para apontar para a prÃ³pria page directory
     ((int*)mem_virtual.pt_aux)[1023] = ((unsigned int)(pdir_copia)) | 0x03;
 
     // alterando pdir
@@ -157,8 +144,8 @@ void Testes::testar_mem_virtual() {
             erro[i + 1] = 1;
         }
 
-        // Escrevendo e lendo valor em endereço virtual recém mapeando
-        // A inicialização do kernel pode falhar aqui, caso haja erro
+        // Escrevendo e lendo valor em endereÃ§o virtual recÃ©m mapeando
+        // A inicializaÃ§Ã£o do kernel pode falhar aqui, caso haja erro
         *((unsigned int*)end_virtual) = *((unsigned int*)end_virtual) + 0x42;
     }
 
@@ -190,7 +177,7 @@ void Testes::testar_mem_virtual() {
 
     vfs.fechar(desc);
 
-    // retornando ao pdir padrão
+    // retornando ao pdir padrÃ£o
     mem_virtual.carregar_page_directory(pdir_atual_fisico);
     mem_fisica.desalocar(pdir_copia, 1);
     vfs.fechar(desc);
@@ -298,7 +285,7 @@ void Testes::testar_processo(Processo& p, int desc) {
     }
 
     if (qtd_threads_proc != p.threads.tamanho()) {
-        erro[0] = 1; // contabilização das threads
+        erro[0] = 1; // contabilizaÃ§Ã£o das threads
     }
 
     for (int i = 0; i < 3; i++) {

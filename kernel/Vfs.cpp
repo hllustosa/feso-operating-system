@@ -1,27 +1,14 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Vfs.h"
 #include "Mensagem.h"
 #include "Processo.h"
 #include "Util.h"
 
-// Inst�ncia glocal do vfs
+// Instância glocal do vfs
 volatile Vfs vfs;
 
-// Adiciona arquivo a um diret�rio
+// Adiciona arquivo a um diretório
 int Diretorio::adicionar_arquivo(unsigned int desc) {
-    // se n�o houver alcan�ado n�mero m�ximo de arquivos
+    // se não houver alcançado número máximo de arquivos
     if (this->qtd_arquivos < Diretorio::MAX_ARQ) {
         this->arqs[this->qtd_arquivos] = desc;
         this->qtd_arquivos++;
@@ -31,7 +18,7 @@ int Diretorio::adicionar_arquivo(unsigned int desc) {
     }
 }
 
-// Remove arquivo de um diret�rio
+// Remove arquivo de um diretório
 int Diretorio::remover_arquivo(unsigned int desc) {
     int encontrou = 0, i;
 
@@ -92,12 +79,12 @@ void Vfs::inicializar() {
     fechar(desc);
 }
 
-// Obt�m arquivo
+// Obtém arquivo
 Arquivo& Vfs::obter_arquivo(unsigned int descritor) {
     return arquivos[descritor];
 }
 
-// Carrega arquivo em um bloco cont�nuo de mem�ria
+// Carrega arquivo em um bloco contínuo de memória
 unsigned char* Vfs::obter_imagem(unsigned int descritor) {
     Arquivo& arq = obter_arquivo(descritor);
 
@@ -120,7 +107,7 @@ unsigned int Vfs::validar_nome(unsigned char* nome) {
     if (tam > MAX_TAM_ARQ) {
         return 0;
     } else {
-        // verificando caracteres inv�lidos
+        // verificando caracteres inválidos
         for (int i = 0; i < tam; i++) {
             if ((nome[i] == '\\') || (nome[i] == '/') || (nome[i] == ' ')) {
                 return 0;
@@ -134,16 +121,16 @@ unsigned int Vfs::validar_nome(unsigned char* nome) {
 // Cria um arquivo
 unsigned int Vfs::criar_arquivo(Arquivo arq, unsigned char* trecho, char tipo,
                                 unsigned int* novo_descritor) {
-    // verifica se o nome � v�lido
+    // verifica se o nome é válido
     if (validar_nome(trecho)) {
-        // caso o diret�rio pai seja um diret�rio montado
+        // caso o diretório pai seja um diretório montado
         if (arq.tipo == Vfs::MNT_DIR) {
-            // obter porta do processo respons�vel
+            // obter porta do processo responsóvel
             Porta& p = entregador.obter_porta(arq.porta_servidor);
 
             /*
-              Se o pid respons�vel for diferente do
-              pid em execu��o, significa que outro processo est�
+              Se o pid responsóvel for diferente do
+              pid em execução, significa que outro processo está
               tentando criar um arquivo na pasta, o servidor deve ser notificado.
             */
             if (p.pid_responsavel != escalonador.obter_pid_em_execucao()) {
@@ -168,7 +155,7 @@ unsigned int Vfs::criar_arquivo(Arquivo arq, unsigned char* trecho, char tipo,
         if (tipo == 'A' || tipo == 'a') {
             novo_arq.tipo = Vfs::ARQ;
         }
-        // tipo 'D' = diret�rio
+        // tipo 'D' = diretório
         else if (tipo == 'D') {
             Bloco c;
             Diretorio dir;
@@ -178,7 +165,7 @@ unsigned int Vfs::criar_arquivo(Arquivo arq, unsigned char* trecho, char tipo,
             novo_arq.clusters.adicionar(c);
         }
 
-        // atribu�ndo descritor ao arquivo
+        // atribuindo descritor ao arquivo
         novo_arq.descritor = prox_descritor++;
 
         // adicionado a pasta
@@ -201,7 +188,7 @@ unsigned int Vfs::criar_arquivo(Arquivo arq, unsigned char* trecho, char tipo,
             evt.param1 = 0;
             evt.param2 = novo_descritor;
 
-            // notificando exec��o
+            // notificando execução
             char msg[100];
             memcpy(msg, (char*)&evt, sizeof(Evento));
             entregador.notificar_evento(msg, KERNEL_PORTA_VFS);
@@ -216,7 +203,7 @@ unsigned int Vfs::criar_arquivo(Arquivo arq, unsigned char* trecho, char tipo,
     }
 }
 
-// Sobrecargas para o m�todo de abertura de arquivo
+// Sobrecargas para o método de abertura de arquivo
 unsigned int Vfs::abrir(unsigned char* nome, char modo, unsigned int* novo_descritor) {
     int serv, ret;
     ret = _abrir(nome, modo, novo_descritor, &serv);
@@ -251,10 +238,10 @@ unsigned int Vfs::_abrir(unsigned char* nome, char modo, unsigned int* novo_desc
 
         // caso o arquivo seja um diretorio, continuar procura
         if (arq.tipo == Vfs::DIR || arq.tipo == Vfs::MNT_DIR) {
-            // obtendo lista de arquivos em diretorio (m�ximo 127)
+            // obtendo lista de arquivos em diretorio (máximo 127)
             Diretorio* dir = (Diretorio*)arq.clusters[0].dados;
 
-            // varrendo lista de diret�rios
+            // varrendo lista de diretórios
             for (int i = 0; i < dir->qtd_arquivos; i++) {
                 // obtendo arquivo
                 unsigned descritor = dir->arqs[i];
@@ -276,10 +263,10 @@ unsigned int Vfs::_abrir(unsigned char* nome, char modo, unsigned int* novo_desc
             char* token = strtok(NULL, "/");
 
             // se o token for nulo, a pasta foi encontrara
-            // e o arquivo n�o existe
+            // e o arquivo não existe
             if (token == NULL) {
                 break;
-            } else // sen�o, o diret�rio n�o foi encontrado
+            } else // senão, o diretório não foi encontrado
             {
                 return VFS_DIR_NAO_ENCONTRADO;
             }
@@ -293,7 +280,7 @@ unsigned int Vfs::_abrir(unsigned char* nome, char modo, unsigned int* novo_desc
         *servidor = 0;
         *novo_descritor = 0;
 
-        //'d' = verificar se diret�rio existe
+        //'d' = verificar se diretório existe
         if (modo == 'd') {
             return VFS_DIR_NAO_ENCONTRADO;
         }
@@ -337,7 +324,7 @@ unsigned int Vfs::_abrir(unsigned char* nome, char modo, unsigned int* novo_desc
                     return VFS_DIR_NAO_ENCONTRADO;
                 }
             }
-            // criando diret�rio
+            // criando diretório
             else if (modo == 'D') {
                 if ((arq.tipo == Vfs::DIR) || (arq.tipo == Vfs::MNT_DIR)) {
                     *servidor = 0;
@@ -347,7 +334,7 @@ unsigned int Vfs::_abrir(unsigned char* nome, char modo, unsigned int* novo_desc
                     return VFS_ERR_ARQ_NAO_ENCONTRADO;
                 }
             }
-            // retorna descritor caso diret�rio exista
+            // retorna descritor caso diretório exista
             else if (modo == 'd') {
                 if ((arq.tipo != Vfs::MNT) && (arq.tipo != Vfs::MNT_DIR) &&
                     (arq.tipo != Vfs::DIR)) {
@@ -387,7 +374,7 @@ unsigned int Vfs::escrever(unsigned int descritor, unsigned char* dados, unsigne
     Arquivo& arq = arquivos[descritor];
 
     if (&arq != NULL) {
-        // verificando se o arquivo est� aberto e n�o � um diret�rio
+        // verificando se o arquivo está aberto e não é um diretório
         if (((arq.aberto_por == escalonador.obter_pid_em_execucao()) ||
              escalonador.driver_em_execucao()) &&
             (arq.tipo != Vfs::DIR)) {
@@ -401,16 +388,16 @@ unsigned int Vfs::escrever(unsigned int descritor, unsigned char* dados, unsigne
             while (bytes_a_escrever > 0) {
                 unsigned int qtd_copiar = bytes_a_escrever;
 
-                // caso a quantidade de bytes a escrever n�o caiba no bloco atual
+                // caso a quantidade de bytes a escrever não caiba no bloco atual
                 if (bytes_a_escrever > ((512) - offset_arq)) {
                     // copiar apenas o suficiente par completar o bloco
                     qtd_copiar = ((512) - offset_arq);
                 } else {
-                    // copiar tudo que for poss�vel
+                    // copiar tudo que for possível
                     qtd_copiar = bytes_a_escrever;
                 }
 
-                // diminuir a quantidade de bytes a escrever de acordo com o que ser� copiado
+                // diminuir a quantidade de bytes a escrever de acordo com o que será copiado
                 bytes_a_escrever -= qtd_copiar;
 
                 // caso o offset seja 0, um novo bloco deve ser adicionado ao arquivo
@@ -419,7 +406,7 @@ unsigned int Vfs::escrever(unsigned int descritor, unsigned char* dados, unsigne
                     arq.clusters.adicionar(novo_bloco);
                 }
 
-                // obtendo �ltimo bloco do arquivo
+                // obtendo último bloco do arquivo
                 Bloco& b = arq.clusters[arq.clusters.tamanho() - 1];
 
                 // copiando os dados para o bloco
@@ -446,7 +433,7 @@ unsigned int Vfs::escrever(unsigned int descritor, unsigned char* dados, unsigne
             return VFS_ARQUIVO_FECHADO;
         }
     } else {
-        // Retornando erro de arquivo n�o encontrado
+        // Retornando erro de arquivo não encontrado
         return VFS_ERR_ARQ_NAO_ENCONTRADO;
     }
 }
@@ -475,11 +462,11 @@ unsigned int Vfs::ler(unsigned int descritor, unsigned char* dados, unsigned int
                     // copiar apenas o suficiente par completar o bloco
                     qtd_copiar = ((512) - (offset_arq % 512));
                 } else {
-                    // copiar tudo que for poss�vel
+                    // copiar tudo que for possível
                     qtd_copiar = bytes_a_ler;
                 }
 
-                // diminuir a quantidade de bytes a escrever de acordo com o que ser� copiado
+                // diminuir a quantidade de bytes a escrever de acordo com o que será copiado
                 bytes_a_ler -= qtd_copiar;
 
                 // obtendo bloco do arquivo
@@ -524,25 +511,25 @@ unsigned int Vfs::ler(unsigned int descritor, unsigned char* dados, unsigned int
     }
 }
 
-// Configurar posi��o dentro do arquivo no qual a pr�xima leitura/escrita deve ocorrer
+// Configurar posição dentro do arquivo no qual a próxima leitura/escrita deve ocorrer
 unsigned int Vfs::buscar(unsigned int descritor, unsigned int pos) {
     Arquivo& a = arquivos[descritor];
 
     // verificando se arquivo existe
     if (&a != NULL) {
-        // verificando se a posi��o escolhida est� dentro dos limites do arquivo
+        // verificando se a posição escolhida está dentro dos limites do arquivo
         if (pos > a.tamanho) {
             return VFS_POSICAO_INVALIDA;
         }
-        // verificando se o processo em execu��o est� com o arquivo aberto
+        // verificando se o processo em execução está com o arquivo aberto
         else if (a.aberto_por != escalonador.obter_pid_em_execucao()) {
             return VFS_SEM_PERMISSAO;
         }
-        // verificando se o arquivo est� aberto
+        // verificando se o arquivo está aberto
         else if (a.aberto_por == 0) {
             return VFS_ARQUIVO_FECHADO;
         }
-        // se a posi��o for menor que o arquivo e ele estiver aberto � poss�vel alterar o offset
+        // se a posição for menor que o arquivo e ele estiver aberto é possível alterar o offset
         else {
             a.down();
             a.offset = pos;
@@ -584,7 +571,7 @@ unsigned int Vfs::excluir(unsigned int descritor) {
         evt.param1 = 1;
         evt.param2 = descritor;
 
-        // notificando exec��o
+        // notificando execução
         char msg[100];
         memcpy(msg, (char*)&evt, sizeof(Evento));
         entregador.notificar_evento(msg, KERNEL_PORTA_VFS);
@@ -617,7 +604,7 @@ unsigned int Vfs::fechar(unsigned int descritor) {
                 evt.param1 = 2;
                 evt.param2 = descritor;
 
-                // notificando exec��o
+                // notificando execução
                 char msg[100];
                 memcpy(msg, (char*)&evt, sizeof(Evento));
                 entregador.notificar_evento(msg, KERNEL_PORTA_VFS);
@@ -634,17 +621,17 @@ unsigned int Vfs::fechar(unsigned int descritor) {
     }
 }
 
-// Adicionar n� para um arquivo em um sistema de Arquivos Externo
+// Adicionar né para um arquivo em um sistema de Arquivos Externo
 unsigned int Vfs::adicionar_no(unsigned char* nome, int tamanho, unsigned int porta_servidor,
                                unsigned int* descritor) {
     int ret, tipo, serv;
     char modo;
 
     if (tamanho == -1) {
-        modo = 'D'; // caso o tamanho seja -1, criar um diret�rio
+        modo = 'D'; // caso o tamanho seja -1, criar um diretório
         tipo = Vfs::MNT_DIR;
     } else {
-        modo = 'a'; // sen�o, criar um arquivo
+        modo = 'a'; // senão, criar um arquivo
         tipo = Vfs::MNT;
     }
 
@@ -664,7 +651,7 @@ unsigned int Vfs::adicionar_no(unsigned char* nome, int tamanho, unsigned int po
     }
 }
 
-// Torna n� externo acess�vel dentro do VFS
+// Torna né externo acessóvel dentro do VFS
 unsigned int Vfs::montar_no(unsigned int descritor) {
     // obtendo arquivo
     Arquivo& a = arquivos[descritor];
@@ -687,7 +674,7 @@ unsigned int Vfs::montar_no(unsigned int descritor) {
     }
 }
 
-// Torna n� externo inacess�vel dentro do VFS
+// Torna né externo inacessóvel dentro do VFS
 unsigned int Vfs::remover_no(unsigned int descritor) {
     // obtendo arquivo
     Arquivo& a = arquivos[descritor];
@@ -710,7 +697,7 @@ unsigned int Vfs::remover_no(unsigned int descritor) {
     }
 }
 
-// Obt�m informa��es sobre o arquivo
+// Obtém informações sobre o arquivo
 unsigned int Vfs::obter_info_arquivo(unsigned descritor, unsigned char* dados) {
     Arquivo& a = arquivos[descritor];
 

@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "irq.h"
 #include "idt.h"
 #include "Util.h"
@@ -20,21 +7,21 @@
 #include "Mensagem.h"
 #include "Vfs.h"
 
-// Fun��o para a Syscall externas, definidas em start.asm
+// Função para a Syscall externas, definidas em start.asm
 extern "C" void systemcall();
 
-// Inst�ncia da classe syscall
+// Instância da classe syscall
 Syscall syscall;
 
 // Inicializa a classe Syscall
 void Syscall::inicializar(Idt& idt) {
     num = 0;
 
-    // adicionando o endere�o da fun��o systemcall como o 80� entrada na IDT
+    // adicionando o endereço da função systemcall como o 80ª entrada na IDT
     idt.adicionar_registro(80, (unsigned)systemcall, 0x08, 0xEE);
 }
 
-// Fun��o que executa a chamanda ao sistema referente ao c�digo no registrador EAX
+// Função que executa a chamanda ao sistema referente ao código no registrador EAX
 void Syscall::chamar_systemcall(REGS* r) {
     unsigned int syscallid = r->eax;
 
@@ -110,7 +97,7 @@ void Syscall::chamar_systemcall(REGS* r) {
 void Syscall::sbrk(REGS* r) {
     volatile unsigned int end;
 
-    // obtendo thread em execu��o
+    // obtendo thread em execução
     Thread& t = escalonador.obter_thread(escalonador.obter_pid_em_execucao());
 
     // obtendo processo atual
@@ -118,16 +105,16 @@ void Syscall::sbrk(REGS* r) {
 
     dbg('h');
 
-    // aumentando a quantidade de mem�ria solicitada
+    // aumentando a quantidade de memória solicitada
     p.aumentar_heap(&end, r->ebx);
 
     dbg(end ? 'H' : 'h');
 
-    // colocando novo endere�o em eax
+    // colocando novo endereço em eax
     r->eax = end;
 }
 
-// Obter informa��es sobre o Kernel
+// Obter informações sobre o Kernel
 void Syscall::obter_info_kernel(REGS* r) {
     char* ptr_arquivo = r->ebx;
     int cod = r->ecx;
@@ -161,7 +148,7 @@ void Syscall::enviar_msg(REGS* r) {
         dbg('S');
     }
 
-    // verificando se o o ponteiro est� dentro do espa�o de endere�os do programa
+    // verificando se o o ponteiro está dentro do espaço de endereços do programa
     if (msg < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
         entregador.tratar_envio(r, pid, porta, sinalizar_recebimento, msg);
     } else {
@@ -175,7 +162,7 @@ void Syscall::enviar_msg_pid(REGS* r) {
     unsigned int pid_destino = r->ecx;
     unsigned int pid = escalonador.obter_pid_em_execucao();
 
-    // verificando se o o ponteiro est� dentro do espa�o de endere�os do programa
+    // verificando se o o ponteiro está dentro do espaço de endereços do programa
     if (msg < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
         r->eax = entregador.tratar_envio_pid(pid, pid_destino, MSG_COMUM, msg);
     } else {
@@ -188,7 +175,7 @@ void Syscall::receber_msg(REGS* r) {
     unsigned int pid = escalonador.obter_pid_em_execucao();
     int porta = r->ecx;
 
-    // verificando se o o ponteiro est� dentro do espa�o de endere�os do programa
+    // verificando se o o ponteiro está dentro do espaço de endereços do programa
     if (msg < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
         entregador.tratar_recebimento(r, pid, msg, porta);
     }
@@ -198,11 +185,11 @@ void Syscall::escutar_porta(REGS* r) {
     // definindo qual porta deve ser escutada
     unsigned int porta = r->ebx;
 
-    // verificando se o processo � um DRIVER, ou se a porta � maior que 1000
-    // as 1000 primeiras portas s�o reservadas para as IRQS e drivers
+    // verificando se o processo é um DRIVER, ou se a porta é maior que 1000
+    // as 1000 primeiras portas são reservadas para as IRQS e drivers
     if (escalonador.driver_em_execucao() || porta > 1000) {
         unsigned int pid = escalonador.obter_pid_em_execucao();
-        r->eax = entregador.adicionar_listerner(pid, porta);
+        r->eax = entregador.adicionar_listener(pid, porta);
     } else {
         r->eax = 0;
     }
@@ -221,7 +208,7 @@ void Syscall::abrir_arquivo(REGS* r) {
     // abrindo arquivo
     int ret = vfs.abrir(caminho, modo, &descritor, serv);
 
-    // colocando o descritor do arquivo em ebx, e o retorno da fun��o em eax
+    // colocando o descritor do arquivo em ebx, e o retorno da função em eax
     r->eax = ret;
 
     if (descritor == 0) {
@@ -237,7 +224,7 @@ void Syscall::ler_arquivo(REGS* r) {
     unsigned int tam = r->edx;
 
     if (buf < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
-        // chamando fun��o ler do sistema de arquivos virtual
+        // chamando função ler do sistema de arquivos virtual
         // unsigned char teste[100];
 
         int ret = vfs.ler(descritor, buf, tam);
@@ -289,7 +276,7 @@ void Syscall::obter_info_arquivo(REGS* r) {
 }
 
 void Syscall::adicionar_no(REGS* r) {
-    // apenas drivers podem executar essa fun��o
+    // apenas drivers podem executar essa função
     if (escalonador.driver_em_execucao()) {
         int tamanho = r->ecx;
         unsigned char* nome = r->ebx;
@@ -323,7 +310,7 @@ void Syscall::remover_no(REGS* r) {
     }
 }
 
-//--------------------------------GER�NCIA DE PROCESSOS-------------------------------------------
+//--------------------------------GERéNCIA DE PROCESSOS-------------------------------------------
 void Syscall::executar(REGS* r) {
     unsigned char* nome = r->ebx;
     unsigned int descritor = r->esi;
@@ -333,27 +320,27 @@ void Syscall::executar(REGS* r) {
 
     int ret = 0;
 
-    // alocando mem�ria para o array de par�metros
+    // alocando memória para o array de parâmetros
     unsigned char** cargs = (unsigned char**)kmalloc(sizeof(unsigned char*) * 10);
 
-    // separando os parametros divididos por espa�os em branco
+    // separando os parametros divididos por espaços em branco
     char* tok = strtok(args, " ");
 
-    // quando tok � nulo, final da string alcan�ado
+    // quando tok é nulo, final da string alcançado
     while (tok != NULL) {
         // tamanho do token
         int tam_param = strlen(tok) + 1;
 
-        // alocando mem�ria para mais um par�metros
+        // alocando memória para mais um parâmetros
         cargs[argc] = (char*)kmalloc(tam_param);
 
-        // copiando da string para o array de par�metros
+        // copiando da string para o array de parâmetros
         memcpy(cargs[argc], tok, tam_param);
 
-        // obtendo pr�ximo token
+        // obtendo próximo token
         tok = strtok(NULL, " ");
 
-        // incrementando contagem de par�metros
+        // incrementando contagem de parâmetros
         argc++;
     }
 
@@ -363,7 +350,7 @@ void Syscall::executar(REGS* r) {
     // adicionando um processo
     int res = escalonador.adicionar_processo(nome, imagem, Processo::USUARIO, argc, (char**)cargs);
 
-    // liberando memoria ocupada pelos par�metros
+    // liberando memoria ocupada pelos parâmetros
     for (int i = 0; i < argc; i++) {
         free(cargs[i]);
     }
@@ -376,7 +363,7 @@ void Syscall::executar(REGS* r) {
 }
 
 void Syscall::sair(REGS* r) {
-    // obtendo thread em execu��o
+    // obtendo thread em execução
     Thread& t = escalonador.obter_thread(escalonador.obter_pid_em_execucao());
 
     if (&t != NULL) {
@@ -427,7 +414,7 @@ void Syscall::criar_thread(REGS* r) {
     // obtendo ponto de entrada
     int entrada = r->ebx;
 
-    // obtendo thread em execu��o
+    // obtendo thread em execução
     Thread t = escalonador.obter_thread(escalonador.obter_pid_em_execucao());
 
     // obtendo processo referente ao PID
@@ -436,7 +423,7 @@ void Syscall::criar_thread(REGS* r) {
     r->eax = escalonador.adicionar_thread(p, entrada);
 }
 
-// Fun��o chamada a partir de start.asm em resposta a uma systemcall
+// Função chamada a partir de start.asm em resposta a uma systemcall
 extern "C" void tratar_systemcall(REGS* r) {
     down();
     syscall.chamar_systemcall(r);

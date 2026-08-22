@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #ifndef _AVL
 #define _AVL
 
@@ -19,7 +6,7 @@
 #include "Util.h"
 
 //========================================================================================================================
-//Árvore AVL
+//Ã¡rvore AVL
 
 template <class T> class Avl {
     int altura;
@@ -121,7 +108,7 @@ template <class T> static Avl<T>* Avl<T>::minimo(Avl<T>* arv) {
 }
 
 template <class T> static Avl<T>* Avl<T>::inserir(Avl<T>** arv, unsigned int indice, T elemento) {
-    // inserindo em nó  folha
+    // inserindo em nÃ³  folha
     if ((*arv) == NULL) {
         (*arv) = (Avl<T>*)malloc(sizeof(struct Avl<T>));
         (*arv)->elemento = (T*)malloc(sizeof(T));
@@ -130,11 +117,11 @@ template <class T> static Avl<T>* Avl<T>::inserir(Avl<T>** arv, unsigned int ind
         (*arv)->altura = 0;
         (*arv)->esq = (*arv)->dir = NULL;
     } else if (indice < (*arv)->indice) {
-        // inserindo na subárvore da esquerda, caso o índice a ser inserido
-        // seja menor que o índice da nó raíz da subárvore atual
+        // inserindo na subÃ¡rvore da esquerda, caso o Ã­ndice a ser inserido
+        // seja menor que o Ã­ndice da nÃ© raÃ©z da subÃ¡rvore atual
         (*arv)->esq = Avl<T>::inserir(&(*arv)->esq, indice, elemento);
 
-        // verificando se a inserção deixou a árvore desbalanceada
+        // verificando se a inserÃ§Ã£o deixou a Ã¡rvore desbalanceada
         if ((((*arv)->esq != NULL ? (*arv)->esq->altura : -1) -
              ((*arv)->dir != NULL ? (*arv)->dir->altura : -1)) == 2) {
             if (indice < (*arv)->esq->indice)
@@ -143,11 +130,11 @@ template <class T> static Avl<T>* Avl<T>::inserir(Avl<T>** arv, unsigned int ind
                 (*arv) = (*arv)->rot_dir_esq();
         }
     } else if (indice > (*arv)->indice) {
-        // inserindo na subárvore da direta, caso o índice a ser inserido
-        // seja maior que o índice da nó raíz da subárvore atual
+        // inserindo na subÃ¡rvore da direta, caso o Ã­ndice a ser inserido
+        // seja maior que o Ã­ndice da nÃ© raÃ©z da subÃ¡rvore atual
         (*arv)->dir = Avl<T>::inserir(&(*arv)->dir, indice, elemento);
 
-        // verificando se a inserção deixou a árvore desbalanceada
+        // verificando se a inserÃ§Ã£o deixou a Ã¡rvore desbalanceada
         if ((((*arv)->dir != NULL ? (*arv)->dir->altura : -1) -
              ((*arv)->esq != NULL ? (*arv)->esq->altura : -1)) == 2) {
             if (indice > (*arv)->dir->indice)

@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Sistema.h"
 #include "Util.h"
 #include "Lista.h"
@@ -23,11 +10,11 @@
 #define ATA 0
 #define ATAPI 1
 
-// Tamanho padr?o para um setor de um driver de CD-ROM
+// Tamanho padrão para um setor de um driver de CD-ROM
 #define ATAPI_TAM_SETOR 2048
 #define ATA_TAM_SETOR 512
 
-// IRQ padr?o para os drivers IDE prim?rio e secund?rio
+// IRQ padrão para os drivers IDE primário e secundário
 #define ATA_IRQ_PRIM 0x0E
 #define ATA_IRQ_SEC 0x0F
 
@@ -42,15 +29,15 @@
 #define ATA_CMD(x) (x + 7)
 #define ATA_DCR(x) (x + 0x206)
 
-// Valores v?lidos para o BUS da fun??o de leituras de setores em um driver ATAPI
+// Valores válidos para o BUS da função de leituras de setores em um driver ATAPI
 #define ATA_BUS_PRIM 0x1F0
 #define ATA_BUS_SEC 0x170
 
-// Valores v?lidos para  Driver da fun??o de leituras de setores em um driver ATAPI
+// Valores válidos para o Drive da função de leituras de setores em um driver ATAPI
 #define ATA_DRIVE_MASTER 0xA0
 #define ATA_DRIVE_SLAVE 0xB0
 
-// Macro para Delay de 400 ns necess?rio para a sele??o do driver ATA/ATAPI
+// Macro para Delay de 400 ns necessário para a seleção do driver ATA/ATAPI
 #define ATA_SEL_DELAY(bus)                                                                         \
     {                                                                                              \
         inportb(ATA_DCR(bus));                                                                     \
@@ -59,7 +46,7 @@
         inportb(ATA_DCR(bus));                                                                     \
     }
 
-// Macro para testar se o comando estorou o tempo
+// Macro para testar se o comando estourou o tempo
 #define ATA_VERIFICAR_TIMEOUT(x)                                                                   \
     if (x >= TIMEOUT) {                                                                            \
         return INVALIDO;                                                                           \
@@ -117,11 +104,11 @@ int ide_identificar3(unsigned short* buf, unsigned int bus, unsigned int drive, 
         // comando para identificar drives ATAPI
         outportb(ATA_CMD(bus), 0xA1);
     } else {
-        // par?metros errados
+        // parâmetros errados
         return ret;
     }
 
-    // delay para sele??o de novo drive
+    // delay para seleção de novo drive
     ATA_SEL_DELAY(bus);
 
     // polling
@@ -173,7 +160,7 @@ int ide_identificar2(unsigned short* buffer, unsigned int bus, unsigned int driv
         asm volatile("pause");
     };
 
-    // enviando endere?o LBA (no caso 0)
+    // enviando endereço LBA (no caso 0)
     outportb(ATA_END1(bus), 0);
     outportb(ATA_END2(bus), 0);
     outportb(ATA_END3(bus), 0);
@@ -188,7 +175,7 @@ int ide_identificar2(unsigned short* buffer, unsigned int bus, unsigned int driv
         // comando para identificar drives ATAPI
         outportb(ATA_CMD(bus), 0xA1);
     } else {
-        // par?metros errados
+        // parâmetros errados
         return 0;
     }
 
@@ -213,7 +200,7 @@ int ide_identificar2(unsigned short* buffer, unsigned int bus, unsigned int driv
     // lendo Alternate Status Port
     inportb(ATA_DCR(bus));
 
-    // lendo o STATUS register para n?o receber interrup??es
+    // lendo o STATUS register para não receber interrupções
     inportb(ATA_CMD(bus));
 
     return 1;
@@ -241,7 +228,7 @@ int ide_identificar(unsigned short* buffer, unsigned int bus, unsigned int drive
 
     ATA_VERIFICAR_TIMEOUT(cont);
 
-    // enviando endere?o LBA (no caso 0)
+    // enviando endereço LBA (no caso 0)
     outportb(ATA_END1(bus), 0);
     outportb(ATA_END2(bus), 0);
     outportb(ATA_END3(bus), 0);
@@ -256,7 +243,7 @@ int ide_identificar(unsigned short* buffer, unsigned int bus, unsigned int drive
         // comando para identificar drives ATAPI
         outportb(ATA_CMD(bus), 0xA1);
     } else {
-        // par?metros errados
+        // parâmetros errados
         return INVALIDO;
     }
 
@@ -295,7 +282,7 @@ int ide_identificar(unsigned short* buffer, unsigned int bus, unsigned int drive
     // lendo Alternate Status Port
     inportb(ATA_DCR(bus));
 
-    // lendo o STATUS register para n?o receber interrup??es
+    // lendo o STATUS register para não receber interrupções
     inportb(ATA_CMD(bus));
 
     return tipo;
@@ -341,7 +328,7 @@ void ide_inicializar() {
         driver_atapi = ATA_DRIVE_SLAVE;
     }
 
-    // escutando porta 82 para solicita??es de clientes
+    // escutando porta 82 para solicitações de clientes
     escutar_porta(82);
 
     // dados;
@@ -361,7 +348,7 @@ void ide_adicionar_solicitacoes(char* msg) {
     // convertendo mensagem para bloco
     Bloco_Ide* b = (Bloco_Ide*)msg;
 
-    // adicionando a lista de solicita??es
+    // adicionando a lista de solicitações
     solicitacoes.adicionar(*b);
 }
 
@@ -369,7 +356,7 @@ void tratar_solicitacoes() {
     int serv;
     char msg[100] = "sucesso";
 
-    // enquanto houverem solicita??es pendentes
+    // enquanto houverem solicitações pendentes
     while (solicitacoes.tamanho() > 0) {
         Bloco_Ide& b = solicitacoes[0];
 
@@ -406,7 +393,7 @@ void tratar_solicitacoes() {
             _fechar(arq);
             enviar_msg_pid(b.pid, msg);
         }
-        // c?digo 3, comando identificar
+        // código 3, comando identificar
         else if (b.codigo == 3) {
             unsigned char dados[ATA_TAM_SETOR];
             unsigned int bus, drive, tipo;
@@ -438,7 +425,7 @@ void tratar_solicitacoes() {
             enviar_msg_pid(b.pid, msg);
         }
 
-        // removendo solicita??es ap?s tratamento
+        // removendo solicitações após tratamento
         solicitacoes.remover(0);
     }
 }
@@ -488,10 +475,14 @@ int ide_selecionar_drive(unsigned int bus, unsigned int drive, unsigned int tam_
     return sucesso;
 }
 
-// L? um setor de um driver ATAPI (cd-rom)
+/*
+ * Lê um setor de um dispositivo ATAPI (ex.: CD-ROM) no LBA indicado.
+ * Monta o pacote de comando 0xA8, envia pelo barramento de dados e
+ * transfere o retorno para buffer.
+ */
 int ide_ler_setor_atapi(unsigned int bus, unsigned int drive, unsigned int lba,
                         unsigned char* buffer) {
-    // 0xA8 ? o comando para leitura de setores
+    // 0xA8 é o comando para leitura de setores
     unsigned char msg[100];
     unsigned char cmd_leitura[12] = {0xA8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     unsigned char status;
@@ -547,36 +538,21 @@ int ide_ler_setor_atapi(unsigned int bus, unsigned int drive, unsigned int lba,
     return tamanho;
 }
 
-// m?todo para ler setor ata
+/*
+ * Lê um setor ATA via LBA28 no barramento IDE indicado.
+ *
+ * Fluxo do protocolo ATA (resumo): espera BSY/DRQ livres no status; seleciona o
+ * drive (Device/Head) e aguarda ~400 ns; programa o endereço LBA e a contagem de
+ * setores; emite o comando Read Sector(s); se ABRT estiver setado no Error, o
+ * comando não é suportado. Para IRQ após cada setor, limpe nIEN no Device Control
+ * (IRQ14 no canal primário, IRQ15 no secundário). Quando DRQ=1 e BSY=0, leia o
+ * setor em palavras de 16 bits (IN/INSW). Ao terminar, leia o Alternate Status
+ * (pode ignorar o valor) e o Status — a leitura do Status limpa INTRQ.
+ *
+ * Ref.: especificação ATA/ATAPI (registros de status, Device/Head, nIEN, LBA28).
+ */
 int ide_ler_setor_ata(unsigned int bus, unsigned int drive, unsigned int lba,
                       unsigned char* buffer) {
-    /*
-        1) Read the status register of the primary or the secondary IDE controller.
-        2) The BSY and DRQ bits must be zero if the controller is ready.
-        3) Set the DEV bit to 0 for Drive0 and to 1 for Drive1 on the selected IDE controller using
-       the Device/Head register and wait for approximately 400 nanoseconds using some NOP perhaps.
-        4) Read the status register again.
-        5) The BSY and DRQ bits must be 0 again for you to know that the IDE controller and the
-       selected IDE drive are ready. 6) Write the LBA28 address to the designated IDE registers. 7)
-       Set the Sector count using the Sector Count register. 8) Issue the Read Sector(s) command. 9)
-       Read the Error register. If the ABRT bit is set then the Read Sector(s) command is not
-       supported for that IDE drive. If the ABRT bit is not set, continue to the next step. 10) If
-       you want to receive interrupts after reading each sector, clear the nIEN bit in the Device
-       Control register. If you do not clear this bit then interrupts will not be generated after
-       the reading of each sector which might cause an infinite loop if you are waiting for them.
-       The Primary IDE Controller will generate IRQ14 and the secondary IDE controller generates
-       IRQ 15. 11) Read the Alternate Status Register (you may even ignore the value that is read)
-        12) Read the Status register for the selected IDE Controller.
-        13) Whenever a sector of data is ready to be read from the Data Register, the BSY bit in the
-       status register will be set to 0 and DRQ to 1 so you might want to wait until those bits are
-       set to the mentioned values before attempting to read from the drive. 14) Read one sector
-       from the IDE Controller 16-bits at a time using the IN or the INSW instructions. 15) See if
-       you have to read one more sector. If yes, repeat from step 11 again. 16) If you don't need to
-       read any more sectors, read the Alternate Status Register and ignore the byte that you read.
-        17) Read the status register. When the status register is read, the IDE Controller will
-       negate the INTRQ and you will not have pending IRQs waiting to be detected. This is a MUST to
-       read the status register when you are done reading from IDE ports.
-    */
 
     int sucesso = 1, status;
 
@@ -594,7 +570,7 @@ int ide_ler_setor_ata(unsigned int bus, unsigned int drive, unsigned int lba,
         asm volatile("pause");
     };
 
-    // enviando endere?o LBA
+    // enviando endereço LBA
     outportb(ATA_END1(bus), lba);
     outportb(ATA_END2(bus), lba >> 8);
     outportb(ATA_END3(bus), lba >> 16);
@@ -626,40 +602,24 @@ int ide_ler_setor_ata(unsigned int bus, unsigned int drive, unsigned int lba,
     // lendo Alternate Status Port
     inportb(ATA_DCR(bus));
 
-    // lendo o STATUS register para n?o receber interrup??es
+    // lendo o STATUS register para não receber interrupções
     inportb(ATA_CMD(bus));
 
     return 1;
 }
 
-// m?todo para escrever em setor
+/*
+ * Escreve um setor ATA via LBA28 no barramento IDE indicado.
+ *
+ * Mesmo preparo do protocolo de leitura (BSY/DRQ, seleção do drive, LBA28,
+ * Sector Count). Emite Write Sector(s); trata ABRT no Error; aguarda DRQ e
+ * grava o setor em palavras de 16 bits. Ao final, leia Alternate Status e Status
+ * para limpar INTRQ (IRQ14/IRQ15 conforme o canal).
+ *
+ * Ref.: especificação ATA/ATAPI (registros de status, Device/Head, nIEN, LBA28).
+ */
 int ide_escrever_setor_ata(unsigned int bus, unsigned int drive, unsigned int lba,
                            unsigned char* buffer) {
-    /*
-1) Read the status register of the primary or the secondary IDE controller.
-2) The BSY and DRQ bits must be zero if the controller is ready.
-3) Set the DEV bit to 0 for Drive0 and to 1 for Drive1 on the selected IDE controller using the
-Device/Head register and wait for approximately 400 nanoseconds using some NOP perhaps. 4) Read the
-status register again. 5) The BSY and DRQ bits must be 0 again for you to know that the IDE
-controller and the selected IDE drive are ready. 6) Write the LBA28 address to the designated IDE
-registers. 7) Set the Sector count using the Sector Count register. 8) Issue the Read Sector(s)
-command. 9) Read the Error register. If the ABRT bit is set then the Read Sector(s) command is not
-supported for that IDE drive. If the ABRT bit is not set, continue to the next step. 10) If you want
-to receive interrupts after reading each sector, clear the nIEN bit in the Device Control register.
-If you do not clear this bit then interrupts will not be generated after the reading of each sector
-which might cause an infinite loop if you are waiting for them. The Primary IDE Controller will
-generate IRQ14 and the secondary IDE controller generates IRQ 15. 11) Read the Alternate Status
-Register (you may even ignore the value that is read) 12) Read the Status register for the selected
-IDE Controller. 13) Whenever a sector of data is ready to be read from the Data Register, the BSY
-bit in the status register will be set to 0 and DRQ to 1 so you might want to wait until those bits
-are set to the mentioned values before attempting to read from the drive. 14) Read one sector from
-the IDE Controller 16-bits at a time using the IN or the INSW instructions. 15) See if you have to
-read one more sector. If yes, repeat from step 11 again. 16) If you don't need to read any more
-sectors, read the Alternate Status Register and ignore the byte that you read. 17) Read the status
-register. When the status register is read, the IDE Controller will negate the INTRQ and you will
-not have pending IRQs waiting to be detected. This is a MUST to read the status register when you
-are done reading from IDE ports.
-*/
 
     int sucesso = 1, status;
 
@@ -677,7 +637,7 @@ are done reading from IDE ports.
         asm volatile("pause");
     };
 
-    // enviando endere?o LBA
+    // enviando endereço LBA
     outportb(ATA_END1(bus), lba);
     outportb(ATA_END2(bus), lba >> 8);
     outportb(ATA_END3(bus), lba >> 16);
@@ -713,7 +673,7 @@ are done reading from IDE ports.
     // lendo Alternate Status Port
     inportb(ATA_DCR(bus));
 
-    // lendo o STATUS register para n?o receber interrup??es
+    // lendo o STATUS register para não receber interrupções
     inportb(ATA_CMD(bus));
 
     return 1;

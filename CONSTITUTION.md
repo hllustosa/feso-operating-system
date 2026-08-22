@@ -33,3 +33,26 @@ Manter:
 
 - `IRQ`, `CR3`, `ELF`, `VFS`
 - `Avl` (nome do algoritmo)
+
+---
+
+## Regra 2 — Comentários, encoding e cabeçalhos
+
+**Encoding:** arquivos-fonte usam **UTF-8**. Comentários não podem ter caracteres inválidos, `?` no lugar de acentos (`fun??o`, `v?lidos`) nem mojibake (`estÃ£o`, `m�todo`).
+
+**Idioma e qualidade:** comentários em português brasileiro, com gramática correta e texto preciso. Jargão técnico em inglês segue a Regra 1. Quando o fluxo vier de especificação externa (ex.: ATA/ATAPI), resumir com clareza e citar a referência se ajudar.
+
+**Formato dentro de função/método:** apenas comentários de linha com `//`.
+
+**Formato de blocos longos:** antes da declaração da função (não dentro do corpo), no estilo:
+
+```text
+/*
+ * Cada linha começa com espaço-asterisco.
+ * Texto em português, claro e objetivo.
+ */
+```
+
+**Doxygen:** onde a API já usa `/*!` ou `/**`, manter o marcador; só corrigir encoding e texto.
+
+**Licença nos fontes:** não colocar cabeçalho GPL (nem outro bloco de licença) no topo dos arquivos. O arquivo começa direto no `#include`, guard ou código.

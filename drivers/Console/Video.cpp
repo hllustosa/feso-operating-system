@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Util.h"
 #include "Sistema.h"
 #include "Sistimer.h"
@@ -24,11 +11,11 @@
 #define PRIM_COLUNA 0
 #define MEMORIA_VIDEO 0xC00B8000
 
-// ponteiro para a memùria do video
+// ponteiro para a mem√≥ria do video
 unsigned short* textmemptr = (unsigned short*)MEMORIA_VIDEO;
 unsigned short* double_buffer;
 
-// varùaveis de controle do cliente
+// vari√°veis de controle do cliente
 int atributo = VID_COLOR_BRANCO;
 int cursor_habilitado = 0;
 int mover_cursor_auto = 1;
@@ -37,7 +24,7 @@ int csr_x = 0, csr_y = 0;
 char vid_arquivo_out[50];
 char terminal_backup[50];
 
-//--------------------------------INICIALIZAùùO-------------------------------------------
+//--------------------------------INICIALIZA√á√ÉO-------------------------------------------
 void clock() {
     Relogio r;
     char num[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
@@ -80,21 +67,20 @@ void vid_inicializar() {
         vid_imp_char(mensagem_topo[i], i, 0);
     }
 
-    // retornando a cor padrùo
+    // retornando a cor padr√£o
     vid_config_color(VID_COLOR_BRANCO, VID_COLOR_PRETO);
 
-    // alocando memùria para o buffer duplo
+    // alocando mem√≥ria para o buffer duplo
     double_buffer = (unsigned short*)malloc(sizeof(short) * MAX_COLUNAS * MAX_LINHAS);
 
-    /* clock thread disabled while debugging shell I/O
-    criar_thread(clock);
-    */
+    // Thread do clock desabilitada enquanto depuramos I/O do shell
+    // criar_thread(clock);
 }
 
 //--------------------------------CARREGAMENTO E SALVAMENTO DE
 // TERMINAIS-------------------------------------------
 void vid_recuperar_status(Vid_Status* status) {
-    // carregando valores nas variùveis
+    // carregando valores nas vari√°veis
     status->atributo = atributo;
     status->cursor_habilitado = cursor_habilitado;
     status->mover_cursor_auto = mover_cursor_auto;
@@ -115,7 +101,7 @@ void vid_recuperar_status(Vid_Status* status) {
 void vid_alterar_processo_foreground(Vid_Status* status) {
     // if(vid_pid_foreground != status->vid_pid_foreground)
     //{
-    // carregando valores nas variùveis
+    // carregando valores nas vari√°veis
     atributo = status->atributo;
     cursor_habilitado = status->cursor_habilitado;
     mover_cursor_auto = status->mover_cursor_auto;
@@ -136,7 +122,7 @@ void vid_alterar_processo_foreground(Vid_Status* status) {
 }
 
 void vid_mudar_para_background(Vid_Status* status, Vid_Status* status_background) {
-    // altera ponteiro da memùria do vùdeo
+    // altera ponteiro da mem√≥ria do v√©deo
     textmemptr = double_buffer;
 
     // salva dados em status
@@ -150,7 +136,7 @@ void vid_mudar_para_background(Vid_Status* status, Vid_Status* status_background
     memcpy(status->terminal_backup, terminal_backup, strlen(terminal_backup) + 1);
 
     // coloca dados do cliente em background
-    // carregando valores nas variùveis
+    // carregando valores nas vari√°veis
     atributo = status_background->atributo;
     cursor_habilitado = status_background->cursor_habilitado;
     mover_cursor_auto = status_background->mover_cursor_auto;
@@ -188,7 +174,7 @@ void vid_mudar_para_foreground(Vid_Status* status, Vid_Status* status_background
     }
     fechar(arq);
 
-    // restaura informaùùes do processo em foreground
+    // restaura informa√ß√µes do processo em foreground
     textmemptr = MEMORIA_VIDEO;
 
     atributo = status->atributo;
@@ -253,10 +239,10 @@ void vid_atender_solicitacao(int cod, char* out, int param1, int param2, int tam
     }
 }
 
-//--------------------------------FUNùùES DE CONFIGURAùùO-------------------------------------------
+//--------------------------------FUN√á√ïES DE CONFIGURA√á√ÉO-------------------------------------------
 void vid_mover_cursor(short x, short y) {
     if (cursor_habilitado) {
-        // Calculando o endereùo de memùria para uma posiùùo x e y na tela
+        // Calculando o endere√ßo de mem√≥ria para uma posi√ß√£o x e y na tela
         unsigned int temp = y * 80 + x;
         outportb(0x3D4, 14);
         outportb(0x3D5, temp >> 8);
@@ -286,7 +272,7 @@ void vid_habilitar_cursor(short estado) {
     // salvando estado do cursor
     cursor_habilitado = estado;
 
-    // lendo a quantidade mùxima de linhas por caractere
+    // lendo a quantidade m√©xima de linhas por caractere
     outportb(0x3D4, 0x09);
 
     // obtendo valor para configurar tamanho do cursor
@@ -302,7 +288,7 @@ void vid_habilitar_cursor(short estado) {
         outportb(0x3D5, maxlines | 0x10);
     }
 
-    // atualizando posiùùo do cursor
+    // atualizando posi√ß√£o do cursor
     vid_mover_cursor(csr_x, csr_y);
 }
 
@@ -311,7 +297,7 @@ void vid_config_color(short cor_texto, short cor_background) {
     atributo = (cor_background << 4) | (cor_texto & 0x0F);
 }
 
-// altera a cor do fundo de um posiùùo especifica na tela, sem modificar o caractere
+// altera a cor do fundo de um posi√ß√£o especifica na tela, sem modificar o caractere
 void vid_alterar_cor_fundo(short cor, int x, int y) {
     short aux;
     unsigned short* pos = textmemptr + (y * MAX_COLUNAS + x);
@@ -329,7 +315,7 @@ void vid_alterar_cor_fundo(short cor, int x, int y) {
     *pos = aux | cor;
 }
 
-// altera a cor da fonte de um posiùùo especifica na tela, sem modificar o caractere
+// altera a cor da fonte de um posi√ß√£o especifica na tela, sem modificar o caractere
 void vid_alterar_cor_fonte(short cor, int x, int y) {
     short aux;
     unsigned short* pos = textmemptr + (y * MAX_COLUNAS + x);
@@ -353,9 +339,9 @@ void vid_scroll(int* y) {
 
     branco = 0x20 | (VID_COLOR_BRANCO << 8);
 
-    // caso o valor de y seja maior que a mùximo de linhas
+    // caso o valor de y seja maior que a m√°ximo de linhas
     if (*y >= MAX_LINHAS) {
-        // variùvel temp armazena quantas linhas a mais foram adicionadas
+        // vari√°vel temp armazena quantas linhas a mais foram adicionadas
         temp = *y - MAX_LINHAS + 2;
 
         // copia os dados de uma linha, para a linha superior
@@ -363,15 +349,15 @@ void vid_scroll(int* y) {
                (unsigned char*)(textmemptr + temp * MAX_COLUNAS),
                (MAX_LINHAS - temp) * MAX_COLUNAS * 2);
 
-        // limpa a ùltima linha
+        // limpa a √∫ltima linha
         memsetw(textmemptr + (MAX_LINHAS - 1) * MAX_COLUNAS, branco, MAX_COLUNAS);
 
-        // y recebe o valor da ùltima linha
+        // y recebe o valor da √∫ltima linha
         *y = MAX_LINHAS - 1;
     }
 }
 
-//--------------------------------FUNùùES DE IMPRESSùO-------------------------------------------
+//--------------------------------FUN√á√ïES DE IMPRESS√≥O-------------------------------------------
 // imprime uma string na tela
 void vid_imprimir_string(char* texto, int tam) {
     mover_cursor_auto = 0;
@@ -383,7 +369,7 @@ void vid_imprimir_string(char* texto, int tam) {
     mover_cursor_auto = 1;
 }
 
-// imprime uma string na tela na posiùùo especificada
+// imprime uma string na tela na posi√ß√£o especificada
 void vid_imprimir_string_pos(char* texto, int tam, int x, int y) {
     if ((x >= PRIM_COLUNA) && (x < MAX_COLUNAS) && (y >= PRIM_LINHA) && (y < MAX_COLUNAS)) {
         csr_x = x;
@@ -392,90 +378,90 @@ void vid_imprimir_string_pos(char* texto, int tam, int x, int y) {
     }
 }
 
-// imprime um caractere na tela na posiùùo especificada
+// imprime um caractere na tela na posi√ß√£o especificada
 void vid_imp_char(unsigned char c, int x, int y) {
     // montando atributos
     unsigned att = atributo << 8;
 
-    // calculando posiùùo em que o caractere serù impresso
+    // calculando posi√ß√£o em que o caractere ser√° impresso
     unsigned short* pos = textmemptr + (y * MAX_COLUNAS + x);
 
-    // colocando caractere e atributos na posiùùo desejada
+    // colocando caractere e atributos na posi√ß√£o desejada
     *pos = c | att;
 }
 
 void vid_limpar_linha(unsigned int caracteres) {
     for (int i = 0; i < caracteres; i++) {
-        // caso primeiro caractere da linha nùo tenha sido alcanùado
+        // caso primeiro caractere da linha n√£o tenha sido alcan√ßado
         if (csr_x != PRIM_COLUNA) {
-            // decrementa posiùùo na linha
+            // decrementa posi√ß√£o na linha
             csr_x--;
         }
-        // primeira posiùùo da linha, mas nùo na primeira linha
+        // primeira posi√ß√£o da linha, mas n√£o na primeira linha
         else if (csr_y != PRIM_LINHA) {
             // volta para o final da linha anterior
             csr_x = MAX_COLUNAS - 1;
             csr_y--;
         }
     }
-    // coloca o espaùo vazio na posiùùo atual
+    // coloca o espa√ßo vazio na posi√ß√£o atual
     vid_imp_char(' ', csr_x, csr_y);
 
     // copia todos os dados da tela, uma caracatere para a direta
-    // a partir da posiùùo do csr_x e do csr_y atual
+    // a partir da posi√ß√£o do csr_x e do csr_y atual
     unsigned short* pos = textmemptr + (csr_y * MAX_COLUNAS + csr_x);
     memcpy((unsigned char*)pos, (unsigned char*)(pos + 1),
            MAX_COLUNAS * MAX_LINHAS * sizeof(short));
     // testando o o cursor para verificar se ele chegou ao final da linha
     if (csr_x >= MAX_COLUNAS) {
-        // retorna a primeira posiùùo da linha
+        // retorna a primeira posi√ß√£o da linha
         csr_x = PRIM_COLUNA;
-        // coloca o cursor na prùxima linha
+        // coloca o cursor na pr√≥xima linha
         csr_y++;
     }
-    // move a tela em caso de impressùo de apenas um caractere
-    // caso uma string seja impresa, nùo se deve alterar a posiùùo
-    // do cursor apùs impressùo de cada caractere, pois resulta em perda
-    // de desempenho. Alterar a posiùùo do caractere ù uma operaùùo demorada
+    // move a tela em caso de impress√£o de apenas um caractere
+    // caso uma string seja impresa, n√£o se deve alterar a posi√ß√£o
+    // do cursor ap√≥s impress√£o de cada caractere, pois resulta em perda
+    // de desempenho. Alterar a posi√ß√£o do caractere √© uma opera√ß√£o demorada
     // if(mover_cursor_auto) vid_mover_cursor(csr_x, csr_y);
 }
 
 // imprime um caractere na tela
 void vid_imp_char(unsigned char c) {
-    // Faixa de Caracteres imprimùveis
+    // Faixa de Caracteres imprim√©veis
     if ((c >= ' ') && (c <= 127)) {
         vid_imp_char(c, csr_x, csr_y);
         csr_x++;
     } else if (c == BACKSPACE) // Backspace pressionado
     {
-        // caso primeiro caractere da linha nùo tenha sido alcanùado
+        // caso primeiro caractere da linha n√£o tenha sido alcan√ßado
         if (csr_x != PRIM_COLUNA) {
-            // decrementa posiùùo na linha
+            // decrementa posi√ß√£o na linha
             csr_x--;
         }
-        // primeira posiùùo da linha, mas nùo na primeira linha
+        // primeira posi√ß√£o da linha, mas n√£o na primeira linha
         else if (csr_y != PRIM_LINHA) {
             // volta para o final da linha anterior
             csr_x = MAX_COLUNAS - 1;
             csr_y--;
         }
 
-        // coloca o espaùo vazio na posiùùo atual
+        // coloca o espa√ßo vazio na posi√ß√£o atual
         vid_imp_char(' ', csr_x, csr_y);
 
         // copia todos os dados da tela, uma caracatere para a direta
-        // a partir da posiùùo do csr_x e do csr_y atual
+        // a partir da posi√ß√£o do csr_x e do csr_y atual
         unsigned short* pos = textmemptr + (csr_y * MAX_COLUNAS + csr_x);
         memcpy((unsigned char*)pos, (unsigned char*)(pos + 1),
                MAX_COLUNAS * MAX_LINHAS * sizeof(short));
     } else if (c == SETA_ESQ) // Seta para esquerda pressionada
     {
-        // se nùo estiver na primeira posiùùo da linha
+        // se n√£o estiver na primeira posi√ß√£o da linha
         if (csr_x != PRIM_COLUNA) {
-            // decrementa posiùùo na linha
+            // decrementa posi√ß√£o na linha
             csr_x--;
         }
-        // primeira posiùùo da linha, mas nùo na primeira linha
+        // primeira posi√ß√£o da linha, mas n√£o na primeira linha
         else if (csr_y != PRIM_LINHA) {
             // volta para o final da linha anterior
             csr_x = MAX_COLUNAS - 1;
@@ -483,44 +469,44 @@ void vid_imp_char(unsigned char c) {
         }
     } else if (c == SETA_DIR) // Seta para direita pressionada
     {
-        // avanùa uma posiùùo na linha
+        // avan√©a uma posi√ß√£o na linha
         csr_x++;
     } else if (c == TAB) // tab pressionado
     {
         csr_x = (csr_x + 8) & ~(8 - 1);
     } else if (c == '\r' || c == HOME) // home pressionado
     {
-        // volta a primeira posiùùo na linha
+        // volta a primeira posi√ß√£o na linha
         csr_x = PRIM_COLUNA;
     } else if (c == DEL) // Del pressionado
     {
-        // envia todos os caracteres uma posiùùo para a esquerda
+        // envia todos os caracteres uma posi√ß√£o para a esquerda
         unsigned short* pos = textmemptr + (csr_y * MAX_COLUNAS + csr_x);
         memcpy((unsigned char*)pos, (unsigned char*)(pos + 1),
                MAX_COLUNAS * MAX_LINHAS * sizeof(short));
     } else if (c == '\n' || c == ENTER) // enter pressionado
     {
-        // retorna a primeira posiùùo da linha
+        // retorna a primeira posi√ß√£o da linha
         csr_x = PRIM_COLUNA;
-        // coloca o cursor na prùxima linha
+        // coloca o cursor na pr√≥xima linha
         csr_y++;
     }
 
     // testando o o cursor para verificar se ele chegou ao final da linha
     if (csr_x >= MAX_COLUNAS) {
-        // retorna a primeira posiùùo da linha
+        // retorna a primeira posi√ß√£o da linha
         csr_x = PRIM_COLUNA;
-        // coloca o cursor na prùxima linha
+        // coloca o cursor na pr√≥xima linha
         csr_y++;
     }
 
-    // rola a tela para baixo se necessùrio
+    // rola a tela para baixo se necess√°rio
     vid_scroll(&csr_y);
 
-    // move a tela em caso de impressùo de apenas um caractere
-    // caso uma string seja impresa, nùo se deve alterar a posiùùo
-    // do cursor apùs impressùo de cada caractere, pois resulta em perda
-    // de desempenho. Alterar a posiùùo do caractere ù uma operaùùo demorada
+    // move a tela em caso de impress√£o de apenas um caractere
+    // caso uma string seja impresa, n√£o se deve alterar a posi√ß√£o
+    // do cursor ap√≥s impress√£o de cada caractere, pois resulta em perda
+    // de desempenho. Alterar a posi√ß√£o do caractere √© uma opera√ß√£o demorada
     if (mover_cursor_auto) {
         vid_mover_cursor(csr_x, csr_y);
     }
@@ -528,7 +514,7 @@ void vid_imp_char(unsigned char c) {
 
 // imprime um caractere na tela sem alterar a cor atual do fundo
 void vid_imp_char_cor(unsigned char c, int x, int y) {
-    // calculando posiùùo em que o caractere serù impresso
+    // calculando posi√ß√£o em que o caractere ser√° impresso
     short aux;
     unsigned short* pos = textmemptr + (y * MAX_COLUNAS + x);
 
@@ -542,7 +528,7 @@ void vid_imp_char_cor(unsigned char c, int x, int y) {
     *pos = c | aux;
 }
 
-//--------------------------------FUNùùES DE LEITURA E ESCRITA NA MEMùRIA DE
+//--------------------------------FUN√á√ïES DE LEITURA E ESCRITA NA MEM√©RIA DE
 // VIDEO-------------------------------------------
 void vid_ler_video_mem(char* arq, int x1, int y1, int x2, int y2) {
     // incrementado valores de y

@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Sistimer.h"
 #include "Sistema.h"
 #include "Util.h"
@@ -20,7 +7,7 @@ static unsigned long int proximo = 1; // usado pelo rand
 void esperar(int milisegundos) {
     unsigned char msg[100];
 
-    // criando bloco de comunicação com o servidor
+    // criando bloco de comunicaÃ§Ã£o com o servidor
     Bloco_Timer b;
     b.codigo = 1;
     b.pid = obter_pid();
@@ -34,7 +21,7 @@ void esperar(int milisegundos) {
 void obter_relogio(Relogio& r) {
     unsigned char msg[100];
 
-    // criando bloco de comunicação com o servidor
+    // criando bloco de comunicaÃ§Ã£o com o servidor
     Bloco_Timer b;
     b.codigo = 2;
     b.pid = obter_pid();
@@ -50,7 +37,7 @@ double pit() {
     double retorno;
     unsigned char msg[100];
 
-    // criando bloco de comunicação com o servidor
+    // criando bloco de comunicaÃ§Ã£o com o servidor
     Bloco_Timer b;
     b.codigo = 3;
     b.pid = obter_pid();

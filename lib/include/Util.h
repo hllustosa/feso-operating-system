@@ -1,23 +1,10 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #ifndef _UTILIDADES
 #define _UTILIDADES
 
 #define TRUE 1
 #define NULL 0
 
-// biblioteca padr„o
+// biblioteca padr√£o
 unsigned char* memcpy(unsigned char*, unsigned char*, int);
 unsigned char* memset(unsigned char*, unsigned char, int);
 unsigned short* memsetw(unsigned short*, unsigned short, int);
@@ -38,7 +25,7 @@ unsigned short inportw(unsigned short port);
 void outportsw(unsigned short port, const void* addr, int cnt);
 void inportsw(unsigned short port, void* addr, int cnt);
 
-// convers„o de dados
+// convers√£o de dados
 char* ftoa(double valor);
 double strtod(const char* str, char** endptr);
 int atoi(const char* c);

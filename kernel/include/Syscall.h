@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #ifndef _SYSCALL
 #define _SYSCALL
 
@@ -48,7 +35,7 @@ entregador.tratar_recebimento   escalonador.obter_mensagem   escalonador.acordar
 escalonador.colocar_thread_atual_em_espera   escalonador.executar_prox_thread    | | escutar_porta
 |    Aloca   uma porta para uma thread. De forma   que as mensagens enviadas para porta são
 encaminhadas à thread. |    -EAX   =5   -EBX=   porta |    EAX   = retorno da função receber_msg |
-entregador.adicionar_listerner   entregador.notificar_evento | |    abrir_arquivo         |    Abre
+entregador.adicionar_listener   entregador.notificar_evento | |    abrir_arquivo         |    Abre
 um arquivo para edição, ou cria o arquivo caso ele não exista. Comportamento   condicionada por
 parâmetros. |    -EAX   =6   -EBX=   caminho do arquivo   -ECX   = modo de abertura   -EDX   =
 ponteiro para onde ficará armazenado o pid do servidor |    -EAX   = retorno da função vfs.abrir

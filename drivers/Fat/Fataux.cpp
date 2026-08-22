@@ -19,13 +19,13 @@
 #include "Sistimer.h"
 #include "Fat.h"
 
-//---------------FunÁıes Auxiliares-------------------------------
+//---------------Fun√ß√µes Auxiliares-------------------------------
 // calcula o setor real que um cluster de dados ocupa no disco
 unsigned int calcular_setor_absoluto(unsigned int cluster) {
     return cluster - 2 + primeiro_setor_dados;
 }
 
-// obtem o prÛximo cluster livre na FAT
+// obtem o pr√≥ximo cluster livre na FAT
 unsigned int obter_prox_cluster_livre() {
     unsigned int cluster_livre;
     unsigned int valor;
@@ -41,34 +41,34 @@ unsigned int obter_prox_cluster_livre() {
             break;
     }
 
-    // atualiza posiÁ„o do prÛximo possÌvel cluster livre
+    // atualiza posi√ß√£o do pr√≥ximo poss√≠vel cluster livre
     fat_info.prox_cluster_livre = i + 1;
 
     // atualiza FAT info no disco
     salvar_fatinfo();
 
-    // retorna o n˙mero do prÛximo cluster livre
+    // retorna o n√∫mero do pr√≥ximo cluster livre
     return i;
 }
 
-// carrega diretorio raiz do disco para a memÛria
+// carrega diretorio raiz do disco para a mem√≥ria
 void carregar_diretorio_raiz() {
     diretorio_raiz.limpar();
 
     int encontrou_ultima_entrada = 0, serv, ret;
     entrada_diretorio_t ent;
 
-    // abrindo arquivo do diretÛrio raiz
+    // abrindo arquivo do diret√≥rio raiz
     abrir_arquivo("", "/dev/hdd_root");
 
     // abrindo arquivo no vfs
     int descritor = _abrir("/dev/hdd_root", 'A', &serv);
 
     do {
-        // lendo entrada do diretÛrio padr„o
+        // lendo entrada do diret√≥rio padr√£o
         ret = ler(descritor, (char*)&ent, sizeof(entrada_diretorio_t));
 
-        // caso n„o tenha nome, o registro È o ˙ltimo do diretÛrio
+        // caso n√£o tenha nome, o registro √© o √∫ltimo do diret√≥rio
         if (ent.dir_nome[0] != '\0') {
             diretorio_raiz.adicionar(ent);
         } else {
@@ -76,7 +76,7 @@ void carregar_diretorio_raiz() {
             break;
         }
 
-        // para ao encontrar ˙ltima entrada no diretÛrio
+        // para ao encontrar √∫ltima entrada no diret√≥rio
         if (encontrou_ultima_entrada) {
             break;
         }
@@ -93,8 +93,8 @@ void salvar_diretorio_raiz() {
     Lista<Cluster> arq_aux;
     int serv;
 
-    // Adicionando uma nova entrada no diretÛrio para indicar ˙ltima entrada
-    dir_final.dir_nome[0] = '\0'; // Primeiro char do nome = 0x00 indica ˙ltima entrada
+    // Adicionando uma nova entrada no diret√≥rio para indicar √∫ltima entrada
+    dir_final.dir_nome[0] = '\0'; // Primeiro char do nome = 0x00 indica √∫ltima entrada
     diretorio_raiz.adicionar(dir_final);
 
     // entrada_diretorio_t * caux = (entrada_diretorio_t *)
@@ -115,17 +115,17 @@ void salvar_diretorio_raiz() {
 
     _fechar(descritor);
 
-    // salvando informaÁıes sobre a pasta no disco
+    // salvando informa√ß√µes sobre a pasta no disco
     salvar_arquivo("", "/dev/hdd_root");
 
-    // liberando memÛria
+    // liberando mem√≥ria
     free(caux);
 
     // removendo o registro em branco inserido no final
     diretorio_raiz.remover(diretorio_raiz.tamanho() - 1);
 }
 
-// carrega os dados da FAT32 para a memÛria
+// carrega os dados da FAT32 para a mem√≥ria
 void carregar_fat32() {
     fat_ler_setor(setor_boot, 0);
     fat_BS* bsaux = (fat_BS*)setor_boot;
@@ -139,7 +139,7 @@ void carregar_fat32() {
     fat_ler_setor(setor_boot, bs.secao_extendida.fat_info);
     memcpy((char*)&fat_info, setor_boot, sizeof(fat_info));
 
-    // calculando informaÁıes
+    // calculando informa√ß√µes
     primeiro_setor_dados =
         bs.qtd_setores_reservados + (bs.qtd_tabelas * bs.secao_extendida.tam_tabela_32);
     primeiro_setor_fat = bs.qtd_setores_reservados;
@@ -185,21 +185,21 @@ void formatar_fat32() {
                        ((256 + bs.qtd_tabelas) / 2); // Tamanho da Tabela FAT em clusters
     ex.ext_flags = 0x00;                             // Flags (controle de FAT espelho?)
     ex.fat_versao = 0x00;                            // Versao do FAT, colocar 0
-    ex.cluster_raiz = 2; // Aponta para o primeiro cluster ocupado pelo diretÛrio raiz
+    ex.cluster_raiz = 2; // Aponta para o primeiro cluster ocupado pelo diret√≥rio raiz
     ex.fat_info =
-        1; // O n˙mero do setor em que est· localizada a estrutura FSINFO(geralmente o valor È 1)
-    ex.backup_BS_setor = 0; // Aponta para a setor em que est· localizada a copia do setor de boot.
+        1; // O n√∫mero do setor em que est√° localizada a estrutura FSINFO(geralmente o valor √© 1)
+    ex.backup_BS_setor = 0; // Aponta para a setor em que est√° localizada a copia do setor de boot.
                             // (Valor recomendado 6)
     memset(ex.reservado_0, 0,
-           sizeof(ex.reservado_0)); //¡rea reservada para futuras expansıes do formato
-    ex.num_drive = 0x80;            // N˙mero do Drive (0x80 para HDs e 0x00 para disquetes)
+           sizeof(ex.reservado_0)); //√Årea reservada para futuras expans√µes do formato
+    ex.num_drive = 0x80;            // N√∫mero do Drive (0x80 para HDs e 0x00 para disquetes)
     memset(&ex.reservado_1, 0, sizeof(ex.reservado_1)); // Campo reservado (deixar em 0)
-    ex.boot_ass = 0x29; // Assinatura de boot (0x29).Indica que os prÛximos 3 valores est„o
+    ex.boot_ass = 0x29; // Assinatura de boot (0x29).Indica que os pr√≥ximos 3 valores est√£o
                         // presentes
-    ex.volume_id = 1; // N˙mero de sÈrie do volume. Gerado a partir da combinaÁ„o da data e hora em
+    ex.volume_id = 1; // N√∫mero de s√©rie do volume. Gerado a partir da combina√ß√£o da data e hora em
                       // um valor de 32bits
     unsigned char no_mame[8] = {'N', 'O', ' ', 'N', 'A', 'M', 'E', '\0'};
-    // memcpy(ex.rotulo_volume,no_mame,7);//Nome volume. Valor padr„o "NO NAME"
+    // memcpy(ex.rotulo_volume,no_mame,7);//Nome volume. Valor padr√£o "NO NAME"
     unsigned char fat[4] = {'F', 'A', 'T', '\0'};
     // memcpy(ex.tipo_sistema ,fat,3);//String com o nome do sistema de arquivos. (FAT12, FAT16,
     // FAT)
@@ -224,8 +224,8 @@ void formatar_fat32() {
     fat_info.fat_info_ass2 = 0x61417272; // Segunda assinatura da estrutura, valor(0x61417272)
     fat_info.qtd_cluster_livres =
         num_total_clusters - primeiro_setor_dados; // Qtd de clusters livres no disco. Colocar em
-                                                   // 0xFFFFFFFF//carregando dados na memÛria
-    fat_info.prox_cluster_livre = 2;               // Local do prÛximo cluster livre
+                                                   // 0xFFFFFFFF//carregando dados na mem√≥ria
+    fat_info.prox_cluster_livre = 2;               // Local do pr√≥ximo cluster livre
     fat_info.fat_info_final = 0xAA550000; // Assinatura final da estrutura valor (0xAA550000.)
                                           // //colocando 0 nas entradas da FAT
     salvar_fatinfo();
@@ -236,21 +236,21 @@ void formatar_fat32() {
         fat_escrever_setor((unsigned char*)info_identificar, i);
     }
 
-    // Criar diretÛrio raiz*
+    // Criar diret√≥rio raiz*
     entrada_diretorio_t* dir = (entrada_diretorio_t*)malloc(sizeof(entrada_diretorio_t) * 2);
     memset(dir[0].dir_nome, '\0', 11); // nome do arquivo
     dir[0].dir_atributos =
-        0x00 | ATR_VOLUME_ID;   // atributos do arquivo (Volume ID È o atributo padr„o do dir raiz)
+        0x00 | ATR_VOLUME_ID;   // atributos do arquivo (Volume ID √© o atributo padr√£o do dir raiz)
     dir[0].nt_reservado = 0x00; // manter em 0
-    dir[0].criacao_decimos_seg = 0x00;    // Parte da informaÁ„o referente a data de criacao
+    dir[0].criacao_decimos_seg = 0x00;    // Parte da informa√ß√£o referente a data de criacao
     dir[0].criacao_hora = 0x00;           // Hora em que o arquivo foi criado
     dir[0].criacao_data = 0x00;           // Data em que o arquivo foi criado
-    dir[0].data_ult_acesso = 0x00;        // Data ˙ltimo acesso
-    dir[0].num_primeiro_clusterHI = 0x00; // Parte alta do n˙mero do primeiro cluster do arquivo
-    dir[0].hora_ult_modificacao = 0x00;   // hora da ˙ltima modificaÁ„o
-    dir[0].data_ult_modificacao = 0x00;   // data da ˙ltima modificaÁ„o
+    dir[0].data_ult_acesso = 0x00;        // Data √∫ltimo acesso
+    dir[0].num_primeiro_clusterHI = 0x00; // Parte alta do n√∫mero do primeiro cluster do arquivo
+    dir[0].hora_ult_modificacao = 0x00;   // hora da √∫ltima modifica√ß√£o
+    dir[0].data_ult_modificacao = 0x00;   // data da √∫ltima modifica√ß√£o
     dir[0].num_primeiro_clusterLO =
-        bs.secao_extendida.cluster_raiz; // Parte baixa do n˙mero do primeiro cluster do arquivo
+        bs.secao_extendida.cluster_raiz; // Parte baixa do n√∫mero do primeiro cluster do arquivo
     dir[0].tam_arquivo = 0x00;           // tamanho do arquivo
 
     memset((unsigned char*)&dir[1], '\0', sizeof(entrada_diretorio_t));
@@ -289,14 +289,14 @@ void acessar_fat(unsigned int cluster, unsigned short op, unsigned int* valor) {
         *((unsigned int*)&buf[ent_deslocamento]) =
             (*((unsigned int*)&buf[ent_deslocamento])) & 0xF0000000;
 
-        // escrevendo o valor na posiÁ„o da fat referente ao cluster
+        // escrevendo o valor na posi√ß√£o da fat referente ao cluster
         *((unsigned int*)&buf[ent_deslocamento]) =
             (*((unsigned int*)&buf[ent_deslocamento])) | *valor;
         fat_escrever_setor(buf, fat_setor);
     }
 }
 
-// salva informaÁıes da fat info no disco
+// salva informa√ß√µes da fat info no disco
 void salvar_fatinfo() {
     // char * cfatinfo = malloc(sizeof(char)*512);
     memcpy(dados, (char*)&fat_info, sizeof(fat_info));

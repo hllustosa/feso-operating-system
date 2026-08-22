@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Mensagem.h"
 #include "Processo.h"
 #include "Memoria.h"
@@ -20,10 +7,10 @@
 #include "irq.h"
 #include "Util.h"
 
-// declara��o da inst�ncia global da classe entregador
+// declaração da instância global da classe entregador
 volatile Entregador entregador;
 
-// fun��o para notificar o entregador das IRQS
+// função para notificar o entregador das IRQS
 extern "C" void notificar(REGS* r) {
     entregador.notificar_irq(r, r->int_no - 32);
 }
@@ -36,7 +23,7 @@ void Entregador::inicializar(Irq irq) {
     portas.rec_num = 7;
     portas_alocadas.rec_num = 8;
 
-    // instalando fun��o para notificar IRQ
+    // instalando função para notificar IRQ
     for (int i = 0; i <= 15; i++) {
         irq.instalar_funcao(i, notificar);
     }
@@ -44,14 +31,14 @@ void Entregador::inicializar(Irq irq) {
 
 unsigned int cpu = 0;
 
-// M�todo que serve para notificar o entregador em caso de IRQ
+// Método que serve para notificar o entregador em caso de IRQ
 void Entregador::notificar_irq(REGS* r, int irq_num) {
     // Obtendo porta referente a IRQ
     Porta& p = portas[irq_num];
 
     // Verificando a ser a porta foi alocada por algum processo
     if (&p != NULL) {
-        // Criando Mensagem com conte�do IRQ
+        // Criando Mensagem com conteúdo IRQ
         unsigned char msg[TAM_MAX_MSG] = "IRQ";
 
         // Enviando uma mensagem para o processo
@@ -65,57 +52,57 @@ void Entregador::notificar_irq(REGS* r, int irq_num) {
     }
 }
 
-// M�todo que serve para notificar o entregador em caso de evento do kernel
+// Método que serve para notificar o entregador em caso de evento do kernel
 void Entregador::notificar_evento(char* dados, int evt_num) {
     Lista<int> pids_remover;
 
-    // Adicionando a Lista de listerners correspondente a porta
+    // Adicionando a Lista de listeners correspondente a porta
     switch (evt_num) {
     case KERNEL_PORTA_PROC_CRIADO:
-        kernel_listerners = kernel_listerners_evt_proc_criado;
+        kernel_listeners = kernel_listeners_evt_proc_criado;
         break;
     case KERNEL_PORTA_PROC_DESTRUIDO:
-        kernel_listerners = kernel_listerners_evt_proc_destruido;
+        kernel_listeners = kernel_listeners_evt_proc_destruido;
         break;
     case KERNEL_PORTA_ALOCADA:
-        kernel_listerners = kernel_listerners_evt_porta_alocada;
+        kernel_listeners = kernel_listeners_evt_porta_alocada;
         break;
     case KERNEL_PORTA_DESALOCADA:
-        kernel_listerners = kernel_listerners_evt_porta_desalocada;
+        kernel_listeners = kernel_listeners_evt_porta_desalocada;
         break;
     case KERNEL_PORTA_VFS:
-        kernel_listerners = kernel_listerners_evt_vfs;
+        kernel_listeners = kernel_listeners_evt_vfs;
         break;
     case KERNEL_PORTA_EXCEPTION:
-        kernel_listerners = kernel_listerners_exception;
+        kernel_listeners = kernel_listeners_exception;
         break;
     }
 
-    // Varrendo lista de listerners para o evento
-    for (int i = 0; i < kernel_listerners.tamanho(); i++) {
-        tratar_envio_pid(KERNEL_MSG, kernel_listerners[i], MSG_EVT, dados);
+    // Varrendo lista de listeners para o evento
+    for (int i = 0; i < kernel_listeners.tamanho(); i++) {
+        tratar_envio_pid(KERNEL_MSG, kernel_listeners[i], MSG_EVT, dados);
     }
 
-    // Removendo Listerners, caso seja necess�rio
+    // Removendo Listeners, caso seja necessário
     for (int i = 0; i < pids_remover.tamanho(); i++) {
-        kernel_listerners.remover(pids_remover[i]);
+        kernel_listeners.remover(pids_remover[i]);
     }
 
     pids_remover.limpar();
 }
 
-// Met�do para acessar os dados de uma porta
+// Método para acessar os dados de uma porta
 Porta& Entregador::obter_porta(int num) {
     return portas[num];
 }
 
-// M�todo para adicionar listerner de enveto do kernel
-int Entregador::adicionar_listerner(unsigned pid, unsigned porta) {
-    // Verificando se n�o � uma porta utilizada pelo kernel
+// Método para adicionar listener de evento do kernel
+int Entregador::adicionar_listener(unsigned pid, unsigned porta) {
+    // Verificando se não é uma porta utilizada pelo kernel
     if ((porta < KERNEL_PORTA_LIM_INF) || (porta > KERNEL_PORTA_LIM_SUP)) {
         Porta& _p = portas[porta];
 
-        // caso j� exista algum processo escutando a porta
+        // caso já exista algum processo escutando a porta
         if (&_p != NULL) {
             Thread& t = escalonador.obter_thread(_p.pid_responsavel);
 
@@ -141,7 +128,7 @@ int Entregador::adicionar_listerner(unsigned pid, unsigned porta) {
             evt.param1 = pid;
             evt.param2 = porta;
 
-            // notificando exec��o
+            // notificando execução
             char msg[100];
             memcpy(msg, (char*)&evt, sizeof(Evento));
             notificar_evento(msg, KERNEL_PORTA_ALOCADA);
@@ -150,25 +137,25 @@ int Entregador::adicionar_listerner(unsigned pid, unsigned porta) {
             return MSG_SUCESSO;
         }
     } else {
-        // Adicionando a Lista de listerners correspondente a porta
+        // Adicionando a Lista de listeners correspondente a porta
         switch (porta) {
         case KERNEL_PORTA_PROC_CRIADO:
-            kernel_listerners_evt_proc_criado.adicionar(pid);
+            kernel_listeners_evt_proc_criado.adicionar(pid);
             break;
         case KERNEL_PORTA_PROC_DESTRUIDO:
-            kernel_listerners_evt_proc_destruido.adicionar(pid);
+            kernel_listeners_evt_proc_destruido.adicionar(pid);
             break;
         case KERNEL_PORTA_ALOCADA:
-            kernel_listerners_evt_porta_alocada.adicionar(pid);
+            kernel_listeners_evt_porta_alocada.adicionar(pid);
             break;
         case KERNEL_PORTA_DESALOCADA:
-            kernel_listerners_evt_porta_desalocada.adicionar(pid);
+            kernel_listeners_evt_porta_desalocada.adicionar(pid);
             break;
         case KERNEL_PORTA_VFS:
-            kernel_listerners_evt_vfs.adicionar(pid);
+            kernel_listeners_evt_vfs.adicionar(pid);
             break;
         case KERNEL_PORTA_EXCEPTION:
-            kernel_listerners_exception.adicionar(pid);
+            kernel_listeners_exception.adicionar(pid);
             break;
         }
 
@@ -176,23 +163,23 @@ int Entregador::adicionar_listerner(unsigned pid, unsigned porta) {
     }
 }
 
-// Remove listerner de uma determinada porta
-void Entregador::remover_listerner(unsigned porta) {
+// Remove listener de uma determinada porta
+void Entregador::remover_listener(unsigned porta) {
     // criando evento
     Evento evt;
     evt.num = KERNEL_PORTA_DESALOCADA;
     evt.param1 = porta;
 
-    // notificando exce��o
+    // notificando exceção
     char msg[100];
     memcpy(msg, (char*)&evt, sizeof(Evento));
     notificar_evento(msg, KERNEL_PORTA_DESALOCADA);
 
-    // removendo listerner da porta
+    // removendo listener da porta
     portas.remover(porta);
 }
 
-// envio de mensagem ass�ncrona para um pid
+// envio de mensagem assíncrona para um pid
 int Entregador::tratar_envio_pid(unsigned pid_origem, unsigned pid_destino, int tipo,
                                  unsigned char msg[TAM_MAX_MSG]) {
     // enviar mensagem
@@ -210,7 +197,7 @@ int Entregador::tratar_envio_pid(unsigned pid_origem, unsigned pid_destino, int 
     }
 }
 
-// Envio de Mensagem S�ncrona para uma porta
+// Envio de Mensagem Síncrona para uma porta
 int Entregador::tratar_envio(REGS* r, unsigned pid, unsigned porta, int sinalizar,
                              unsigned char msg[TAM_MAX_MSG]) {
     // obtendo porta
@@ -220,7 +207,7 @@ int Entregador::tratar_envio(REGS* r, unsigned pid, unsigned porta, int sinaliza
         dbg('8');
     }
 
-    // Verificando se a porta j� foi alocada
+    // Verificando se a porta já foi alocada
     if (&p != NULL) {
         // criando uma nova mensagem
         Mensagem m;
@@ -232,7 +219,7 @@ int Entregador::tratar_envio(REGS* r, unsigned pid, unsigned porta, int sinaliza
 
         // adicionando mensagem a fila de mensagens da thread
         if (escalonador.adicionar_mensagem(p.pid_responsavel, m)) {
-            // se a mensagem n�o for origin�ria do KERNEL
+            // se a mensagem não for originária do KERNEL
             if (pid != KERNEL_MSG) {
                 // colocando thread atual em espera
                 escalonador.colocar_thread_atual_em_espera();
@@ -259,29 +246,29 @@ int Entregador::tratar_envio(REGS* r, unsigned pid, unsigned porta, int sinaliza
     }
 }
 
-// Recebimento de Mensagem S�ncrona em uma porta
+// Recebimento de Mensagem Síncrona em uma porta
 int Entregador::tratar_recebimento(REGS* r, unsigned pid, unsigned char* msg, int porta) {
     int pid_resp = -1;
 
     // Obtendo thread atual
     Porta& p = portas[porta];
 
-    // verificando se a porta � v�lida
+    // verificando se a porta é válida
     if (&p != NULL) {
         pid_resp = p.pid_responsavel;
     }
 
-    // Obtendo �ltima mensagem
+    // Obtendo última mensagem
     Mensagem& m = escalonador.obter_mensagem(pid, porta, pid_resp);
 
-    // Se a refer�ncia for nula, n�o h� mensagens
+    // Se a referência for nula, não há mensagens
     if (&m != NULL) {
         // acordando processo que emitiu a mensagem, caso este tenha solicitado
         if (m.sinalizar_recebimento && m.pid_remetente != 0) {
             escalonador.acordar_thread(m.pid_remetente);
         }
 
-        // copiando mensagem para espa�o de endere�ameno do processo
+        // copiando mensagem para espaço de endereçamento do processo
         memcpy(msg, (unsigned char*)m.conteudo, 100);
 
         if (m.tipo != MSG_COMUM) {
@@ -304,7 +291,7 @@ int Entregador::tratar_recebimento(REGS* r, unsigned pid, unsigned char* msg, in
     }
 }
 
-// Obt�m lista de Portas e seus respectivos processos respons�veis
+// Obtém lista de Portas e seus respectivos processos responsóveis
 void Entregador::obter_info(char* arq) {
     int descritor;
     char linha[150];

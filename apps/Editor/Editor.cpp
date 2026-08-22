@@ -1,22 +1,9 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Editor.h"
 #include "Io.h"
 #include "Sistema.h"
 
 //--------------------------------------------------------------------------------------------------------
-/* DEFINI«’ES DA CLASSE Texto  */
+/* DEFINI√á√ïES DA CLASSE Texto  */
 void Texto::adicionar_linha() {
     // adicionando nova linha a lista de linhas
     Lista<unsigned char> nova_linha;
@@ -39,7 +26,7 @@ void Texto::dividir_linha(unsigned int pos_x, unsigned int pos_y, unsigned int t
     Lista<unsigned char>& linha = conteudo[pos_y];
     // conteudo.remover(pos_y);
 
-    // removendo os caracteres da linha e adicionando ‡ linha nova
+    // removendo os caracteres da linha e adicionando √© linha nova
     unsigned int tam_ini = linha.tamanho();
     for (unsigned int i = pos_x; i < tam_ini; i++) {
         unsigned char aux = linha[pos_x];
@@ -61,25 +48,25 @@ void Texto::unir_linhas(unsigned int pos_linha, unsigned int tam_max) {
     Lista<unsigned char>* linha;
     linha = &conteudo[pos_linha];
 
-    // caso a linha superior j· possua o tamanho m·ximo, remover ˙ltimo caractere
+    // caso a linha superior j√° possua o tamanho m√°ximo, remover √∫ltimo caractere
     if (linha_superior->tamanho() == tam_max) {
         linha_superior->remover(linha_superior->tamanho() - 1);
     }
 
-    // adiciona cacacteres da linha inferior atÈ que ela fique vazia
-    // ou atÈ q a linha superior fique cheia
+    // adiciona cacacteres da linha inferior at√© que ela fique vazia
+    // ou at√© q a linha superior fique cheia
     while ((linha_superior->tamanho() < tam_max) && (linha->tamanho() > 0)) {
         linha_superior->adicionar((*linha)[0]);
         linha->remover(0);
     }
 
-    // salvando alteraÁıes na lista
+    // salvando altera√ß√µes na lista
     conteudo.remover(pos_linha - 1);
     conteudo.adicionar_em(pos_linha - 1, *linha_superior);
 
     conteudo.remover(pos_linha);
 
-    // caso n„o tenham sobrado caracteres na lista, ela È removida e n„o mais adicionada
+    // caso n√£o tenham sobrado caracteres na lista, ela √© removida e n√£o mais adicionada
     if (linha->tamanho() > 0)
         conteudo.adicionar_em(pos_linha, *linha);
 }
@@ -93,7 +80,7 @@ int Texto::tamanho() {
 }
 
 //--------------------------------------------------------------------------------------------------------
-/* DEFINI«’ES DA CLASSE AreaDeTexto  */
+/* DEFINI√á√ïES DA CLASSE AreaDeTexto  */
 short AreaDeTexto::obter_x_abs(short x_rel) {
     return x_rel + x_ini + 1;
 }
@@ -158,8 +145,8 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
         pos_y_tela++;
         pos_y_texto++;
 
-        // incrementar posiÁ„o da primeira linha ser impressa
-        // caso o cursor esteja na ˙ltima linha disponÌvel
+        // incrementar posi√ß√£o da primeira linha ser impressa
+        // caso o cursor esteja na √∫ltima linha dispon√≠vel
         if (pos_y_tela + 1 > linhas_max) {
             pos_y_tela--;
             prim_linha_exibida++;
@@ -168,10 +155,10 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
         posicionar_cursor(obter_x_abs(pos_x), obter_y_abs(pos_y_tela));
         reescrever();
     } else if (c == BACKSPACE) {
-        // Se pos_y_texto È igual a zero(cursor na 1™linha do texto), ent„o obrigatoriamente pos_x
+        // Se pos_y_texto √© igual a zero(cursor na 1¬™ linha do texto), ent√£o obrigatoriamente pos_x
         // deve ser maior q 0
         if (((pos_x == 0) && (pos_y_texto > 0)) || (pos_x > 0)) {
-            // Remover caractere da posiÁ„o x
+            // Remover caractere da posi√ß√£o x
             if (pos_x > 0) {
                 pos_x--;
             } else {
@@ -212,7 +199,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
             pos_y_texto--;
             pos_y_tela--;
 
-            // caso tenha atingido o comeÁo da tela, rolar tela para cima
+            // caso tenha atingido o come√ßo da tela, rolar tela para cima
             if (pos_y_tela < 0) {
                 pos_y_tela++;
                 prim_linha_exibida--;
@@ -222,7 +209,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
 
         posicionar_cursor(obter_x_abs(pos_x), obter_y_abs(pos_y_tela));
     } else if (c == SETA_DIR) {
-        // caso n„o enha atingido o final da linha
+        // caso n√£o enha atingido o final da linha
         if (((pos_x + 1) <= texto[pos_y_texto].tamanho()) && ((pos_x + 1) < colunas_max)) {
             pos_x++;
         }
@@ -277,7 +264,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
 
     } else if (c >= ' ' && c <= 127) // Digitar caractere comum:
     {
-        //-Inserir caractere na posiÁ„o especificada
+        //-Inserir caractere na posi√ß√£o especificada
         texto.adicionar_char(c, pos_x, pos_y_texto);
         pos_x++;
 
@@ -285,7 +272,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
         if (pos_x + 1 > colunas_max) {
             unsigned int i = pos_x - 1;
 
-            // procurando o comeÁo da ˙ltima palavra da linha
+            // procurando o come√ßo da √∫ltima palavra da linha
             while ((texto.conteudo[pos_y_texto][i] != ' ') && (i > 0))
                 i--;
 
@@ -299,7 +286,7 @@ void AreaDeTexto::executar_operacao(unsigned char c) {
             pos_y_tela++;
             pos_y_texto++;
 
-            // -se a linha y_texto n„o existe, adicionar ao final da lista de linhas
+            // -se a linha y_texto n√£o existe, adicionar ao final da lista de linhas
             if (pos_y_texto == texto.conteudo.tamanho()) {
                 texto.adicionar_linha();
             }
@@ -324,18 +311,18 @@ void AreaDeTexto::executar_operacao_background(unsigned char c) {
         pos_y_tela++;
         pos_y_texto++;
 
-        // incrementar posiÁ„o da primeira linha ser impressa
-        // caso o cursor esteja na ˙ltima linha disponÌvel
+        // incrementar posi√ß√£o da primeira linha ser impressa
+        // caso o cursor esteja na √∫ltima linha dispon√≠vel
         if (pos_y_tela + 1 > linhas_max) {
             pos_y_tela--;
             prim_linha_exibida++;
         }
 
     } else if (c == BACKSPACE) {
-        // Se pos_y_texto È igual a zero(cursor na 1™linha do texto), ent„o obrigatoriamente pos_x
+        // Se pos_y_texto √© igual a zero(cursor na 1¬™ linha do texto), ent√£o obrigatoriamente pos_x
         // deve ser maior q 0
         if (((pos_x == 0) && (pos_y_texto > 0)) || (pos_x > 0)) {
-            // Remover caractere da posiÁ„o x
+            // Remover caractere da posi√ß√£o x
             if (pos_x > 0) {
                 texto.remover_char(pos_x, pos_y_texto);
                 pos_x--;
@@ -374,7 +361,7 @@ void AreaDeTexto::executar_operacao_background(unsigned char c) {
             pos_y_texto--;
             pos_y_tela--;
 
-            // caso tenha atingido o comeÁo da tela, rolar tela para cima
+            // caso tenha atingido o come√ßo da tela, rolar tela para cima
             if (pos_y_tela < 0) {
                 pos_y_tela++;
                 prim_linha_exibida--;
@@ -384,7 +371,7 @@ void AreaDeTexto::executar_operacao_background(unsigned char c) {
 
         // posicionar_cursor(obter_x_abs(pos_x), obter_y_abs(pos_y_tela));
     } else if (c == SETA_DIR) {
-        // caso n„o enha atingido o final da linha
+        // caso n√£o enha atingido o final da linha
         if (((pos_x + 1) < texto[pos_y_texto].tamanho()) && ((pos_x + 1) < colunas_max)) {
             pos_x++;
         }
@@ -450,11 +437,11 @@ void AreaDeTexto::reescrever() {
 
     // varrendo todas as linhas a partir da primeira linha que dever ser escrita na tela
     for (i = prim_linha_exibida; i < linhas_max + prim_linha_exibida; i++) {
-        // caso i seja maior que a quantidade atual de linhas, aux recebe um endereÁo de uma lista
-        // postiÁa vazia
+        // caso i seja maior que a quantidade atual de linhas, aux recebe um endere√ßo de uma lista
+        // posti√©a vazia
         Lista<unsigned char>* aux = (i < texto.conteudo.tamanho()) ? &texto[i] : &l;
 
-        // caso um caractere excedente na linha, ele È removido e inserido na linha inferior
+        // caso um caractere excedente na linha, ele √© removido e inserido na linha inferior
         if (aux->tamanho() > colunas_max) {
             unsigned int it;
             for (it = aux->tamanho() - 2; it > 0; it--) {
@@ -465,12 +452,12 @@ void AreaDeTexto::reescrever() {
             // it == 0
             if (it == 0) {
                 while (aux->tamanho() > colunas_max) {
-                    // se i È a ˙ltima linha, uma nova linha precisa ser adicionada
+                    // se i √© a √∫ltima linha, uma nova linha precisa ser adicionada
                     if ((i + 1) == texto.conteudo.tamanho()) {
                         texto.adicionar_linha();
                     }
 
-                    // inserindo novo caractere no comeÁo da linha inferior
+                    // inserindo novo caractere no come√ßo da linha inferior
                     texto.adicionar_char((*aux)[aux->tamanho() - 1], 0, i + 1);
 
                     // removendo caractere da linha atual
@@ -481,12 +468,12 @@ void AreaDeTexto::reescrever() {
             } else {
                 unsigned int tam_ult_palavra = 0;
                 while ((aux->tamanho() > colunas_max) || (*aux)[aux->tamanho() - 1] != ' ') {
-                    // se i È a ˙ltima linha, uma nova linha precisa ser adicionada
+                    // se i √© a √∫ltima linha, uma nova linha precisa ser adicionada
                     if ((i + 1) == texto.conteudo.tamanho()) {
                         texto.adicionar_linha();
                     }
 
-                    // inserindo novo caractere no comeÁo da linha inferior
+                    // inserindo novo caractere no come√ßo da linha inferior
                     texto.adicionar_char((*aux)[aux->tamanho() - 1], 0, i + 1);
 
                     // removendo caractere da linha atual
@@ -516,7 +503,7 @@ void AreaDeTexto::reescrever() {
 
         // varrendo as colunas
         for (j = 0; j < colunas_max; j++) {
-            // caso n„o haja caractere para imprimir, imprime espaÁo vazio
+            // caso n√£o haja caractere para imprimir, imprime espa√ßo vazio
             if ((i < texto.conteudo.tamanho()) && (j < aux->tamanho())) {
                 frame.escrever((*aux)[j], VID_COLOR_PRETO, VID_COLOR_BRANCO, (j + 1),
                                i - prim_linha_exibida + 1);
@@ -547,7 +534,7 @@ void AreaDeTexto::reescrever() {
 
     frame.atualizar();
 
-} // fim da funÁ„o
+} // fim da fun√ß√£o
 
 void AreaDeTexto::salvar(char* nome) {
     int arq = abrir(nome, 'a');
@@ -641,10 +628,10 @@ main(int argc, char** args) {
     // criando area de texto
     AreaDeTexto area(0, 0, 79, 23);
 
-    // caso um par‚metro seja informado
+    // caso um par√¢metro seja informado
     if (argc == 1) {
         memcpy(arquivo, args[0], strlen(args[0]) + 1);
-    } else // sen„o, trabalhar com arquivo normal
+    } else // sen√£o, trabalhar com arquivo normal
     {
         memcpy(arquivo, "/texto.txt", strlen("/texto.txt") + 1);
     }
@@ -656,12 +643,12 @@ main(int argc, char** args) {
     area.carregar_arquivo(arquivo);
 
     int a = 0;
-    // laÁo de repetiÁ„o do programa
+    // la√ßo de repeti√ß√£o do programa
     while (TRUE) {
         // aguardando pressionamento da tecla
         getchar(&tecla);
 
-        // executando operaÁ„o sobre a ·rea de texto
+        // executando opera√ß√£o sobre a √°rea de texto
         area.executar_operacao(tecla);
 
         if (tecla == F1) {

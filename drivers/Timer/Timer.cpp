@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Sistema.h"
 #include "Util.h"
 #include "Lista.h"
@@ -61,7 +48,7 @@ void atualizar_relogio() {
         relogio.hora++;
     }
 
-    // caso 24h tenham sido contadas, zerar relógio
+    // caso 24h tenham sido contadas, zerar relÃ³gio
     if (relogio.hora == 24) {
         relogio.hora = 0;
         relogio.ms_dia = 0;
@@ -69,7 +56,7 @@ void atualizar_relogio() {
 }
 
 void obter_hora_cmos() {
-    // esperando relógio começar a ser atualizado
+    // esperando relÃ³gio comeÃ§ar a ser atualizado
     while (true) {
         outportb(0x70, (0x01 << 7) | (0x0A));
         int reg = inportb(0x71);
@@ -80,7 +67,7 @@ void obter_hora_cmos() {
         }
     }
 
-    // esperando relógio terminar atualização
+    // esperando relÃ³gio terminar atualizaÃ§Ã£o
     while (true) {
         outportb(0x70, (0x01 << 7) | (0x0A));
         int reg = inportb(0x71);
@@ -107,15 +94,15 @@ void obter_hora_cmos() {
     outportb(0x70, (0x01 << 7) | (0x0B));
     int regb = inportb(0x71);
 
-    // se bit 2 estiver setado, o relógio está no modo 24h
+    // se bit 2 estiver setado, o relÃ³gio estÃ¡ no modo 24h
     relogio.hora24 = regb & 0x02;
 
-    // se o bit 4 estiver setado os dados estão em binário,
-    // senão esntão em BCD
+    // se o bit 4 estiver setado os dados estÃ£o em binÃ©rio,
+    // senÃ£o esntÃ©o em BCD
     relogio.bcd = !(regb & 0x04);
     relogio.ms = 0;
 
-    // Caso os dados estejam em bcd, converter para binário
+    // Caso os dados estejam em bcd, converter para binÃ©rio
     if (relogio.bcd) {
         relogio.seg = ((relogio.seg / 16) * 10) + (relogio.seg & 0xf);
         relogio.min = ((relogio.min / 16) * 10) + (relogio.min & 0xf);
@@ -130,15 +117,15 @@ void obter_hora_cmos() {
     sair();
 }
 
-// inicializar funções do driver
+// inicializar funÃ§Ãµes do driver
 void tim_inicializar() {
-    // A frequência máxima do PIT é 119 MHz.
+    // A frequÃªncia mÃ©xima do PIT Ã© 119 MHz.
     // Para obter outras frequencias deve-se dividir esse valor e armazenar na porta 0x40.
-    // Divindo por 0xFFFF para obter uma interrupção a cada 55 ms
+    // Divindo por 0xFFFF para obter uma interrupÃ§Ã£o a cada 55 ms
     int divisor = 0xFFFF;
 
-    // Enviando o MSB e LSB para a porta 0x40, especificando a frequência com que serão geradas as
-    // interrupções
+    // Enviando o MSB e LSB para a porta 0x40, especificando a frequÃªncia com que serÃ¡o geradas as
+    // interrupÃ§Ãµes
     outportb(0x43, 0x34);
     outportb(0x40, divisor & 0xFF);
     outportb(0x40, divisor >> 8);
@@ -210,7 +197,7 @@ main(int argc, char* args[]) {
     // escutar porta 0 (IRQ do timer)
     escutar_porta(0);
 
-    // escutar porta 81 comunicação com clientes
+    // escutar porta 81 comunicaÃ§Ã£o com clientes
     escutar_porta(81);
 
     // inicializar timer
@@ -219,7 +206,7 @@ main(int argc, char* args[]) {
     // criar thread()
     criar_thread(obter_hora_cmos);
 
-    // laço de repetição do driver
+    // laÃ§o de repetiÃ§Ã£o do driver
     while (TRUE) {
         // aguardar
         int tipo = receber_msg(mensagem, MSG_QLQR_PORTA);

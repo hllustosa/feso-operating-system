@@ -1,37 +1,24 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "gdt.h"
 #include "Util.h"
 
-// Ver arquivo start.asm	para defini��o da estrutura
+// Ver arquivo start.asm	para definição da estrutura
 struct GDT_PTR gp;
 
-// Inst�ncia da global da classe GDT
+// Instância da global da classe GDT
 volatile Gdt gdt;
 
-// Fun��o respos�vel por configurar a GDT
+// Função resposóvel por configurar a GDT
 void Gdt::inicializar(int bss) {
     // Configurando o ponteiro para o GDT
     gp.limite =
         (sizeof(struct REGISTRO_GDT) * 24) -
-        1; // O limite da GDT para 24 registros (8registros b�sicos + 1 TSS por CPU (max 16))
-    gp.base = (unsigned int)&this->registros; // O Endere�o base da GDT � o endere�o do array
+        1; // O limite da GDT para 24 registros (8registros básicos + 1 TSS por CPU (max 16))
+    gp.base = (unsigned int)&this->registros; // O Endereço base da GDT é o endereço do array
 
     // Adicionando registro nulo. (O Primeiro registro da GDT dever ser nulo)
     adicionar_registro(0, 0, 0, 0, 0);
 
-    // Adicionando entradas na GDT. A base � Sempre 0, o Limite � de 4GB (flat memory model)
+    // Adicionando entradas na GDT. A base é Sempre 0, o Limite é de 4GB (flat memory model)
     adicionar_registro(1, 0, 0xFFFFFFFF, Gdt::ANEL0_CODIGO, 0xCF); // indice 0x08
     adicionar_registro(2, 0, 0xFFFFFFFF, Gdt::ANEL0_DATA, 0xCF);   // indice 0x10
     adicionar_registro(3, 0, 0xFFFFFFFF, Gdt::ANEL1_CODIGO, 0xCF); // indice 0x18
@@ -58,17 +45,17 @@ void Gdt::inicializar(int bss) {
     // Apagando a GDT antiga (falsa) e instalando a nova
     carregar_gdt();
 
-    // Alterando o registrador que armazena a posi��o do TSS, 0x38 representa a 7� entrada na GDT
+    // Alterando o registrador que armazena a posição do TSS, 0x38 representa a 7ª entrada na GDT
     asm volatile(" mov $0x38, %ax; ltr %ax"); // asm volatile(" mov $0x2B, %ax; ltr %ax");
 
     // configurando a quantidade de registros presente na GDT
     qtd_registros = 8;
 }
 
-// Adicionar um novo registro � Global Descriptor Table
+// Adicionar um novo registro é Global Descriptor Table
 void Gdt::adicionar_registro(int num, unsigned long base, unsigned long limite,
                              unsigned char accesso, unsigned char gran) {
-    // Configura o endere�o base dos registro
+    // Configura o endereço base dos registro
     this->registros[num].base_low = (base & 0xFFFF);
     this->registros[num].base_meio = (base >> 16) & 0xFF;
     this->registros[num].base_high = (base >> 24) & 0xFF;
@@ -77,14 +64,14 @@ void Gdt::adicionar_registro(int num, unsigned long base, unsigned long limite,
     this->registros[num].limite_low = (limite & 0xFFFF);
     this->registros[num].granularidade = ((limite >> 16) & 0x0F);
 
-    // Configura a granularidade e o n�vel de acesso (Ring0, Ring1, Ring3)
+    // Configura a granularidade e o nível de acesso (Ring0, Ring1, Ring3)
     this->registros[num].granularidade |= (gran & 0xF0);
     this->registros[num].accesso = accesso;
 }
 
-// adiciona um novo registro do tipo TSS � Global Descritor Table
+// adiciona um novo registro do tipo TSS é Global Descritor Table
 void Gdt::adicionar_tss(unsigned int pilha) {
-    // alocando mem�ria para o TSS
+    // alocando memória para o TSS
     TSS* nova_tss = (TSS*)kmalloc(sizeof(TSS));
 
     // limpando estrutura da TSS
@@ -104,7 +91,7 @@ void Gdt::adicionar_tss(unsigned int pilha) {
     qtd_registros++;
 }
 
-// Altera o endere�o para o registrador ESP que ser� carregado quando uma interrup��o ocorrer
+// Altera o endereço para o registrador ESP que será carregado quando uma interrupção ocorrer
 void Gdt::alterar_tss_esp(unsigned int esp) {
     tss.esp0 = esp;
 }

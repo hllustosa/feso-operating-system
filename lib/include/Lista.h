@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #ifndef _LISTA
 #define _LISTA
 
@@ -56,7 +43,7 @@ template <class T> Item<T>* Lista<T>::obter_item(unsigned long indice) {
     Item<T>* aux = primeiro;
 
     if ((indice > 0) && (indice < _tamanho)) {
-        // Varrendo a estrutura atÈ chegar na posiÁ„o desejada
+        // Varrendo a estrutura at√© chegar na posi√ß√£o desejada
         while (pos != indice) {
             aux = aux->prox;
             pos++;
@@ -73,7 +60,7 @@ template <class T> Item<T>* Lista<T>::obter_item(unsigned long indice) {
 // Operador [] para acessar elemenos como uma em matriz
 template <class T> T& Lista<T>::operator[](unsigned long indice) {
     // otimizacao para acessos sequenciais. Caso o item solicitado seja o sucessor do ultimo
-    // item selecionado, retornar o que est· em cache
+    // item selecionado, retornar o que est√° em cache
     if ((ult_elemento_acessado + 1 == indice) && (ult_elemento_acessado != -1)) {
         ult_elemento_acessado = indice;
 
@@ -111,7 +98,7 @@ template <class T> void Lista<T>::adicionar(T item) {
     _tamanho++;
 }
 
-// Adicionar elementos em uma posiÁ„o especifÌca
+// Adicionar elementos em uma posi√ß√£o espec√≠fica
 template <class T> void Lista<T>::adicionar_em(unsigned long pos, T item) {
     if ((pos > 0) && (pos < _tamanho)) {
         // obtendo item na posicao especificada
@@ -152,7 +139,7 @@ template <class T> void Lista<T>::adicionar_em(unsigned long pos, T item) {
     }
 }
 
-// Remover elementos de uma posiÁ„o da lista
+// Remover elementos de uma posi√ß√£o da lista
 template <class T> void Lista<T>::remover(unsigned long indice) {
     if (_tamanho > 0) {
         if (indice == 0) {
@@ -197,7 +184,7 @@ template <class T> unsigned long Lista<T>::tamanho() {
 template <class T> void Lista<T>::limpar() {
     Item<T>* aux = primeiro;
 
-    // Varrendo a estrutura atÈ chegar na posiÁ„o desejada
+    // Varrendo a estrutura at√© chegar na posi√ß√£o desejada
     while (aux != NULL) {
         Item<T>* rem = aux;
         aux = aux->prox;

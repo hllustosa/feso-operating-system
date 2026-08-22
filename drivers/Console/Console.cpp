@@ -1,16 +1,3 @@
-/*   This program is free software: you can redistribute it and/or modify
- *    it under the terms of the GNU General Public License as published by
- *    the Free Software Foundation, either version 3 of the License, or
- *    (at your option) any later version.
- *
- *    This program is distributed in the hope that it will be useful,
- *    but WITHOUT ANY WARRANTY; without even the implied warranty of
- *    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *    GNU General Public License for more details.
- *
- *    You should have received a copy of the GNU General Public License
- *    along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 #include "Sistema.h"
 #include "Util.h"
 #include "Avl.h"
@@ -18,7 +5,7 @@
 #include "Teclado.h"
 #include "Video.h"
 
-// estrutura para comunicação
+// estrutura para comunicaÃ§Ã£o
 struct Bloco_Console {
     unsigned int codigo;
     unsigned int pid;
@@ -29,7 +16,7 @@ struct Bloco_Console {
 
 } __attribute__((packed));
 
-// estrutura para armazenar informações sobre clientes
+// estrutura para armazenar informaÃ§Ãµes sobre clientes
 struct Cliente {
     unsigned int pid;
     unsigned char in[50];
@@ -40,12 +27,12 @@ struct Cliente {
     Tec_Status* tec_status;
 };
 
-// declaração da estrutura que armazena informações sobre os clientes
+// declaraÃ§Ã£o da estrutura que armazena informaÃ§Ãµes sobre os clientes
 Arvore<Cliente> clientes;
 Lista<int> fila_clientes;
 int pid_foreground = 0;
 
-// lista de solicitações
+// lista de solicitaÃ§Ãµes
 Lista<Bloco_Console> solicitacoes;
 
 void alterar_processo_foreground() {
@@ -54,7 +41,7 @@ void alterar_processo_foreground() {
         int prox_pid = fila_clientes[0];
         fila_clientes.remover(0);
 
-        // obtendo informações sobre o prox cli e o atual
+        // obtendo informaÃ§Ãµes sobre o prox cli e o atual
         Cliente& prox_cli = clientes[prox_pid];
 
         // salvando dados processo atual
@@ -68,7 +55,7 @@ void alterar_processo_foreground() {
             tec_recuperar_status(cli.tec_status);
         }
 
-        // colocando próximo processo
+        // colocando prÃ³ximo processo
         tec_alterar_processo_foreground(prox_cli.tec_status);
         vid_alterar_processo_foreground(prox_cli.status);
 
@@ -81,17 +68,17 @@ void adicionar_solicitacao(char* msg, int id_msg) {
     Bloco_Console* dados = (Bloco_Console*)msg;
 
     /*
-      verificando se o pid no bloco de dados é igual ao emissor
+      verificando se o pid no bloco de dados Ã© igual ao emissor
       da mensagem retornando pela sistema operacional.
     */
     if (dados->pid != id_msg) {
-        // Caso não seja, verificar se é o caso de duas threads de um mesmo processo
+        // Caso nÃ£o seja, verificar se Ã© o caso de duas threads de um mesmo processo
         dados->pid = obter_pid(id_msg) == dados->pid ? dados->pid : id_msg;
     }
 
     Cliente& c = clientes[dados->pid];
 
-    // caso o cliente ainda não exista, criar
+    // caso o cliente ainda nÃ£o exista, criar
     if (&c == NULL) {
         Cliente novo_cli;
 
@@ -164,7 +151,7 @@ void adicionar_solicitacao(char* msg, int id_msg) {
         alterar_processo_foreground();
     }
 
-    // adicionando nova solicitação a lista
+    // adicionando nova solicitaÃ§Ã£o a lista
     solicitacoes.adicionar(*dados);
 }
 
@@ -172,7 +159,7 @@ void remover_cliente(char* msg) {
     // evendo sinalizado pelo SO
     Evento* evt = (Evento*)msg;
 
-    // verificando se o evento corresponde a um processo sendo destruído
+    // verificando se o evento corresponde a um processo sendo destruÃ©do
     if (evt->num == KERNEL_PORTA_PROC_DESTRUIDO) {
         // obter pid do cliente
         int pid_cliente = evt->param1;
@@ -191,7 +178,7 @@ void remover_cliente(char* msg) {
             int arq = abrir(cli.status->terminal_backup, 'a');
             excluir(arq);
 
-            // excluindo arquivo de saída
+            // excluindo arquivo de saÃ­da
             arq = abrir(cli.status->vid_arquivo_out, 'a');
             excluir(arq);
 
@@ -199,7 +186,7 @@ void remover_cliente(char* msg) {
             arq = abrir(cli.tec_status->arquivo, 'a');
             excluir(arq);
 
-            // liberando memória ocupada pelos dados do cliente
+            // liberando memÃ³ria ocupada pelos dados do cliente
             free(cli.status);
             free(cli.tec_status);
 
@@ -221,24 +208,24 @@ void remover_cliente(char* msg) {
 void tratar_solicitacao() {
     int solicitacao_executavel = 1, i;
 
-    // enquanto houver solicitações a atender
+    // enquanto houver solicitaÃ§Ãµes a atender
     while (solicitacao_executavel) {
         Bloco_Console b;
         solicitacao_executavel = 0;
 
-        // varrendo todas as solicitações
+        // varrendo todas as solicitaÃ§Ãµes
         for (i = 0; i < solicitacoes.tamanho(); i++) {
             b = solicitacoes[i];
             if (b.pid == pid_foreground ||
                 (b.codigo != LER_TECLAS && b.codigo != ALTERAR_CONF_TECLADO &&
                  b.codigo != HABILITAR_CURSOR)) {
-                // solicitacação do processo em foreground encontrada
+                // solicitaÃ§Ã£o do processo em foreground encontrada
                 solicitacao_executavel = 1;
                 break;
             }
         }
 
-        // caso uma solicitação executável tenha sido encontrada
+        // caso uma solicitaÃ§Ã£o executÃ¡vel tenha sido encontrada
         if (solicitacao_executavel) {
             Vid_Status status;
             Cliente& cliente = clientes[b.pid];
@@ -282,7 +269,7 @@ void tratar_solicitacao() {
                 vid_mudar_para_foreground(&status, cliente.status);
             }
 
-            // removendo solicitação da lista
+            // removendo solicitaÃ§Ã£o da lista
             solicitacoes.remover(i);
 
         } // fim do if
@@ -290,7 +277,7 @@ void tratar_solicitacao() {
     } // fim do while
 }
 
-// função principal do driver
+// funÃ§Ã£o principal do driver
 main(int argc, char* args[]) {
     // declarando mensagem
     unsigned char mensagem[100];
@@ -301,26 +288,26 @@ main(int argc, char* args[]) {
     // escutar evento do kernel
     escutar_porta(KERNEL_PORTA_PROC_DESTRUIDO);
 
-    // escutar porta 80 comunicação com clientes
+    // escutar porta 80 comunicaÃ§Ã£o com clientes
     escutar_porta(80);
 
-    // inicializando vídeo
+    // inicializando vÃ©deo
     vid_inicializar();
 
     // incializar teclado
     tec_inicializar();
 
-    // laço de repetição infinito do servidor
+    // laÃ§o de repetiÃ§Ã£o infinito do servidor
     while (TRUE) {
         // aguarando mensagem do cliente e/ou IRQ
         int tipo = receber_msg(mensagem, MSG_QLQR_PORTA);
 
-        // caso o conteúdo da mensagem seja IRQ
+        // caso o conteÃºdo da mensagem seja IRQ
         if (tipo == MSG_IRQ) {
             // tratando pressionamento
             int alterar_foreground = tec_tratar_pressionamento();
 
-            // verificando solicitação de alteração de processo
+            // verificando solicitaÃ§Ã£o de alteraÃ§Ã£o de processo
             if (alterar_foreground) {
                 alterar_processo_foreground();
             }
@@ -330,7 +317,7 @@ main(int argc, char* args[]) {
             adicionar_solicitacao(mensagem, tipo);
         }
 
-        // tratar solicitações pendentes caso existam
+        // tratar solicitaÃ§Ãµes pendentes caso existam
         tratar_solicitacao();
     }
 }
