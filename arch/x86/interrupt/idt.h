@@ -2,17 +2,19 @@
 #define _IDT
 
 #include "hal/cpu_context.hpp"
+#include "hal/tipos.hpp"
+
 typedef hal::ContextoCpu REGS;
 
 /**
  *Estrutura de uma entrada na IDT.
  */
 struct REGISTRO_IDT {
-    unsigned short base_low;
-    unsigned short seg;        /*!<Segmento de memória do kernel.*/
-    unsigned char sempre_zero; /*!<Valor deve ser sempre 0.*/
-    unsigned char flags;       /*!<Valores do flag.*/
-    unsigned short base_high;
+    uint16_t base_low;
+    uint16_t seg;        /*!<Segmento de memória do kernel.*/
+    uint8_t sempre_zero; /*!<Valor deve ser sempre 0.*/
+    uint8_t flags;       /*!<Valores do flag.*/
+    uint16_t base_high;
 
 } __attribute__((packed));
 
@@ -20,8 +22,8 @@ struct REGISTRO_IDT {
  *Ponteiro para IDT.
  */
 struct IDT_PTR {
-    unsigned short limite;
-    unsigned int base;
+    uint16_t limite;
+    uint32_t base;
 
 } __attribute__((packed));
 
@@ -36,7 +38,7 @@ struct IDT_PTR {
 class Idt {
   public:
     // Prótotipos
-    void adicionar_registro(unsigned char, unsigned long, unsigned short, unsigned char);
+    void adicionar_registro(uint8_t, uint32_t, uint16_t, uint8_t);
     void inicializar();
     void instalar_isrs();
 };

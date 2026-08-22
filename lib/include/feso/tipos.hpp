@@ -5,10 +5,6 @@
 
 namespace feso {
 
-using Pid = uint32_t;
-using EnderecoVirtual = uint32_t;
-using EnderecoFisico = uint32_t;
-
 enum class EstadoProcesso : uint8_t {
     NaoIniciado = 0,
     Pronto = 1,
@@ -23,13 +19,13 @@ enum class TipoProcesso : uint8_t {
     Idle = 2,
 };
 
-enum class ResultadoProcesso : int {
+enum class ResultadoProcesso : int32_t {
     Sucesso = 1,
     FormatoInvalido = 2,
     SemMemoria = 3,
 };
 
-enum class ResultadoVfs : int {
+enum class ResultadoVfs : int32_t {
     Sucesso = 1,
     ArquivoExterno = -2,
     Eof = -2,

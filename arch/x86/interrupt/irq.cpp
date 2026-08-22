@@ -31,41 +31,42 @@ void* funcoes[16];
 
 // Construtor que inicializa vetor de ponteiros
 Irq::Irq(void) {
-    memset((unsigned char*)funcoes, 0, sizeof(funcoes));
+    memset(reinterpret_cast<uint8_t*>(funcoes), 0, sizeof(funcoes));
 }
 
 // Inicializano IRQS
 void Irq::inicializar(Idt& idt) {
     remapear_irqs();
 
-    idt.adicionar_registro(32, (unsigned)irq0, 0x08, 0x8E);
-    idt.adicionar_registro(33, (unsigned)irq1, 0x08, 0x8E);
-    idt.adicionar_registro(34, (unsigned)irq2, 0x08, 0x8E);
-    idt.adicionar_registro(35, (unsigned)irq3, 0x08, 0x8E);
-    idt.adicionar_registro(36, (unsigned)irq4, 0x08, 0x8E);
-    idt.adicionar_registro(37, (unsigned)irq5, 0x08, 0x8E);
-    idt.adicionar_registro(38, (unsigned)irq6, 0x08, 0x8E);
-    idt.adicionar_registro(39, (unsigned)irq7, 0x08, 0x8E);
-    idt.adicionar_registro(40, (unsigned)irq8, 0x08, 0x8E);
-    idt.adicionar_registro(41, (unsigned)irq9, 0x08, 0x8E);
-    idt.adicionar_registro(42, (unsigned)irq10, 0x08, 0x8E);
-    idt.adicionar_registro(43, (unsigned)irq11, 0x08, 0x8E);
-    idt.adicionar_registro(44, (unsigned)irq12, 0x08, 0x8E);
-    idt.adicionar_registro(45, (unsigned)irq13, 0x08, 0x8E);
-    idt.adicionar_registro(46, (unsigned)irq14, 0x08, 0x8E);
-    idt.adicionar_registro(47, (unsigned)irq15, 0x08, 0xEE);
+    idt.adicionar_registro(32, reinterpret_cast<uint32_t>(irq0), 0x08, 0x8E);
+    idt.adicionar_registro(33, reinterpret_cast<uint32_t>(irq1), 0x08, 0x8E);
+    idt.adicionar_registro(34, reinterpret_cast<uint32_t>(irq2), 0x08, 0x8E);
+    idt.adicionar_registro(35, reinterpret_cast<uint32_t>(irq3), 0x08, 0x8E);
+    idt.adicionar_registro(36, reinterpret_cast<uint32_t>(irq4), 0x08, 0x8E);
+    idt.adicionar_registro(37, reinterpret_cast<uint32_t>(irq5), 0x08, 0x8E);
+    idt.adicionar_registro(38, reinterpret_cast<uint32_t>(irq6), 0x08, 0x8E);
+    idt.adicionar_registro(39, reinterpret_cast<uint32_t>(irq7), 0x08, 0x8E);
+    idt.adicionar_registro(40, reinterpret_cast<uint32_t>(irq8), 0x08, 0x8E);
+    idt.adicionar_registro(41, reinterpret_cast<uint32_t>(irq9), 0x08, 0x8E);
+    idt.adicionar_registro(42, reinterpret_cast<uint32_t>(irq10), 0x08, 0x8E);
+    idt.adicionar_registro(43, reinterpret_cast<uint32_t>(irq11), 0x08, 0x8E);
+    idt.adicionar_registro(44, reinterpret_cast<uint32_t>(irq12), 0x08, 0x8E);
+    idt.adicionar_registro(45, reinterpret_cast<uint32_t>(irq13), 0x08, 0x8E);
+    idt.adicionar_registro(46, reinterpret_cast<uint32_t>(irq14), 0x08, 0x8E);
+    idt.adicionar_registro(47, reinterpret_cast<uint32_t>(irq15), 0x08, 0xEE);
 
-    for (int i = 48; i < 256; i++)
-        idt.adicionar_registro(i, (unsigned)irq_spu, 0x08, 0xEE);
+    for (uint32_t i = 48; i < 256; i++)
+        idt.adicionar_registro(static_cast<uint8_t>(i), reinterpret_cast<uint32_t>(irq_spu), 0x08,
+                               0xEE);
 }
 
 // Instala um nova rotina de tratamento de interrupção para o IRQ especificado
-void Irq::instalar_funcao(int irq, void (*funcao)(REGS* r)) {
+void Irq::instalar_funcao(NUMERO_IRQ irq, void (*funcao)(REGS* r)) {
     funcoes[irq] = (void*)funcao;
 }
 
 // Remove a função de tratamento para o IRQ especificado
-void Irq::desinstalar_funcao(int irq) {
+void Irq::desinstalar_funcao(NUMERO_IRQ irq) {
     funcoes[irq] = 0;
 }
 
@@ -97,7 +98,7 @@ extern "C" void tratar_irq(REGS* r) {
     // Criando um ponteiro para uma função em branco
     void (*funcao)(REGS * r) = (void (*)(REGS*))funcoes[r->int_no - 32];
 
-    int int_no = r->int_no;
+    uint32_t int_no = r->int_no;
 
     // Verifica se existe uma função de tratamento personalizada para a IRQ
     if (funcao) {

@@ -7,13 +7,13 @@ struct GDT_PTR gp;
 // Instância da global da classe GDT
 volatile Gdt gdt;
 
-// Função resposóvel por configurar a GDT
-void Gdt::inicializar(int bss) {
+// Função resposável por configurar a GDT
+void Gdt::inicializar(uint32_t bss) {
     // Configurando o ponteiro para o GDT
     gp.limite =
         (sizeof(struct REGISTRO_GDT) * 24) -
         1; // O limite da GDT para 24 registros (8registros básicos + 1 TSS por CPU (max 16))
-    gp.base = (unsigned int)&this->registros; // O Endereço base da GDT é o endereço do array
+    gp.base = reinterpret_cast<uint32_t>(&this->registros); // O Endereço base da GDT é o endereço do array
 
     // Adicionando registro nulo. (O Primeiro registro da GDT dever ser nulo)
     adicionar_registro(0, 0, 0, 0, 0);
@@ -27,16 +27,16 @@ void Gdt::inicializar(int bss) {
     adicionar_registro(6, 0, 0xFFFFFFFF, Gdt::ANEL3_DATA, 0xCF);   // indice 0x30
 
     // instalando o TSS
-    unsigned int end = (unsigned int)&tss;
+    uint32_t end = reinterpret_cast<uint32_t>(&tss);
 
     // adicionar_registro(7, end, end+sizeof(Tss), 0xE9, 0x00);
     adicionar_registro(7, end, sizeof(TSS) - 1, 0xE9, 0x00);
 
     // limpando estrutura da TSS
-    memset((unsigned char*)&tss, 0, sizeof(tss));
+    memset(reinterpret_cast<uint8_t*>(&tss), 0, sizeof(tss));
 
     // configurando os campos da TSS
-    tss.iomap = (unsigned short)sizeof(TSS);
+    tss.iomap = static_cast<uint16_t>(sizeof(TSS));
     tss.esp0 = bss;
     tss.ss0 = 0x10;
     tss.cs = 0x00;
@@ -53,8 +53,8 @@ void Gdt::inicializar(int bss) {
 }
 
 // Adicionar um novo registro é Global Descriptor Table
-void Gdt::adicionar_registro(int num, unsigned long base, unsigned long limite,
-                             unsigned char accesso, unsigned char gran) {
+void Gdt::adicionar_registro(uint32_t num, uint32_t base, uint32_t limite, uint8_t accesso,
+                             uint8_t gran) {
     // Configura o endereço base dos registro
     this->registros[num].base_low = (base & 0xFFFF);
     this->registros[num].base_meio = (base >> 16) & 0xFF;
@@ -70,18 +70,19 @@ void Gdt::adicionar_registro(int num, unsigned long base, unsigned long limite,
 }
 
 // adiciona um novo registro do tipo TSS é Global Descritor Table
-void Gdt::adicionar_tss(unsigned int pilha) {
+void Gdt::adicionar_tss(uint32_t pilha) {
     // alocando memória para o TSS
     TSS* nova_tss = (TSS*)kmalloc(sizeof(TSS));
 
     // limpando estrutura da TSS
-    memset((unsigned char*)nova_tss, 0, sizeof(TSS));
+    memset(reinterpret_cast<uint8_t*>(nova_tss), 0, sizeof(TSS));
 
     // adicionando um novo registro do tipo tss na GDT;
-    adicionar_registro(qtd_registros, nova_tss, sizeof(TSS) - 1, 0xE9, 0x00);
+    adicionar_registro(qtd_registros, reinterpret_cast<uint32_t>(nova_tss), sizeof(TSS) - 1, 0xE9,
+                       0x00);
 
     // configurando os campos da TSS
-    nova_tss->iomap = (unsigned short)sizeof(TSS);
+    nova_tss->iomap = static_cast<uint16_t>(sizeof(TSS));
     nova_tss->esp0 = pilha;
     nova_tss->ss0 = 0x10;
     nova_tss->cs = 0x00;
@@ -92,6 +93,6 @@ void Gdt::adicionar_tss(unsigned int pilha) {
 }
 
 // Altera o endereço para o registrador ESP que será carregado quando uma interrupção ocorrer
-void Gdt::alterar_tss_esp(unsigned int esp) {
+void Gdt::alterar_tss_esp(uint32_t esp) {
     tss.esp0 = esp;
 }

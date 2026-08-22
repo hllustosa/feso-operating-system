@@ -18,7 +18,7 @@ int main(MULTIBOOT_INFO* mbd, int end_fim_kernel, int bss) {
     mem_fisica.inicializar(mbd, end_fim_kernel);
     mem_virtual.inicializar();
 
-    gdt.inicializar(bss);
+    gdt.inicializar(static_cast<uint32_t>(bss));
     mem_virtual.remover_entrada_inicial();
 
     idt.inicializar();

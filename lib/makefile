@@ -22,7 +22,7 @@ RM      =rm
 
 # FLAG DE COMPILAÇÃO
 ########################
-CFLAGS 	=  -Wall -w -O0 -fpermissive -fstrength-reduce -fomit-frame-pointer -finline-functions -fno-exceptions -fno-builtin -I./include
+CFLAGS 	=  -Wall -w -O0 -fpermissive -fstrength-reduce -fomit-frame-pointer -finline-functions -fno-exceptions -fno-builtin -I./include -I..
 
 .PHONY: all clean
 	

@@ -88,7 +88,8 @@ Aplica-se a **código novo** e a arquivos que forem editados de propósito. Não
 ### 5.1 Nomes de identificadores
 
 - **Funções, métodos, variáveis, parâmetros e membros:** `snake_case`, nomes claros (evitar abreviações opacas como `tmp`/`aux`/`x`, salvo índices curtos de loop óbvios).
-- **Classes, structs, `enum class` e aliases de tipo semânticos:** `PascalCase` (CamelCase com inicial maiúscula). Ex.: `Processo`, `InfoArquivo`, `EstadoProcesso`.
+- **Classes, structs e `enum class` de domínio:** `PascalCase` (CamelCase com inicial maiúscula). Ex.: `Processo`, `InfoArquivo`, `EstadoProcesso`.
+- **Aliases semânticos do SO** (`PID`, `BYTE`, `WORD`, `END_VIRTUAL`, `END_FISICO`, `DESCRITOR`, `NUMERO_IRQ`): `MAIUSCULAS_COM_UNDERLINE`, **globais** (fora de `namespace`). Definidos só em `hal/tipos.hpp`.
 - **Proibido:** identificadores no estilo `Arq_Info`, `Tec_Status`, `Bloco_Ide` (mistura de abreviação + underscore + Maiúscula). Preferir `InfoArquivo`, `StatusTeclado`, `BlocoIde`.
 - Constantes nomeadas / macros de configuração: `MAIUSCULAS_COM_UNDERLINE` ou `constexpr` com nome significativo em `snake_case`/`PascalCase` conforme o papel.
 - Idioma: Regra 1.
@@ -100,35 +101,32 @@ Código **novo** e arquivos **editados de propósito** devem usar os tipos do si
 **Fontes obrigatórias**
 
 - Larguras fixas e ponteiros: `arch/<arch>/tipos_arch.hpp` via `hal/tipos.hpp` (`uint8_t`, `uint16_t`, `uint32_t`, `uintptr_t`, `size_t`, …).
-- Semântica do SO: aliases em `feso::` (`Pid`, `EnderecoVirtual`, `EnderecoFisico`, `Tamanho`, `Descritor`, `IrqNumero`, `Byte`, `Palavra`, …).
+- Semântica do SO: aliases globais em `hal/tipos.hpp` (`PID`, `END_VIRTUAL`, `END_FISICO`, `DESCRITOR`, `NUMERO_IRQ`, `BYTE`, `WORD`).
 - Incluir `hal/tipos.hpp` (não reinventar `typedef unsigned int` local).
 
 **Obrigatório usar o alias adequado quando o valor for**
 
 | Conceito | Tipo |
 |----------|------|
-| PID / id de thread ou processo | `feso::Pid` |
-| Descritor de arquivo / recurso | `feso::Descritor` |
-| Endereço virtual / físico | `feso::EnderecoVirtual` / `feso::EnderecoFisico` |
-| Tamanho em bytes / contagem de memória | `feso::Tamanho` (ou `size_t` onde for só C) |
-| IRQ | `feso::IrqNumero` |
-| Byte opaco / palavra de máquina | `feso::Byte` / `feso::Palavra` |
-| Inteiro de largura fixa (porta, opcode, cor VGA 4-bit, célula de texto 16-bit, flag de protocolo) | `uint8_t` / `uint16_t` / `uint32_t` / `int32_t` conforme a largura real |
+| PID / id de thread ou processo | `PID` |
+| Descritor de arquivo / recurso | `DESCRITOR` |
+| Endereço virtual / físico | `END_VIRTUAL` / `END_FISICO` |
+| Tamanho em bytes / contagem de memória | `size_t` |
+| IRQ | `NUMERO_IRQ` |
+| Byte opaco / palavra de máquina | `BYTE` / `WORD` |
+| Inteiro de largura fixa (porta, opcode, cor VGA, célula de texto, flag de protocolo, índice, contador, retorno tipado) | `uint8_t` / `uint16_t` / `uint32_t` / `int8_t` / `int16_t` / `int32_t` conforme a largura real |
 
-**Proibido** em API pública do módulo e em membros/constantes de domínio novos ou tocados na edição:
+**Proibido** em todo código fora de `arch/<arch>/tipos_arch.hpp`:
 
-- `unsigned int`, `unsigned long`, `unsigned`, `short`, `long` “nus” quando a tabela acima (ou um `uintN_t`) se aplica.
-- `int` genérico para PID, tamanho, endereço, descritor ou contagem com significado de SO.
+- `int`, `unsigned int`, `unsigned long`, `unsigned`, `short`, `long` “nus”.
+- Usar sempre a tabela acima ou um `uintN_t` / `intN_t` / `size_t` / `uintptr_t`.
+- Sucesso/falha e códigos de resultado: `enum class` (underlying `int32_t` ou `uint8_t` conforme o domínio), não `int` nu.
 
-**`int` ainda permitido** só quando for:
-
-- índice de loop curto e óbvio (`i`, `y`);
-- coordenada ou contador **puramente local** ao algoritmo do módulo (ex.: célula do tabuleiro de um jogo), sem cruzar a fronteira de syscall/HAL;
-- valor de retorno estilo C legado (`0`/`1` sucesso/falha) **até** existir `enum class`/`Resultado` no módulo — ao criar API nova de domínio, preferir enum nomeado.
+**Única exceção estrutural:** em `arch/<arch>/tipos_arch.hpp`, os `typedef` que *definem* `uint32_t`, `int32_t`, etc. a partir dos tipos C da CPU (sem libc). Fora desse arquivo, ninguém escreve `int` / `unsigned int`.
 
 **Fronteira com legado**
 
-- Se a lib/syscall ainda declara `int`/`unsigned`, o código novo tipa com `feso::` / `uintN_t` **no seu módulo** e faz conversão explícita **só na chamada** (ou no wrapper da lib). Não espalhar `int` no restante do arquivo “porque a syscall usa int”.
+- Se a lib/syscall ainda declara `int`/`unsigned`, o código novo tipa com canônicos (`PID`, `uintN_t`, …) **no seu módulo** e faz conversão explícita **só na chamada** (ou no wrapper da lib). Não espalhar `int` no restante do arquivo “porque a syscall usa int”.
 - Não é obrigatório migrar headers legados não tocados na mesma alteração.
 
 **Enums e tipos de domínio**
@@ -140,8 +138,8 @@ Código **novo** e arquivos **editados de propósito** devem usar os tipos do si
 
 1. Inclui `hal/tipos.hpp` se houver PID, tamanho, endereço, descritor ou inteiro de largura fixa.
 2. Membros e parâmetros públicos usam a tabela acima.
-3. Constantes `constexpr` usam `uintN_t` / `feso::…` quando o valor tem largura ou papel de SO.
-4. Não ficou `unsigned int` / `short` / `int` genérico no lugar de um tipo canônico.
+3. Constantes `constexpr` usam `uintN_t` / `PID` / … quando o valor tem largura ou papel de SO.
+4. Não ficou `int` / `unsigned int` / `short` / `long` / `unsigned` no lugar de um tipo canônico.
 
 ### 5.3 Sem números ou strings mágicas
 
@@ -193,10 +191,10 @@ Preferir:
 #include "hal/tipos.hpp"
 
 struct InfoArquivo {
-    feso::Tamanho tamanho;
+    size_t tamanho;
 };
 constexpr uint8_t ATA_CMD_IDENTIFY = 0xEC; // ATA/ATAPI: IDENTIFY DEVICE
-feso::Pid pid_trabalhador = static_cast<feso::Pid>(criar_thread(trabalho));
+PID pid_trabalhador = static_cast<PID>(criar_thread(trabalho));
 ```
 
 Evitar:
@@ -204,5 +202,5 @@ Evitar:
 ```cpp
 struct Arq_Info { unsigned int tam; };
 outportb(0x1F7, 0xEC); // literais mágicos no meio da lógica
-int pid = criar_thread(trabalho); // PID como int genérico no módulo novo
+int pid = criar_thread(trabalho); // int / unsigned int proibidos
 ```

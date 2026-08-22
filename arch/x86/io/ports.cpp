@@ -23,17 +23,17 @@ void outw(uint16_t port, uint16_t val) {
     __asm__ __volatile__("outw %0, %1" : : "a"(val), "Nd"(port));
 }
 
-void outsw(uint16_t port, const void* addr, int count) {
+void outsw(uint16_t port, const void* addr, uint32_t count) {
     __asm__ __volatile__("rep; outsw" : "+S"(addr), "+c"(count) : "d"(port));
 }
 
-void insw(uint16_t port, void* addr, int count) {
+void insw(uint16_t port, void* addr, uint32_t count) {
     __asm__ __volatile__("rep; insw" : "+D"(addr), "+c"(count) : "d"(port) : "memory");
 }
 
 void serial_escrever(const char* texto) {
     const uint16_t COM1 = 0x3F8;
-    for (int i = 0; texto[i] != '\0'; ++i) {
+    for (size_t i = 0; texto[i] != '\0'; ++i) {
         outb(COM1, static_cast<uint8_t>(texto[i]));
     }
 }

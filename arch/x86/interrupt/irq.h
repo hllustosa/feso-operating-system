@@ -1,6 +1,7 @@
 #ifndef _IRQ
 #define _IRQ
 
+#include "hal/tipos.hpp"
 #include "idt.h"
 
 /**
@@ -12,8 +13,8 @@ class Irq {
     Irq(void);
     void inicializar(Idt& idt);
     void remapear_irqs(void);
-    void instalar_funcao(int, void (*handler)(REGS* r));
-    void desinstalar_funcao(int);
+    void instalar_funcao(NUMERO_IRQ, void (*handler)(REGS* r));
+    void desinstalar_funcao(NUMERO_IRQ);
 };
 
 extern Irq irq;

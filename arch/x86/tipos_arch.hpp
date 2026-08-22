@@ -21,7 +21,7 @@ typedef int32_t intptr_t;
 typedef uint32_t size_t;
 typedef int32_t ssize_t;
 
-constexpr unsigned FESO_BITS_PONTEIRO = 32;
-constexpr unsigned FESO_TAM_PAGINA = 4096;
+constexpr uint32_t FESO_BITS_PONTEIRO = 32;
+constexpr uint32_t FESO_TAM_PAGINA = 4096;
 
 #endif

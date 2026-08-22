@@ -270,4 +270,4 @@ $(BUILD)/apps/tetris: $(MOD_TETRIS_OBJS) $(LIB_OBJ)
 # Host tests
 $(BUILD)/test_host: tests/host/test_loader.cpp
 	@mkdir -p $(dir $@)
-	g++ -std=c++17 -Wall -Wextra -Ikernel/include -o $@ tests/host/test_loader.cpp
+	g++ -std=c++17 -Wall -Wextra -I. -Ikernel/include -o $@ tests/host/test_loader.cpp
