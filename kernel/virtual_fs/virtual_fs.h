@@ -225,6 +225,6 @@ class Vfs : public Recurso {
     uint32_t obter_info_arquivo(DESCRITOR, uint8_t*);
 };
 
-extern volatile Vfs vfs;
+extern Vfs virtual_fs;
 
 #endif

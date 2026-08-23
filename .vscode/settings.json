@@ -1,0 +1,13 @@
+{
+  "clangd.path": "/usr/bin/clangd",
+  "clangd.checkUpdates": false,
+  "clangd.arguments": ["--compile-commands-dir=${workspaceFolder}"],
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/compile_commands.json",
+  "C_Cpp.autocomplete": "disabled",
+  "C_Cpp.errorSquiggles": "disabled",
+  "files.associations": {
+    "*.hpp": "cpp",
+    "*.h": "cpp"
+  }
+}

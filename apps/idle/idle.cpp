@@ -9,7 +9,5 @@
  * ciclos em espera ativa.
  */
 int32_t main(int32_t argc, char* args[]) {
-    for (;;) {
-        hal::cpu_halt();
-    }
+    hal::cpu_entrar_ocioso();
 }

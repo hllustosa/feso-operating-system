@@ -5,7 +5,7 @@ Section .setup
 ALIGN 4
 mboot:
 
-    ; Código obtido no OSDEVER para compatibildade GRUB
+    ; Cï¿½digo obtido no OSDEVER para compatibildade GRUB
     MULTIBOOT_PAGE_ALIGN	equ 1<<0
     MULTIBOOT_MEMORYiNFO	equ 1<<1
     MULTIBOOT_AOUT_KLUDGE	equ 1<<16
@@ -14,7 +14,7 @@ mboot:
     MULTIBOOT_CHECKSUM	equ -(MULTIBOOT_HEADER_MAGIC + MULTIBOOT_HEADER_FLAGS)
     EXTERN code, bss, end
 
-    ; Cabeçalho Multiboot do GRUB
+    ; Cabeï¿½alho Multiboot do GRUB
     dd MULTIBOOT_HEADER_MAGIC
     dd MULTIBOOT_HEADER_FLAGS
     dd MULTIBOOT_CHECKSUM
@@ -27,7 +27,7 @@ mboot:
    
 global start 	
 
-;Ponto de entrada do executável do Kernel
+;Ponto de entrada do executï¿½vel do Kernel
 start:
     lgdt [gdt_falsa]    ;Configurando a GDT falsa
 	mov ax, 0x10		;Alerando registradores de segmento
@@ -38,31 +38,31 @@ start:
 	mov ss, ax
 	jmp 0x08:higherhalf ;Jump para o higherhalf para alterar o valor de CS	
 	
-;GDT temporaria para carregar o kernel a partir de 3 GB de memória	
+;GDT temporaria para carregar o kernel a partir de 3 GB de memï¿½ria	
 gdt_falsa:
 	dw gdt_end - gdt - 1 ; tam da GDT
-	dd gdt               ; endereço linear da GDR
+	dd gdt               ; endereï¿½o linear da GDR
  
 gdt:
 	dd 0, 0							                    ;entrada nula
-	db 0xFF, 0xFF, 0, 0, 0, 10011010b, 11001111b, 0x40	; code selector 0x08: base 0x40000000, limite 0xFFFFFFFF, tipo 0x9A(anel 0, código), granularidade 0xCF
+	db 0xFF, 0xFF, 0, 0, 0, 10011010b, 11001111b, 0x40	; code selector 0x08: base 0x40000000, limite 0xFFFFFFFF, tipo 0x9A(anel 0, cï¿½digo), granularidade 0xCF
 	db 0xFF, 0xFF, 0, 0, 0, 10010010b, 11001111b, 0x40	; data selector 0x10: base 0x40000000, limite 0xFFFFFFFF, tipo 0x92(anel 0, data), granularidade 0xCF
 	
 gdt_end: ; label para dermacar fim da GDT	
 
-;Kernel rodando em 3GB de memória	
+;Kernel rodando em 3GB de memï¿½ria	
 Section .text  
 higherhalf:
-    mov esp, _sys_stack     ;Aponta para nova área da Pilha
-    push _sys_stack;		;passando a posição da pilha
-	push end;               ;passando para função main a varíavel main definida no script do linker, ela possuí o endereço do final do kernel
- 	push ebx                ;passandopara a função main a estrutura multiboot com o mapa da memória
-    extern main             
-    call main               ;Chamada da função main em main.cpp
+    mov esp, _sys_stack     ;Aponta para nova area da Pilha
+    push _sys_stack         ; endereco_pilha (3o arg cdecl)
+    push end                ; fim_kernel (2o arg)
+    push ebx                ; multiboot bruto (1o arg)
+    extern boot_entrada
+    call boot_entrada       ; HAL: converte Multiboot e chama kmain
     jmp $
 	
 ;=======================================================================================	
-;Carrega o novo endereço da Global Descriptor Table	
+;Carrega o novo endereï¿½o da Global Descriptor Table	
 global carregar_gdt
 extern gp            ; ponteiro para gdt, definidio em Gdt.h  
 carregar_gdt:
@@ -88,7 +88,7 @@ carregar_idt:
 	
 	
 ;=======================================================================================	
-; Função para garantir acesso atômico ao mutex
+; Funï¿½ï¿½o para garantir acesso atï¿½mico ao mutex
 ALIGN 4
 _lock:
 dd 0
@@ -120,7 +120,7 @@ _up:
     ret
 	
 ;=======================================================================================
-;Funções para o tratamento das Exceptions
+;Funï¿½ï¿½es para o tratamento das Exceptions
 
 global isr0
 global isr1
@@ -374,11 +374,11 @@ isr31:
     jmp tratamento_comum_exceptions
 
 
-; Declaração da função em C++ para tratar todas as interrupções
+; Declaraï¿½ï¿½o da funï¿½ï¿½o em C++ para tratar todas as interrupï¿½ï¿½es
 extern tratar_exception
 
-;Rotina que salva o contexto, chama a função tratar_excecao definida em C++
-;E restaura o contexto. Usada também no tratamento de interrupções
+;Rotina que salva o contexto, chama a funï¿½ï¿½o tratar_excecao definida em C++
+;E restaura o contexto. Usada tambï¿½m no tratamento de interrupï¿½ï¿½es
 tratamento_comum_exceptions:
     pusha
     push ds
@@ -407,7 +407,7 @@ tratamento_comum_exceptions:
     iret
 	
 ;=======================================================================================	
-;Funções para o tratamento das IRQs
+;Funï¿½ï¿½es para o tratamento das IRQs
 
 global irq0
 global irq1
@@ -556,7 +556,7 @@ irq80:
 extern tratar_irq
 
 ;=============================================================================
-;Função que salva o contexto atual, executa a ISR e restaura o contexto
+;Funï¿½ï¿½o que salva o contexto atual, executa a ISR e restaura o contexto
 tratamento_comum_irq:
     pusha       ; empilhando registradores da CPU
     push ds     ; empilhando registradores de segmento
@@ -572,7 +572,7 @@ tratamento_comum_irq:
     mov eax, esp  ;salvando esp em eax
 
     push eax  ;empilhando eax com valor de esp
-    mov eax, tratar_irq ; chamando função em C para tratamento da IRQ
+    mov eax, tratar_irq ; chamando funï¿½ï¿½o em C para tratamento da IRQ
     call eax
     pop eax
 
@@ -586,13 +586,13 @@ tratamento_comum_irq:
   	
 	
 ;===========================================================
-;Funções para o tratamento das Chamadas ao sistema
+;Funï¿½ï¿½es para o tratamento das Chamadas ao sistema
 	
 global systemcall
 extern tratar_systemcall
 
 systemcall :	
-    cli			;desabilitando interrupções
+    cli			;desabilitando interrupï¿½ï¿½es
     push byte 0
     push byte 80
 	pusha       ; empilhando registradores da CPU
@@ -609,7 +609,7 @@ systemcall :
     mov eax, esp  ;salvando esp em eax
 
     push eax  ;empilhando eax com valor de esp
-    mov eax, tratar_systemcall ; chamando função em C para tratamento da systemcall
+    mov eax, tratar_systemcall ; chamando funï¿½ï¿½o em C para tratamento da systemcall
     call eax
     pop eax
 
@@ -623,7 +623,7 @@ systemcall :
   	
 	
 	
-; Definição da seção BSS section. 
+; Definiï¿½ï¿½o da seï¿½ï¿½o BSS section. 
 SECTION .bss
-    resb 16384               ; Reservar 8kb de memória para a piha
-_sys_stack:					;label que demarca o começo da pilha, após 8kb.
+    resb 16384               ; Reservar 8kb de memï¿½ria para a piha
+_sys_stack:					;label que demarca o comeï¿½o da pilha, apï¿½s 8kb.

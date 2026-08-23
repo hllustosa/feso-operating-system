@@ -340,7 +340,7 @@ class Multiproc {
     uint32_t ler_reg_ioapic(uint32_t reg);
 };
 
-extern volatile Multiproc multiproc;
+extern Multiproc multiproc;
 extern "C" volatile int32_t test_and_set(int32_t novo_valor, int32_t* ptr);
 void trampolim();
 void down();

@@ -19,7 +19,10 @@ ISO_ROOT := $(BUILD)/iso
 
 CXXFLAGS := -Wall -w -O0 -fpermissive -fstrength-reduce -fomit-frame-pointer \
             -finline-functions -fno-exceptions -fno-builtin \
-            -I. -Ihal -Ikernel/include -Ilib/include \
+            -I. -Ihal -Ikernel/include \
+            -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem \
+            -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util \
+            -Ilib/include \
             -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores \
             -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include \
             -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include
@@ -41,7 +44,8 @@ HAL_CPU_OPS_OBJ := $(BUILD)/arch/x86/cpu/cpu_ops.o
 ARCH_ASM    := arch/x86/boot/start.asm
 ARCH_CPP    := $(wildcard arch/x86/cpu/*.cpp) $(wildcard arch/x86/interrupt/*.cpp) \
                $(wildcard arch/x86/io/*.cpp) $(wildcard arch/x86/mm/*.cpp)
-KERNEL_CPP  := $(wildcard kernel/*.cpp)
+KERNEL_MODS := memoria processo mensagem virtual_fs syscall loader testes util
+KERNEL_CPP  := kernel/main.cpp $(foreach m,$(KERNEL_MODS),$(wildcard kernel/$(m)/*.cpp))
 ADAPT_CPP   := $(wildcard kernel/adaptadores/*.cpp)
 
 ARCH_OBJ    := $(BUILD)/arch/x86/boot/start.o \
@@ -73,9 +77,16 @@ APP_SRC_tetris   := apps/tetris/tetris.cpp
 DRIVER_TARGETS := $(addprefix $(BUILD)/drivers/,$(DRIVER_MODULES))
 APP_TARGETS    := $(addprefix $(BUILD)/apps/,$(APP_MODULES))
 
-.PHONY: all iso run run-gui run-test test test-host test-qemu prepare-grub-legacy docs clean format format-check lint lint-fix
+.PHONY: all iso run run-gui run-test test test-host test-qemu prepare-grub-legacy docs clean format format-check lint lint-fix compile_commands
 
 all: $(KERNEL_BIN) $(TRAMP_OUT) $(DRIVER_TARGETS) $(APP_TARGETS)
+
+# Banco de compilação para IntelliSense (Ctrl+Click no Cursor/VS Code)
+compile_commands:
+	python3 scripts/gen_compile_commands.py
+
+compile_commands.json: scripts/gen_compile_commands.py Makefile
+	python3 scripts/gen_compile_commands.py
 
 prepare-grub-legacy:
 	@bash scripts/prepare-grub-legacy.sh

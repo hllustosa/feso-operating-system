@@ -1,45 +1,36 @@
-#include "gdt.h"
-#include "idt.h"
-#include "irq.h"
-#include "syscall.h"
 #include "memoria.h"
 #include "processo.h"
 #include "mensagem.h"
-#include "loader.h"
-#include "util.h"
-#include "vfs.h"
+#include "virtual_fs.h"
 #include "testes.h"
-#include "smp.h"
 #include "grub_modulos.hpp"
+#include "hal/boot_info.hpp"
+#include "hal/cpu.hpp"
 #include "hal/interrupt.hpp"
-#include "arch/x86/boot/multiboot.hpp"
 
-int32_t main(MULTIBOOT_INFO* mbd, int32_t end_fim_kernel, int32_t bss) {
-    mem_fisica.inicializar(mbd, end_fim_kernel);
+using hal::boot_info;
+using hal::InformacaoBoot;
+
+int32_t kmain(int32_t argc, char** argv) {
+    const InformacaoBoot& info = boot_info(argc, argv);
+    mem_fisica.inicializar(info);
     mem_virtual.inicializar();
-
-    gdt.inicializar(static_cast<uint32_t>(bss));
-    mem_virtual.remover_entrada_inicial();
-
-    idt.inicializar();
-    irq.inicializar(idt);
-    syscall.inicializar(idt);
-
-    entregador.inicializar(irq);
-    vfs.inicializar();
+    hal::inicializar_cpu(info);
+    hal::inicializar_interrupcoes();
+    mem_virtual.inicializar_heap_kernel();
+    entregador.inicializar();
+    virtual_fs.inicializar();
     escalonador.inicializar();
 
-    inicializar_modulos_grub(mbd);
+    inicializar_modulos_boot(info);
 
 #ifdef FESO_TESTES_BOOT
     testes.inicializar();
 #endif
 
-    escalonador.escalonamento_ativo = 1;
-    multiproc.inicializar();
-
+    escalonador.ativar();
+    hal::cpu_inicializar_smp();
     hal::cpu_habilitar_interrupcoes();
-
-    for (;;) {
-    }
+    hal::cpu_entrar_ocioso();
+    return 0;
 }

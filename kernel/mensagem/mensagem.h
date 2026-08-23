@@ -91,11 +91,10 @@ class Entregador : public Recurso {
 
   public:
     /**
-     * Inicializa o sistema de troca de mensagens e configura a classe IRQ para que o método para
-     * notificar IRQs seja executado sempre que uma IRQ ocorrer.
-     * @param irq é a IRQ a ser configurada.
+     * Inicializa o sistema de troca de mensagens e registra o manipulador de IRQ
+     * global para notificar as portas 0–15.
      */
-    void inicializar(Irq irq);
+    void inicializar();
 
     /**
      *Método executado sempre que uma IRQ ocorre.  As portas com números entre 0 e 15 são reservadas
@@ -170,6 +169,6 @@ class Entregador : public Recurso {
 /**
  * Variável global para o módulo entregador.
  */
-extern volatile Entregador entregador;
+extern Entregador entregador;
 
 #endif

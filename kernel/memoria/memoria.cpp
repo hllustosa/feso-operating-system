@@ -1,16 +1,32 @@
 #include "memoria.h"
-#include "vfs.h"
+#include "virtual_fs.h"
 #include "util.h"
-#include "arch/x86/boot/multiboot.hpp"
 #include "hal/mm.hpp"
+#include "hal/boot_info.hpp"
 
-#define TAM_BLOC32 32768
-#define LIM_1MB 1048576
+using hal::EspacoPaginacaoInicial;
+using hal::MEMORIA_LIMITE_CONVENCIONAL;
+using hal::MEMORIA_TIPO_DISPONIVEL;
+using hal::MM_FLAGS_KERNEL;
+using hal::MM_TAM_PAGINA;
+using hal::fis_de_virt;
+using hal::mm_clonar_diretorio;
+using hal::mm_inicializar_paginacao_kernel;
+using hal::mm_mapear_pagina;
+using hal::mm_obter_fisico;
+using hal::mm_prealocar_tabelas_kernel;
+using hal::virt_de_fisico;
+
+
+
+
 #define NALLOC 1024
 
+constexpr uint32_t TAM_BLOC32 = 8 * MM_TAM_PAGINA;
+
 // Instância das classes de memória física e virtual
-volatile MemoriaFisica mem_fisica;
-volatile MemoriaVirtual mem_virtual;
+MemoriaFisica mem_fisica;
+MemoriaVirtual mem_virtual;
 
 //========================================================================================================================
 // Memória física
@@ -27,13 +43,16 @@ volatile MemoriaVirtual mem_virtual;
 */
 
 // Tamanho de uma página de memória
-const uint32_t TAM_BLOC = 4096;
+const uint32_t TAM_BLOC = MM_TAM_PAGINA;
 
-// recebe o endereço onde o kernel termina e o tamanho total da memória em bytes
-void MemoriaFisica::inicializar(MULTIBOOT_INFO* mbd, int32_t end_fim_kernel) {
-    uint32_t* base;
-    uint32_t* comprimento;
+/*
+ * Inicializa o alocador físico com o mapa de boot portável (sem Multiboot).
+ * Usa info.fim_kernel como limite inferior da memória livre.
+ */
+void MemoriaFisica::inicializar(const InformacaoBoot& info) {
     uint32_t end_final_modulos = 0;
+    uint32_t comprimento_regiao = 0;
+    uint32_t end_fim_kernel = static_cast<uint32_t>(info.fim_kernel);
     pos_x_ult_bloco = 0;
     pos_y_ult_bloco = 0;
     mutex = 0;
@@ -42,45 +61,31 @@ void MemoriaFisica::inicializar(MULTIBOOT_INFO* mbd, int32_t end_fim_kernel) {
 
     /*
      * Apenas os 4 primeiros MB de memória estão mapeados quando este código
-     * é executado. Se o GRUB colocar o mapa de memória após esses 4 MB, o
-     * código abaixo não funcionará.
+     * é executado. Se o mapa de boot estiver após esses 4 MB, falha.
      */
-    mbd = (MULTIBOOT_INFO*)((uint32_t)mbd + POS_INICIAL_KERNEL);
-    multiboot_memory_map_t* mmap =
-        (multiboot_memory_map_t*)((uint32_t)mbd->mmap_addr + POS_INICIAL_KERNEL);
-
-    // varrendo dados obtidos pelo GRUB
-    while (mmap < (multiboot_memory_map_t*)(((uint32_t)mbd->mmap_addr + POS_INICIAL_KERNEL) +
-                                            ((uint32_t)mbd->mmap_length))) {
-        base = (uint32_t*)((uint32_t)&mmap->base_addr_low);
-        comprimento = (uint32_t*)((uint32_t)&mmap->length_low);
-
-        // Buscando primeiro bloco de memória livre após o 1MB de memória
-        if ((mmap->type == 1) && (*base >= LIM_1MB)) {
+    for (size_t i = 0; i < info.qtd_regioes; i++) {
+        // primeira região disponível após 1 MB
+        if ((info.regioes[i].tipo == MEMORIA_TIPO_DISPONIVEL) &&
+            (info.regioes[i].endereco_base >= MEMORIA_LIMITE_CONVENCIONAL)) {
+            comprimento_regiao = static_cast<uint32_t>(info.regioes[i].tamanho);
             break;
         }
-
-        mmap = (multiboot_memory_map_t*)((uint32_t)mmap + mmap->size + sizeof(uint32_t));
     }
 
-    // obtendo o espaço total ocupado pelos módulos do GRUB
-    MULTIBOOT_MOD_LIST* modulos = (uint32_t)mbd->mods_addr + POS_INICIAL_KERNEL;
-
-    // obtendo o endereço final ocupado pelo último módulo
-    if (mbd->mods_count > 0) {
-        end_final_modulos = modulos[mbd->mods_count - 1].mod_end;
+    if (info.qtd_modulos > 0) {
+        end_final_modulos = info.modulos[info.qtd_modulos - 1].fim;
     }
 
     /*
      * Calcula o primeiro endereço disponível alinhado a page boundary
-     * (12 bits finais iguais a 0). Pré-requisito da paginação na arquitetura x86.
+     * (12 bits finais iguais a 0). Pré-requisito da paginação (alinhamento de página).
      */
     inicio = (end_fim_kernel > end_final_modulos ? end_fim_kernel : end_final_modulos) +
              POS_INICIAL_KERNEL;
     inicio = (inicio + TAM_BLOC);
     inicio = inicio + TAM_BLOC - (inicio % TAM_BLOC);
 
-    tamanho = (*comprimento - end_fim_kernel);
+    tamanho = (comprimento_regiao - end_fim_kernel);
 
     // posicionando a memoria após o kernel
     memoria = (uint8_t*)(inicio) + TAM_BLOC;
@@ -161,7 +166,7 @@ void* MemoriaFisica::alocar(uint32_t tam) {
             }
 
             // calculando o endereço do bloco
-            endereco = (void*)(inicio + pos_x * TAM_BLOC32 + pos_y * TAM_BLOC) - POS_INICIAL_KERNEL;
+            endereco = (void*)fis_de_virt(inicio + pos_x * TAM_BLOC32 + pos_y * TAM_BLOC);
         }
     }
 
@@ -171,9 +176,9 @@ void* MemoriaFisica::alocar(uint32_t tam) {
 // Desaloca memória em bloco de 4kbs
 void MemoriaFisica::desalocar(void* end, uint32_t num_blocos) {
     // verificando se o endereço é diferente de 0 e é méltiplo de 4kb
-    if ((end != 0) && (((uint32_t)end % 4096) == 0)) {
+    if ((end != 0) && (((uint32_t)end % MM_TAM_PAGINA) == 0)) {
         // Calculando posição x e y no bitmap em função do endereço
-        uint32_t aux = ((uint32_t)end) - inicio + POS_INICIAL_KERNEL;
+        uint32_t aux = virt_de_fisico((END_FISICO)end) - inicio;
         uint32_t pos_y = (aux % TAM_BLOC32) / TAM_BLOC;
         uint32_t pos_x = (aux - pos_y * TAM_BLOC) / TAM_BLOC32;
         uint32_t pos = pos_x * 8 + pos_y;
@@ -193,16 +198,16 @@ void MemoriaFisica::obter_info(char* arq) {
     DESCRITOR descritor;
     char linha[150];
 
-    vfs.abrir(arq, 'a', &descritor);
+    virtual_fs.abrir(arq, 'a', &descritor);
 
     strcat(linha, itoa(tamanho, 10));
     strcat(linha, " ");
     strcat(linha, itoa(blocos_livres * TAM_BLOC, 10));
     strcat(linha, "\n");
 
-    vfs.escrever(descritor, linha, strlen(linha));
+    virtual_fs.escrever(descritor, linha, strlen(linha));
 
-    vfs.fechar(descritor);
+    virtual_fs.fechar(descritor);
 }
 
 int32_t MemoriaFisica::obter_blocos_livres() {
@@ -210,195 +215,60 @@ int32_t MemoriaFisica::obter_blocos_livres() {
 }
 
 //========================================================================================================================
-/*Memória virtual
-A page table e a Page directory devem estar em endereços alinhados em 4kb.
-De forma que os 12 bits menos significativos do endereço sejam 0.
-Isso é necessário pois, os 12 primeiros bits das entradas da PD e PT servem para armazenar
-os flags referentes as PTs e PDs*/
+/* Memória virtual — política de heap; detalhes de PTE/PD ficam no HAL. */
 
-uint32_t page_directory[1024] __attribute__((aligned(4096)));
-uint32_t primeira_page_table[1024] __attribute__((aligned(4096)));
-uint32_t page_table_aux[1024] __attribute__((aligned(4096)));
+namespace {
 
-// Método de inicialização da memória virtual
-void MemoriaVirtual::inicializar() {
-    uint32_t end = 0;
-    memoria_a_alocar = 0;
-
-    void* page_directoryPtr = 0;
-    void* primeira_page_tablePtr = 0;
-    void* page_aux_Ptr = 0;
-
-    pdir = (uint32_t*)page_directory;
-    pt_aux = (uint32_t*)page_table_aux;
-
-    // Endereço físico da page directory
-    page_directoryPtr = (char*)page_directory + 0x40000000;
-
-    // Endereço físico da page table
-    primeira_page_tablePtr = (char*)primeira_page_table + 0x40000000;
-
-    // Preenchendo a Page Diretory
-    for (uint32_t i = 0; i < 1024; i++) {
-        // atributos: nível supervisor, read/write, não presente.
-        page_directory[i] = (uint32_t)0 | 2;
-
-        // Preenchendo os primeiros 4 MB da memória
-        primeira_page_table[i] = end | 3; // atributos: nível supervisor, read/write, presente.
-        end = end + 4096;                 // incrementando o endereço em 4096 (próxima página)
-    }
-
-    page_directory[0] = (uint32_t)primeira_page_tablePtr;
-    page_directory[0] |= 3; // atributos: nível supervisor, read/write, presente.
-
-    // mapeando o 1/4 da parte de cima da Page Directory. Espaéo compartilhado em todos os processos
-    page_directory[768] = (uint32_t)primeira_page_tablePtr;
-    page_directory[768] |= 3; // //atributos: nível supervisor, read/write, presente.
-
-    // Mapeando a Page Directory sobre si própria. Para poder acessar as Page Tables com endereços
-    // virtuais
-    page_directory[1023] = (uint32_t)page_directoryPtr;
-    page_directory[1023] |= 3; // atributos: nível supervisor, read/write, presente.
-
-    // informando o endereço da Page Directory ao processador
-    hal::mm_escrever_cr3((uint32_t)page_directoryPtr);
-
-    // ativando a paginação
-    hal::mm_habilitar_paginacao();
+void* alocar_frame_para_mm() {
+    return mem_fisica.alocar(1);
 }
 
-// Método executado após a remoção da GDT falsa da memória
-void MemoriaVirtual::remover_entrada_inicial() {
-    // alocando bloco de memória física
+} // namespace
+
+void MemoriaVirtual::inicializar() {
+    memoria_a_alocar = 0;
+
+    EspacoPaginacaoInicial esp = mm_inicializar_paginacao_kernel();
+    pdir = esp.pdir_virtual;
+    pt_aux = esp.pt_aux_virtual;
+}
+
+void MemoriaVirtual::inicializar_heap_kernel() {
     mem_virtual.ult_end_ret = mem_fisica.alocar(1);
-
-    // Aloca espaço para as Page Tables da memória do kernel.
-    // Como são compartilhadas por todos os processos, é mais simples
-    // mantê-las fixas do que alocá-las sob demanda.
-    for (int32_t cont = 769; cont < 1023; cont++) {
-        // alocando um bloco para a nova Page Table
-        uint32_t* nova_page_table = (uint32_t*)mem_fisica.alocar(1);
-        uint32_t nova_page_table_ptr = ((uint32_t)nova_page_table);
-
-        // atualizando entrada na Page directory com a nova page table
-        page_directory[cont] = (uint32_t)nova_page_table_ptr | 3;
-
-        // obtendo o endereço virtual para acessar a page table
-        nova_page_table = obter_endereco_page_table(cont);
-
-        // preenchendo nova page table com entradas não presentes
-        for (uint32_t j = 0; j < 1024; j++) {
-            nova_page_table[j] =
-                (uint32_t)0 | 2; // atributos: nível supervisor, read/write, não presente.
-
-        } // fim do for mais interno
-
-    } // fim do for mais externo
-
-    // Mapeando os primeiros 4kb do HEAP do Kernel
-    mapear_page_table(mem_virtual.ult_end_ret, POS_INICIAL_KERNEL_HEAP, 0x03);
+    mm_prealocar_tabelas_kernel(pdir, alocar_frame_para_mm);
+    mapear_page_table(mem_virtual.ult_end_ret, POS_INICIAL_KERNEL_HEAP, MM_FLAGS_KERNEL);
     mem_virtual.ult_end_ret = mem_virtual.topo_kernel_heap = POS_INICIAL_KERNEL_HEAP;
 }
 
-/*
- * A última entrada da Page Directory aponta para a própria Page Directory,
- * de forma que todas as Page Tables possam ser acessadas por endereço virtual
- * (recursive mapping). Retorna o endereço virtual da page table pelo índice
- * na page directory.
- */
-void* MemoriaVirtual::obter_endereco_page_table(uint32_t pdindex) {
-    uint32_t end = (1023 << 22);
-    end += (pdindex << 12);
-    return (void*)end;
-}
-
-// Mapeia do endereço físico (end_fisico) no endereço virtual (end_virtual) em uma determinada page
-// directory(pdir)
 void* MemoriaVirtual::mapear_page_table_espaco_end(void* end_fisico, void* end_virtual,
-                                                   uint32_t flags, uint32_t* pdir) {
-    void* ret = 0;
-
-    // Calculando índices na page directory e page table para o endereço virtual
-    // Os endereços devem estar alinhados em 4 kb
-    uint32_t pdindex = (uint32_t)end_virtual >> 22;
-    uint32_t ptindex = (uint32_t)end_virtual >> 12 & 0x03FF;
-
-    // Verificar se a entrada na Page directory está presente (ultimo bit deve ser 1)
-    if ((pdir[pdindex] & 0x01) != 0x01) {
-        // alocando um bloco para a nova Page Table
-        uint32_t* nova_page_table = ret = (uint32_t*)mem_fisica.alocar(1);
-        uint32_t nova_page_table_ptr = ((uint32_t)nova_page_table);
-
-        // atualizando entrada na Page directory com a nova page table
-        pdir[pdindex] = (uint32_t)nova_page_table_ptr | flags;
-
-        // obtendo o endereço virtual para acessar a page table
-        nova_page_table = obter_endereco_page_table(pdindex);
-
-        // preenchendo nova page table com entradas não presentes
-        for (uint32_t i = 0; i < 1024; i++) {
-            // atributos: nível supervisor, read/write, não presente.
-            nova_page_table[i] = (uint32_t)0 | 2;
-
-        } // fim for
-
-    } // fim do if
-
-    // obtendo endereço da page table referente ao endereço virtual
-    uint32_t* pt = obter_endereco_page_table(pdindex);
-
-    // Atualizando a entrada na page table
-    pt[ptindex] = ((uint32_t)end_fisico) | flags;
-
-    // Retorna o endereço físico de uma Page Table se foi necessário
-    // alocar uma nova; caso contrário retorna 0.
-    return ret;
+                                                   uint32_t flags, uint32_t* pdir_alvo) {
+    return mm_mapear_pagina(pdir_alvo, end_fisico, end_virtual, flags, alocar_frame_para_mm);
 }
 
-// Mapeia do endereço físico (end_fisico) no endereço virtual (end_virtual) na Page Directory
-// inicial do Kernel
 void MemoriaVirtual::mapear_page_table(void* end_fisico, void* end_virtual, uint32_t flags) {
-    mapear_page_table_espaco_end(end_fisico, end_virtual, flags, (uint32_t*)page_directory);
+    mapear_page_table_espaco_end(end_fisico, end_virtual, flags, pdir);
     recarregar_tlb();
 }
 
-// Recarrega o TLB (Translation Lookaside Buffer) da memória virtual
 void MemoriaVirtual::recarregar_tlb() {
     hal::mm_recarregar_tlb();
 }
 
-// Instala a Page Directory de um novo Processo (usado pela função de troca de contexto)
-void MemoriaVirtual::carregar_page_directory(uint32_t* pdir) {
-    // obtendo endereço do page directory atual
+void MemoriaVirtual::carregar_page_directory(uint32_t* novo_pdir) {
     uint32_t* pdir_atual = (uint32_t*)hal::mm_ler_page_directory();
-
-    // atualiza o registrador cr3 apenas caso um novo espaço de endereços seja selecionada
-    if (pdir != pdir_atual) {
-        hal::mm_carregar_page_directory(pdir);
-
-        // recarregando Table Lookaside Buffer
+    if (novo_pdir != pdir_atual) {
+        hal::mm_carregar_page_directory(novo_pdir);
         recarregar_tlb();
     }
 }
 
-// Retorna o endereço físico que será mapeado para um dado endereço virutal
 void* MemoriaVirtual::obter_end_fisico(uint32_t endereco_virtual) {
-    // obtendo índice na Page Directory e na Page Table
-    uint32_t pdindex = (uint32_t)endereco_virtual >> 22;
-    uint32_t ptindex = (uint32_t)endereco_virtual >> 12 & 0x03FF;
+    return (void*)mm_obter_fisico(pdir, endereco_virtual);
+}
 
-    // Verificando se a Page Table está presente na memória
-    if ((page_directory[pdindex] & 0x01) == 0x01) {
-        // Obtendo endereço virtual da Page Table
-        uint32_t* pt = obter_endereco_page_table(pdindex);
-
-        // Retorna o endereço do frame apontado pela page table,
-        // somado aos 12 bits finais do endereço virtual (offset no frame).
-        return (void*)((pt[ptindex] & ~0xFFF) + ((uint32_t)endereco_virtual & 0xFFF));
-    } else {
-        // page table não presente, retorna -1
-        return -1;
-    }
+void MemoriaVirtual::clonar_diretorio(uint32_t* destino, const uint32_t* fonte, END_FISICO pdir_fisico,
+                                      uint32_t flags_recursivo) {
+    mm_clonar_diretorio(destino, fonte, pdir_fisico, flags_recursivo);
 }
 
 // Retorna o endereço do page directory padrão do kernel
@@ -418,7 +288,7 @@ void* MemoriaVirtual::sbk(uint32_t tam) {
     /*
       O atributo memoria_a_alocar é o marco de quanta
       memoria foi alocada de fato no frame de memória física atual.
-      Quando o valor de memoria_a_alocar ultrapassa o tamanho do bloco (4096 bytes)
+      Quando o valor de memoria_a_alocar ultrapassa o tamanho do bloco (página)
       mais memória física é alocada.
     */
     mem_virtual.memoria_a_alocar += tam;
@@ -438,7 +308,7 @@ void* MemoriaVirtual::sbk(uint32_t tam) {
             }
 
             // mapeando endereço retornando no topo do HEAP
-            mem_virtual.mapear_page_table(ret, mem_virtual.ult_end_ret, 0x03);
+            mem_virtual.mapear_page_table(ret, mem_virtual.ult_end_ret, MM_FLAGS_KERNEL);
 
             // incrementando valor do último endereço retornando
             mem_virtual.ult_end_ret += TAM_BLOC;

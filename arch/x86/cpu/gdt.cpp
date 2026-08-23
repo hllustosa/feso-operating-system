@@ -5,7 +5,7 @@
 struct GDT_PTR gp;
 
 // Instância da global da classe GDT
-volatile Gdt gdt;
+Gdt gdt;
 
 // Função resposável por configurar a GDT
 void Gdt::inicializar(uint32_t bss) {

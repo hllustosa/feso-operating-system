@@ -1,0 +1,232 @@
+[
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/appteste -o /dev/null apps/appteste/app.cpp",
+    "file": "apps/appteste/app.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/editor -o /dev/null apps/editor/editor.cpp",
+    "file": "apps/editor/editor.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/egauss -o /dev/null apps/egauss/egauss.cpp",
+    "file": "apps/egauss/egauss.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/idle -o /dev/null apps/idle/idle.cpp",
+    "file": "apps/idle/idle.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/matrizes -o /dev/null apps/matrizes/matrizes.cpp",
+    "file": "apps/matrizes/matrizes.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/mult_matrizes -o /dev/null apps/mult_matrizes/matrizes.cpp",
+    "file": "apps/mult_matrizes/matrizes.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/shell -o /dev/null apps/shell/shell.cpp",
+    "file": "apps/shell/shell.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/soma_matrizes -o /dev/null apps/soma_matrizes/soma_matrizes.cpp",
+    "file": "apps/soma_matrizes/soma_matrizes.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/strassen -o /dev/null apps/strassen/strassen.cpp",
+    "file": "apps/strassen/strassen.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/tcteste -o /dev/null apps/tcteste/tcteste.cpp",
+    "file": "apps/tcteste/tcteste.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/teste -o /dev/null apps/teste/teste.cpp",
+    "file": "apps/teste/teste.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Iapps/tetris -o /dev/null apps/tetris/tetris.cpp",
+    "file": "apps/tetris/tetris.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null arch/x86/cpu/cpu_ops.cpp",
+    "file": "arch/x86/cpu/cpu_ops.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null arch/x86/cpu/gdt.cpp",
+    "file": "arch/x86/cpu/gdt.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null arch/x86/cpu/smp.cpp",
+    "file": "arch/x86/cpu/smp.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null arch/x86/interrupt/idt.cpp",
+    "file": "arch/x86/interrupt/idt.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null arch/x86/interrupt/irq.cpp",
+    "file": "arch/x86/interrupt/irq.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null arch/x86/io/ports.cpp",
+    "file": "arch/x86/io/ports.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null arch/x86/mm/paging.cpp",
+    "file": "arch/x86/mm/paging.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Idrivers/console/include -o /dev/null drivers/console/console.cpp",
+    "file": "drivers/console/console.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Idrivers/console/include -o /dev/null drivers/console/teclado.cpp",
+    "file": "drivers/console/teclado.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Idrivers/console/include -o /dev/null drivers/console/video.cpp",
+    "file": "drivers/console/video.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Idrivers/fat/include -o /dev/null drivers/fat/fat.cpp",
+    "file": "drivers/fat/fat.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Idrivers/fat/include -o /dev/null drivers/fat/fat_aux.cpp",
+    "file": "drivers/fat/fat_aux.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Idrivers/hdd/include -o /dev/null drivers/hdd/hdd.cpp",
+    "file": "drivers/hdd/hdd.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Idrivers/ide/include -o /dev/null drivers/ide/ide.cpp",
+    "file": "drivers/ide/ide.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Idrivers/iso9660/include -o /dev/null drivers/iso9660/iso9660.cpp",
+    "file": "drivers/iso9660/iso9660.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -Idrivers/timer/include -o /dev/null drivers/timer/timer.cpp",
+    "file": "drivers/timer/timer.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/adaptadores/boot_x86.cpp",
+    "file": "kernel/adaptadores/boot_x86.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/adaptadores/cpu_x86.cpp",
+    "file": "kernel/adaptadores/cpu_x86.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/adaptadores/grub_modulos.cpp",
+    "file": "kernel/adaptadores/grub_modulos.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/loader/loader.cpp",
+    "file": "kernel/loader/loader.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/main.cpp",
+    "file": "kernel/main.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/memoria/memoria.cpp",
+    "file": "kernel/memoria/memoria.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/mensagem/mensagem.cpp",
+    "file": "kernel/mensagem/mensagem.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/processo/processo.cpp",
+    "file": "kernel/processo/processo.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/syscall/syscall.cpp",
+    "file": "kernel/syscall/syscall.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/testes/testes.cpp",
+    "file": "kernel/testes/testes.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/util/util.cpp",
+    "file": "kernel/util/util.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null kernel/virtual_fs/virtual_fs.cpp",
+    "file": "kernel/virtual_fs/virtual_fs.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null lib/ide.cpp",
+    "file": "lib/ide.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null lib/io.cpp",
+    "file": "lib/io.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null lib/memoria.cpp",
+    "file": "lib/memoria.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null lib/sistimer.cpp",
+    "file": "lib/sistimer.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null lib/syscall.cpp",
+    "file": "lib/syscall.cpp"
+  },
+  {
+    "directory": "/workspaces/feso-operating-system",
+    "command": "/opt/cross/bin/i386-elf-g++ -c -Wall -O0 -fpermissive -fno-exceptions -fno-builtin -ffreestanding -m32 -DFESO_ARCH_X86 -D__i386__ -I. -Ihal -Ikernel/include -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util -Ilib/include -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include -o /dev/null lib/util.cpp",
+    "file": "lib/util.cpp"
+  }
+]

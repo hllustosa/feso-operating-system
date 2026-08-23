@@ -3,11 +3,21 @@
   "build": {
     "dockerfile": "Dockerfile"
   },
+  "postCreateCommand": "python3 scripts/gen_compile_commands.py && make iso",
   "customizations": {
     "vscode": {
-      "extensions": ["ms-vscode.cpptools"]
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "ms-vscode.cpptools"
+      ],
+      "settings": {
+        "clangd.path": "/usr/bin/clangd",
+        "clangd.checkUpdates": false,
+        "clangd.arguments": ["--compile-commands-dir=${workspaceFolder}"],
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "C_Cpp.default.compileCommands": "${workspaceFolder}/compile_commands.json"
+      }
     }
   },
-  "postCreateCommand": "make iso",
   "remoteUser": "root"
 }

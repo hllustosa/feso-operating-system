@@ -1,0 +1,8 @@
+# Usa compile_commands.json na raiz (gerado por scripts/gen_compile_commands.py).
+CompileFlags:
+  CompilationDatabase: .
+  Add:
+    - -Wno-unknown-warning-option
+Diagnostics:
+  Suppress:
+    - unused-includes

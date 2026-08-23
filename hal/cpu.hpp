@@ -1,14 +1,25 @@
 #ifndef HAL_CPU_HPP
 #define HAL_CPU_HPP
 
+#include "boot_info.hpp"
 #include "feso/inteiros.hpp"
 
 namespace hal {
 
-void cpu_inicializar_gdt(uint32_t bss);
-void cpu_inicializar_idt();
-void cpu_inicializar_irq();
-void cpu_inicializar_syscall();
+/*
+ * Prepara a CPU no boot (segmentação, TSS e estado mínimo da arquitetura).
+ * Em x86: GDT, usando a pilha inicial de InformacaoBoot.
+ * Deve rodar antes de remover o mapeamento de identidade.
+ */
+void inicializar_cpu(const InformacaoBoot& info);
+
+/*
+ * Instala o caminho de interrupções e chamadas ao sistema.
+ * Em x86: IDT, IRQs do PIC e gate de syscall. Só após o mapeamento virtual estável.
+ */
+void inicializar_interrupcoes();
+
+/* Detecta e inicia processadores adicionais (SMP), se houver. */
 void cpu_inicializar_smp();
 
 /*

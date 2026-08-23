@@ -12,13 +12,13 @@
 
 /*
  * Tamanho máximo do nome de um arquivo no VFS. Casa com MAX_TAM_ARQ em
- * kernel/include/vfs.h: InfoArquivo é preenchida pelo kernel.
+ * kernel/virtual_fs/virtual_fs.h: InfoArquivo é preenchida pelo kernel.
  */
 constexpr size_t TAM_MAX_NOME_ARQUIVO = 15;
 
 /*
  * Enchimento que completa InfoArquivo até o tamanho que o kernel escreve
- * (ver ArqInfo em kernel/include/vfs.h).
+ * (ver ArqInfo em kernel/virtual_fs/virtual_fs.h).
  */
 constexpr size_t TAM_ENCHIMENTO_INFO_ARQUIVO = 60;
 
@@ -88,7 +88,7 @@ struct Evento {
 
 /*
  * Metadados de um nó do VFS devolvidos por obter_info_arq(). O layout é
- * compartilhado com o kernel (ver Arquivo em kernel/include/vfs.h) e por isso é
+ * compartilhado com o kernel (ver Arquivo em kernel/virtual_fs/virtual_fs.h) e por isso é
  * empacotado: não reordenar campos nem trocar as larguras.
  */
 struct InfoArquivo {
@@ -150,7 +150,7 @@ extern "C" int32_t receber_msg(uint8_t mensagem[100], int32_t porta);
 
 /*
  * Modos aceitos por abrir(). Os códigos são interpretados por Vfs::_abrir()
- * em kernel/vfs.cpp.
+ * em kernel/virtual_fs/virtual_fs.cpp.
  */
 constexpr char VFS_MODO_CRIAR = 'a';           // cria o arquivo, ou zera o existente
 constexpr char VFS_MODO_ABRIR_EXISTENTE = 'b'; // abre; falha se o arquivo não existir

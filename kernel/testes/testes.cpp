@@ -3,12 +3,15 @@
 #include "hal/io.hpp"
 #include "hal/mm.hpp"
 
+using hal::MM_FLAGS_KERNEL;
+using hal::MM_TAM_PAGINA;
+
 Testes testes;
 
 void Testes::inicializar() {
     DESCRITOR desc;
-    vfs.abrir("/testes", 'D', &desc);
-    vfs.fechar(desc);
+    virtual_fs.abrir("/testes", 'D', &desc);
+    virtual_fs.fechar(desc);
 
     testar_mem_fisica();
     testar_mem_virtual();
@@ -23,18 +26,18 @@ void Testes::testar_mem_fisica() {
     uint32_t blocos_alocados[10], erro[5] = {0, 0, 0, 0, 0};
     int32_t blocos_livres_ini, blocos_livres_fim, desc;
 
-    vfs.abrir("/testes/mem_fisica", 'a', &desc);
+    virtual_fs.abrir("/testes/mem_fisica", 'a', &desc);
 
     blocos_livres_ini = mem_fisica.obter_blocos_livres();
     for (int32_t i = 0; i < 10; i++) {
         blocos_alocados[i] = mem_fisica.alocar(1);
 
-        if ((blocos_alocados[i] % 4096) != 0) {
+        if ((blocos_alocados[i] % MM_TAM_PAGINA) != 0) {
             erro[0] = 1;
         }
 
         if (i > 0) {
-            if (blocos_alocados[i] != (blocos_alocados[i - 1] + 4096)) {
+            if (blocos_alocados[i] != (blocos_alocados[i - 1] + MM_TAM_PAGINA)) {
                 erro[1] = 1;
             }
         }
@@ -85,17 +88,17 @@ void Testes::testar_mem_fisica() {
             break;
         }
 
-        vfs.escrever(desc, msg, strlen(msg));
-        vfs.escrever(desc, " ", 1);
+        virtual_fs.escrever(desc, msg, strlen(msg));
+        virtual_fs.escrever(desc, " ", 1);
 
         if (erro[i]) {
-            vfs.escrever(desc, "erro\n", 6);
+            virtual_fs.escrever(desc, "erro\n", 6);
         } else {
-            vfs.escrever(desc, "ok\n", 4);
+            virtual_fs.escrever(desc, "ok\n", 4);
         }
     }
 
-    vfs.fechar(desc);
+    virtual_fs.fechar(desc);
 }
 
 void Testes::testar_mem_virtual() {
@@ -104,7 +107,7 @@ void Testes::testar_mem_virtual() {
     uint32_t erro[4] = {0, 0, 0, 0};
     uint8_t msg[100];
 
-    vfs.abrir("/testes/mem_virtual", 'a', &desc);
+    virtual_fs.abrir("/testes/mem_virtual", 'a', &desc);
 
     // backup do endereço físico
     pdir_atual_fisico = hal::mm_ler_page_directory();
@@ -113,18 +116,12 @@ void Testes::testar_mem_virtual() {
     pdir_copia = mem_fisica.alocar(1);
 
     // mapeando em um endereço virtual auxiliar
-    mem_virtual.mapear_page_table(pdir_copia, mem_virtual.pt_aux, 0x03);
+    mem_virtual.mapear_page_table(pdir_copia, mem_virtual.pt_aux, MM_FLAGS_KERNEL);
 
-    // obtendo pdir atual
+    // obtendo pdir atual e clonando com recursive mapping
     pdir_atual = mem_virtual.obter_pdir();
-
-    // copiando o espaco de enderecos
-    for (int32_t i = 1; i < 1024; i++) {
-        ((int32_t*)mem_virtual.pt_aux)[i] = ((uint32_t*)pdir_atual)[i];
-    }
-
-    // configurando a última entrada para apontar para a própria page directory
-    ((int32_t*)mem_virtual.pt_aux)[1023] = ((uint32_t)(pdir_copia)) | 0x03;
+    mem_virtual.clonar_diretorio(mem_virtual.pt_aux, (uint32_t*)pdir_atual, pdir_copia,
+                                 MM_FLAGS_KERNEL);
 
     // alterando pdir
     mem_virtual.carregar_page_directory(pdir_copia);
@@ -139,8 +136,8 @@ void Testes::testar_mem_virtual() {
     for (int32_t i = 0; i < 3; i++) {
         uint32_t end_virtual, end_fisico;
 
-        end_virtual = end_fisico = 4096 * i;
-        mem_virtual.mapear_page_table_espaco_end(end_fisico, end_virtual, 0x03, mem_virtual.pt_aux);
+        end_virtual = end_fisico = MM_TAM_PAGINA * i;
+        mem_virtual.mapear_page_table_espaco_end(end_fisico, end_virtual, MM_FLAGS_KERNEL, mem_virtual.pt_aux);
 
         if (end_fisico != mem_virtual.obter_end_fisico(end_virtual)) {
             erro[i + 1] = 1;
@@ -167,22 +164,22 @@ void Testes::testar_mem_virtual() {
             break;
         }
 
-        vfs.escrever(desc, msg, strlen(msg));
-        vfs.escrever(desc, " ", 1);
+        virtual_fs.escrever(desc, msg, strlen(msg));
+        virtual_fs.escrever(desc, " ", 1);
 
         if (erro[i]) {
-            vfs.escrever(desc, "erro\n", 6);
+            virtual_fs.escrever(desc, "erro\n", 6);
         } else {
-            vfs.escrever(desc, "ok\n", 4);
+            virtual_fs.escrever(desc, "ok\n", 4);
         }
     }
 
-    vfs.fechar(desc);
+    virtual_fs.fechar(desc);
 
     // retornando ao pdir padrão
     mem_virtual.carregar_page_directory(pdir_atual_fisico);
     mem_fisica.desalocar(pdir_copia, 1);
-    vfs.fechar(desc);
+    virtual_fs.fechar(desc);
 }
 
 void Testes::testar_escalonador() {
@@ -190,11 +187,11 @@ void Testes::testar_escalonador() {
     PID pid, erro[4] = {0, 0, 0, 0};
     uint8_t msg[100], *imagem;
 
-    vfs.abrir("/testes/escalonador", 'a', &desc);
+    virtual_fs.abrir("/testes/escalonador", 'a', &desc);
 
-    vfs.abrir("/modulos/editor.o", 'A', &desc_imagem);
-    imagem = vfs.obter_imagem(desc_imagem);
-    vfs.fechar(desc_imagem);
+    virtual_fs.abrir("/modulos/editor.o", 'A', &desc_imagem);
+    imagem = virtual_fs.obter_imagem(desc_imagem);
+    virtual_fs.fechar(desc_imagem);
 
     pid = escalonador.prox_pid;
     escalonador.adicionar_processo("proc_teste", imagem, Processo::USUARIO, 0, NULL);
@@ -214,9 +211,9 @@ void Testes::testar_escalonador() {
 
     pid = escalonador.prox_pid;
 
-    vfs.abrir("/testes/arquivo_falos", 'a', &desc_imagem_falsa);
-    imagem = vfs.obter_imagem(desc_imagem_falsa);
-    vfs.fechar(desc_imagem_falsa);
+    virtual_fs.abrir("/testes/arquivo_falos", 'a', &desc_imagem_falsa);
+    imagem = virtual_fs.obter_imagem(desc_imagem_falsa);
+    virtual_fs.fechar(desc_imagem_falsa);
     escalonador.adicionar_processo("proc_teste", imagem, Processo::USUARIO, 0, NULL);
 
     Processo& p2 = escalonador.obter_processo(pid);
@@ -238,17 +235,17 @@ void Testes::testar_escalonador() {
             break;
         }
 
-        vfs.escrever(desc, msg, strlen(msg));
-        vfs.escrever(desc, " ", 1);
+        virtual_fs.escrever(desc, msg, strlen(msg));
+        virtual_fs.escrever(desc, " ", 1);
 
         if (erro[i]) {
-            vfs.escrever(desc, "erro\n", 6);
+            virtual_fs.escrever(desc, "erro\n", 6);
         } else {
-            vfs.escrever(desc, "ok\n", 4);
+            virtual_fs.escrever(desc, "ok\n", 4);
         }
     }
 
-    vfs.fechar(desc);
+    virtual_fs.fechar(desc);
 }
 
 void Testes::testar_processo(Processo& p, DESCRITOR desc) {
@@ -303,13 +300,13 @@ void Testes::testar_processo(Processo& p, DESCRITOR desc) {
             break;
         }
 
-        vfs.escrever(desc, msg, strlen(msg));
-        vfs.escrever(desc, " ", 1);
+        virtual_fs.escrever(desc, msg, strlen(msg));
+        virtual_fs.escrever(desc, " ", 1);
 
         if (erro[i]) {
-            vfs.escrever(desc, "erro\n", 6);
+            virtual_fs.escrever(desc, "erro\n", 6);
         } else {
-            vfs.escrever(desc, "ok\n", 4);
+            virtual_fs.escrever(desc, "ok\n", 4);
         }
     }
 

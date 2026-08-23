@@ -16,6 +16,12 @@ void cpu_pause();
 /* Espera a próxima interrupção (instrução HLT). */
 void cpu_halt();
 
+/*
+ * Entra em espera ociosa permanente: HLT em loop até a próxima interrupção.
+ * Não retorna.
+ */
+void cpu_entrar_ocioso();
+
 } // namespace hal
 
 #endif

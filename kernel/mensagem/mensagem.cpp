@@ -2,13 +2,13 @@
 #include "processo.h"
 #include "memoria.h"
 #include "smp.h"
-#include "vfs.h"
+#include "virtual_fs.h"
 #include "idt.h"
 #include "irq.h"
 #include "util.h"
 
 // declaração da instância global da classe entregador
-volatile Entregador entregador;
+Entregador entregador;
 
 // função para notificar o entregador das IRQS
 extern "C" void notificar(REGS* r) {
@@ -16,7 +16,7 @@ extern "C" void notificar(REGS* r) {
 }
 
 // Inicializa o entregador
-void Entregador::inicializar(Irq irq) {
+void Entregador::inicializar() {
     mutex = 0;
     id_dono = -1;
     rec_num = 6;
@@ -286,7 +286,7 @@ void Entregador::obter_info(char* arq) {
     DESCRITOR descritor;
     char linha[150];
 
-    vfs.abrir(arq, 'a', &descritor);
+    virtual_fs.abrir(arq, 'a', &descritor);
 
     struct Port {
         PID pid;
@@ -301,9 +301,9 @@ void Entregador::obter_info(char* arq) {
             info_porta.pid = p.pid_responsavel;
             info_porta.porta = p.numero;
 
-            vfs.escrever(descritor, (char*)&info_porta, sizeof(Port));
+            virtual_fs.escrever(descritor, (char*)&info_porta, sizeof(Port));
         }
     }
 
-    vfs.fechar(descritor);
+    virtual_fs.fechar(descritor);
 }

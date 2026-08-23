@@ -1,0 +1,54 @@
+{
+  "configurations": [
+    {
+      "name": "feSO i386",
+      "compileCommands": "${workspaceFolder}/compile_commands.json",
+      "compilerPath": "/opt/cross/bin/i386-elf-g++",
+      "compilerArgs": [
+        "-ffreestanding",
+        "-fno-exceptions",
+        "-fno-builtin",
+        "-m32",
+        "-DFESO_ARCH_X86"
+      ],
+      "intelliSenseMode": "linux-gcc-x86",
+      "cStandard": "c11",
+      "cppStandard": "c++17",
+      "includePath": [
+        "${workspaceFolder}",
+        "${workspaceFolder}/hal",
+        "${workspaceFolder}/kernel/include",
+        "${workspaceFolder}/kernel/memoria",
+        "${workspaceFolder}/kernel/processo",
+        "${workspaceFolder}/kernel/mensagem",
+        "${workspaceFolder}/kernel/virtual_fs",
+        "${workspaceFolder}/kernel/syscall",
+        "${workspaceFolder}/kernel/loader",
+        "${workspaceFolder}/kernel/testes",
+        "${workspaceFolder}/kernel/util",
+        "${workspaceFolder}/lib/include",
+        "${workspaceFolder}/arch/x86/cpu",
+        "${workspaceFolder}/arch/x86/interrupt",
+        "${workspaceFolder}/arch/x86/boot",
+        "${workspaceFolder}/kernel/adaptadores",
+        "${workspaceFolder}/drivers/console/include",
+        "${workspaceFolder}/drivers/fat/include",
+        "${workspaceFolder}/drivers/iso9660/include",
+        "${workspaceFolder}/drivers/hdd/include",
+        "${workspaceFolder}/drivers/ide/include",
+        "${workspaceFolder}/drivers/timer/include"
+      ],
+      "defines": [
+        "FESO_ARCH_X86",
+        "__i386__"
+      ],
+      "browse": {
+        "path": [
+          "${workspaceFolder}"
+        ],
+        "limitSymbolsToIncludedHeaders": false
+      }
+    }
+  ],
+  "version": 4
+}

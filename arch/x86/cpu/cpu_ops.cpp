@@ -26,6 +26,12 @@ void cpu_halt() {
     __asm__ __volatile__("hlt");
 }
 
+void cpu_entrar_ocioso() {
+    for (;;) {
+        cpu_halt();
+    }
+}
+
 void cpu_habilitar_io_anel1() {
     uint32_t eflags;
     __asm__ __volatile__("pushf\n\tpop %0" : "=r"(eflags));

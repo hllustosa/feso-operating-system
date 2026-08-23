@@ -1,13 +1,13 @@
 #include "grub_modulos.hpp"
 #include "memoria.h"
 #include "processo.h"
-#include "vfs.h"
+#include "virtual_fs.h"
 #include "smp.h"
 #include "util.h"
-#include "arch/x86/boot/multiboot.hpp"
-#include "hal/constants.hpp"
+#include "hal/mm.hpp"
 
-using hal::POS_INICIAL_KERNEL;
+using hal::InformacaoBoot;
+using hal::virt_de_fisico;
 
 static const char* const kModulosMenu[] = {"timer",   "ide",    "hdd",   "console",
                                            "iso9660", "editor", "doc.txt", "shell",
@@ -54,32 +54,25 @@ static void extrair_nome_modulo(uint8_t* cmdline, int32_t pos_param, int32_t ind
     }
 }
 
-void inicializar_modulos_grub(MULTIBOOT_INFO* mbd) {
+void inicializar_modulos_boot(const InformacaoBoot& info) {
     char nome[25], nome_modulo[25];
     int32_t pasta, arq, pos_param;
 
-    vfs.abrir("/modulos", 'D', &pasta);
-    vfs.fechar(pasta);
+    virtual_fs.abrir("/modulos", 'D', &pasta);
+    virtual_fs.fechar(pasta);
 
-    mbd =
-        reinterpret_cast<MULTIBOOT_INFO*>(reinterpret_cast<uint32_t>(mbd) + POS_INICIAL_KERNEL);
-    MULTIBOOT_MOD_LIST* modulos = reinterpret_cast<MULTIBOOT_MOD_LIST*>(
-        static_cast<uint32_t>(mbd->mods_addr) + POS_INICIAL_KERNEL);
+    for (size_t i = 0; i < info.qtd_modulos; i++) {
+        uint8_t* imagem = reinterpret_cast<uint8_t*>(virt_de_fisico(info.modulos[i].inicio));
+        size_t tamanho_modulo = info.modulos[i].fim - info.modulos[i].inicio;
 
-    for (int32_t i = 0; i < static_cast<int32_t>(mbd->mods_count); i++) {
-        uint8_t* imagem =
-            reinterpret_cast<uint8_t*>(modulos[i].mod_start + POS_INICIAL_KERNEL);
         uint8_t cmdline_buf[128];
-        uint8_t* cmdline_orig = reinterpret_cast<uint8_t*>(
-            static_cast<int32_t>(modulos[i].cmdline) + POS_INICIAL_KERNEL);
-
         memset(cmdline_buf, '\0', sizeof(cmdline_buf));
-        if (cmdline_orig) {
-            int32_t tam = strlen(reinterpret_cast<char*>(cmdline_orig));
+        if (info.modulos[i].linha_comando) {
+            int32_t tam = strlen(info.modulos[i].linha_comando);
             if (tam >= static_cast<int32_t>(sizeof(cmdline_buf))) {
                 tam = sizeof(cmdline_buf) - 1;
             }
-            memcpy(cmdline_buf, cmdline_orig, tam);
+            memcpy(cmdline_buf, info.modulos[i].linha_comando, tam);
         }
 
         pos_param = 0;
@@ -88,7 +81,7 @@ void inicializar_modulos_grub(MULTIBOOT_INFO* mbd) {
         }
 
         memset(nome_modulo, '\0', sizeof(nome_modulo));
-        extrair_nome_modulo(cmdline_buf, pos_param, i, nome_modulo);
+        extrair_nome_modulo(cmdline_buf, pos_param, static_cast<int32_t>(i), nome_modulo);
 
         const char* flag = reinterpret_cast<char*>(&cmdline_buf[pos_param]);
 
@@ -108,9 +101,9 @@ void inicializar_modulos_grub(MULTIBOOT_INFO* mbd) {
         memcpy(nome, "/modulos/", strlen("/modulos/") + 1);
         if (nome_modulo[0] != '\0') {
             strcat(nome, nome_modulo);
-            vfs.abrir(reinterpret_cast<uint8_t*>(nome), 'a', &arq);
-            vfs.escrever(arq, imagem, modulos[i].mod_end - modulos[i].mod_start);
-            vfs.fechar(arq);
+            virtual_fs.abrir(reinterpret_cast<uint8_t*>(nome), 'a', &arq);
+            virtual_fs.escrever(arq, imagem, static_cast<int32_t>(tamanho_modulo));
+            virtual_fs.fechar(arq);
         }
     }
 }

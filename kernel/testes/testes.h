@@ -4,7 +4,7 @@
 #include "memoria.h"
 #include "processo.h"
 #include "mensagem.h"
-#include "vfs.h"
+#include "virtual_fs.h"
 
 class Testes {
   public:

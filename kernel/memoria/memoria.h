@@ -1,11 +1,13 @@
 #ifndef _GERENCIADOR
 #define _GERENCIADOR
+#include "hal/boot_info.hpp"
 #include "hal/constants.hpp"
 #include "hal/tipos.hpp"
+using hal::InformacaoBoot;
+using hal::MEMORIA_TIPO_DISPONIVEL;
 using hal::POS_INICIAL_KERNEL;
 using hal::POS_INICIAL_KERNEL_HEAP;
 
-struct MULTIBOOT_INFO;
 #include "util.h"
 
 /**
@@ -28,11 +30,10 @@ class MemoriaFisica : public Recurso {
 
   public:
     /**
-     *Inicializa o controle da memória física. Calcula, se baseando nas informações fornecidas pelo
-     *GRUB, a quantidade de memória física disponível. Calcula o tamanho e a posição inicial do
-     *bitmap para controle.
+     *Inicializa o controle da memória física a partir do mapa de boot portável
+     *(regiões, módulos e fim do kernel em InformacaoBoot).
      */
-    void inicializar(MULTIBOOT_INFO*, int32_t);
+    void inicializar(const InformacaoBoot& info);
 
     /**
      *Aloca uma quantidade de blocos de memória consecutivos indicado pelo variável tam. E retorna o
@@ -62,7 +63,7 @@ class MemoriaFisica : public Recurso {
 /**
  *Variável global do módulo de gerência de memória virtual.
  */
-extern volatile MemoriaFisica mem_fisica;
+extern MemoriaFisica mem_fisica;
 
 /**
  *Esta classe é responsável inicializar a paginação, e mapear endereços físicos em endereços
@@ -89,45 +90,34 @@ class MemoriaVirtual : public Recurso {
     void inicializar();
 
     /**
-     *Com a última page table apontando para a própria page directory é possível que acessar cada
-     *page table através de um endereço virtual. Esse método retorna o endereço de memória virtual
-     *da page table cujo índice é especificado pelo parâmetro pdindex.
-     */
-    void* obter_endereco_page_table(uint32_t pdindex);
-
-    /**
      *Método que recebe como parâmetro um endereço virtual e retorna seu endereço físico equivalente
      *caso este esteja mapeado.
      */
     void* obter_end_fisico(uint32_t);
 
     /**
-     *Método responsável por finalizar a instalação da paginação após a inicialização da GDT
-     *definitiva. Este método aloca memória para todas as page tables na parte superior aos 3 GB de
-     *memória, de forma que o heap do Kernel possa crescer sem a necessidade de alocar memória para
-     *mais page tables. Como cada processo tem seu espaço de endereçamento e o Kernel e o heap do
-     *Kernel devem estar mapeados da mesma forma em todos eles, toda nova page table alocada deveria
-     *ser configurada em todos os espaços de endereçamento existentes. Com as page tables
-     *previamente alocadas, não há necessidade de alterar outros espaços de endereçamento, basta
-     *apenas que todos compartilhem a mesma parte superior dos espaço de endereçamento.
+     * Prealoca as page tables da parte alta do espaço virtual do kernel (acima de 3 GB) e mapeia
+     * a primeira página do heap. Com as tabelas fixas e compartilhadas, o heap pode crescer sem
+     * criar page tables sob demanda em cada processo.
      */
-    void remover_entrada_inicial();
+    void inicializar_heap_kernel();
 
     /**
-     *Mapeia o endereço físico indicado pela variável end_fisico (que deve estar alinhado em 4kb) no
-     *endereço virtual especificado por end_virtual no espaço de endereçamentos indicado pela
-     *variável pdir. A variável flag indica o nível de prioridade que o código em execucação precisa
-     *ter para acessar esse novo bloco de memória. Esse método possui uma sobrecarga na qual o
-     *última parâmetro não deve ser especificado. Nesse caso o mapeamento é feito no espaço de
-     *endereçamento inicial utilizado durante o boot do Kernel.
+     * Mapeia end_fisico em end_virtual no espaço pdir. flags = permissões da página.
+     * Retorna o físico de uma page table nova se foi preciso alocar uma; senão 0.
      */
     void* mapear_page_table_espaco_end(void* end_fisico, void* end_virtual, uint32_t flags,
                                        uint32_t* pdir);
 
-    /**
-     *
-     */
+    /** Mapeia no espaço do kernel e recarrega a TLB. */
     void mapear_page_table(void* end_fisico, void* end_virtual, uint32_t flags);
+
+    /**
+     * Copia o diretório fonte para destino (via pt_aux ou buffer mapeado) e configura
+     * a entrada de recursive mapping para pdir_fisico.
+     */
+    void clonar_diretorio(uint32_t* destino, const uint32_t* fonte, END_FISICO pdir_fisico,
+                          uint32_t flags_recursivo);
 
     /**
      *Recarrega o table lookaside buffer recarregando o endereço da page directory.
@@ -154,7 +144,7 @@ class MemoriaVirtual : public Recurso {
 /**
  *Variável global do módulo de gerência de memória virtual.
  */
-extern volatile MemoriaVirtual mem_virtual;
+extern MemoriaVirtual mem_virtual;
 
 /**
  *Função kmalloc aloca tam bytes a partir do heap do kernel. Utilizada para alocação dinâmica de

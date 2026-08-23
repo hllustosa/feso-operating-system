@@ -2,10 +2,11 @@
 #include "processo.h"
 #include "memoria.h"
 #include "util.h"
-#include "vfs.h"
+#include "virtual_fs.h"
 #include "idt.h"
 #include "gdt.h"
 #include "irq.h"
+#include "hal/mm.hpp"
 
 namespace {
 
@@ -21,19 +22,14 @@ constexpr uint32_t DESLOCAMENTO_VIRTUAL_IOAPIC = 0x4C000;
 constexpr uint32_t END_FISICO_SALTO_AP = 0x7D000;
 constexpr uint32_t END_FISICO_PDIR_AP = 0x7D008;
 
-// Flags de página do kernel: presente e leitura/escrita.
-constexpr uint32_t FLAGS_PAGINA_KERNEL = 0x03;
-
 // Pilha de cada AP e deslocamento aplicado por AP na pilha inicial do trampolim.
-constexpr size_t TAM_PILHA_AP = 4096;
+constexpr size_t TAM_PILHA_AP = hal::MM_TAM_PAGINA;
 constexpr uint32_t TAM_PILHA_INICIAL_POR_AP = 512;
 
 // Primeiro seletor de TSS na GDT (7ª entrada) e tamanho de um descritor da GDT.
 constexpr uint32_t SELETOR_PRIMEIRA_TSS = 0x38;
 constexpr uint32_t TAM_DESCRITOR_GDT = 0x08;
 
-// Bits de registradores de controle usados pelo trampolim.
-constexpr uint32_t CR0_PAGINACAO = 0x80000000;
 constexpr uint32_t EFLAGS_IOPL_ANEL1 = 0x1000;
 
 // Atraso ativo entre os IPIs e quantidade de SIPIs enviados a cada AP.
@@ -116,7 +112,7 @@ void atraso_entre_ipis() {
 
 } // namespace
 
-volatile Multiproc multiproc;
+Multiproc multiproc;
 volatile int32_t mutex = 0;
 
 //========================================================================================================================
@@ -153,7 +149,7 @@ void Multiproc::inicializar() {
         apic = POS_INICIAL_KERNEL + DESLOCAMENTO_VIRTUAL_LAPIC;
 
         // mapeando a memória física do APIC na memória virtual
-        mem_virtual.mapear_page_table(LAPIC_ENDERECO_FISICO_PADRAO, apic, FLAGS_PAGINA_KERNEL);
+        mem_virtual.mapear_page_table(LAPIC_ENDERECO_FISICO_PADRAO, apic, hal::MM_FLAGS_KERNEL);
 
         // habilitando apic do processador (BSP)
         habilitar_apic();
@@ -173,7 +169,7 @@ void Multiproc::inicializar() {
 
             // mapeando a memória física do IOAPIC na memória virtual
             mem_virtual.mapear_page_table(IOAPIC_ENDERECO_FISICO_PADRAO, ioapic,
-                                          FLAGS_PAGINA_KERNEL);
+                                          hal::MM_FLAGS_KERNEL);
 
             // habilitando e inicializando ioapic
             inicializar_ioapic();
@@ -186,22 +182,22 @@ void Multiproc::inicializar() {
         }
 
         // Escrevendo dados sobre os processador
-        vfs.abrir(CAMINHO_LOG_MP_INFO, MODO_ABRIR_APENDICE, &descritor_log);
+        virtual_fs.abrir(CAMINHO_LOG_MP_INFO, MODO_ABRIR_APENDICE, &descritor_log);
 
         for (int32_t i = 0; i < processadores.tamanho(); i++) {
             // salva a quantidade de processadores iniciados até o momento
             processadores_antes = processadores_iniciados;
 
-            vfs.escrever(descritor_log, "id lapic: ", strlen("id lapic: "));
-            vfs.escrever(descritor_log, itoa(processadores[i].lapicid, BASE_DECIMAL), LOG_TAM_ID);
-            vfs.escrever(descritor_log, "\n", 1);
+            virtual_fs.escrever(descritor_log, "id lapic: ", strlen("id lapic: "));
+            virtual_fs.escrever(descritor_log, itoa(processadores[i].lapicid, BASE_DECIMAL), LOG_TAM_ID);
+            virtual_fs.escrever(descritor_log, "\n", 1);
 
-            vfs.escrever(descritor_log, "cpu habilitada : ", strlen("cpu habilitada : "));
-            vfs.escrever(descritor_log,
+            virtual_fs.escrever(descritor_log, "cpu habilitada : ", strlen("cpu habilitada : "));
+            virtual_fs.escrever(descritor_log,
                          itoa(obter_estado_bit(processadores[i].cpu_enable_bsp, BIT_CPU_HABILITADA),
                               BASE_DECIMAL),
                          LOG_TAM_ID);
-            vfs.escrever(descritor_log, "\n", 1);
+            virtual_fs.escrever(descritor_log, "\n", 1);
 
             // verificando se a CPU está habilitada e não é a BSP
             if (obter_estado_bit(processadores[i].cpu_enable_bsp, BIT_CPU_HABILITADA) &&
@@ -238,44 +234,44 @@ void Multiproc::inicializar() {
 
         } // fim do for
 
-        vfs.escrever(descritor_log, "ioapic id : ", strlen("ioapic id : "));
-        vfs.escrever(descritor_log, itoa(ioapics[0].iopicid, BASE_HEXADECIMAL), LOG_TAM_ID);
-        vfs.escrever(descritor_log, "\n", 1);
+        virtual_fs.escrever(descritor_log, "ioapic id : ", strlen("ioapic id : "));
+        virtual_fs.escrever(descritor_log, itoa(ioapics[0].iopicid, BASE_HEXADECIMAL), LOG_TAM_ID);
+        virtual_fs.escrever(descritor_log, "\n", 1);
 
-        vfs.escrever(descritor_log, "ioapic habilitado: ", strlen("ioapic habilitado: "));
-        vfs.escrever(descritor_log, itoa(ioapics[0].iopaic_enable, BASE_HEXADECIMAL), LOG_TAM_ID);
-        vfs.escrever(descritor_log, "\n", 1);
+        virtual_fs.escrever(descritor_log, "ioapic habilitado: ", strlen("ioapic habilitado: "));
+        virtual_fs.escrever(descritor_log, itoa(ioapics[0].iopaic_enable, BASE_HEXADECIMAL), LOG_TAM_ID);
+        virtual_fs.escrever(descritor_log, "\n", 1);
 
-        vfs.escrever(descritor_log, "endereco ", strlen("endereco "));
-        vfs.escrever(descritor_log, itoa(ioapics[0].ioapic_add, BASE_DECIMAL), LOG_TAM_CAMPO);
-        vfs.escrever(descritor_log, "\n\n", 2);
+        virtual_fs.escrever(descritor_log, "endereco ", strlen("endereco "));
+        virtual_fs.escrever(descritor_log, itoa(ioapics[0].ioapic_add, BASE_DECIMAL), LOG_TAM_CAMPO);
+        virtual_fs.escrever(descritor_log, "\n\n", 2);
 
         // Escrevendo informações sobre interrupções
         for (int32_t i = 0; i < interrupcoes.tamanho(); i++) {
-            vfs.escrever(descritor_log, "source_bus_irq ", strlen("source_bus_irq "));
-            vfs.escrever(descritor_log, itoa(interrupcoes[i].source_bus_irq, BASE_DECIMAL),
+            virtual_fs.escrever(descritor_log, "source_bus_irq ", strlen("source_bus_irq "));
+            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].source_bus_irq, BASE_DECIMAL),
                          LOG_TAM_CAMPO);
-            vfs.escrever(descritor_log, "\n", 1);
+            virtual_fs.escrever(descritor_log, "\n", 1);
 
-            vfs.escrever(descritor_log, "tipo ", strlen("tipo "));
-            vfs.escrever(descritor_log, itoa(interrupcoes[i].tipo_interrupcao, BASE_DECIMAL),
+            virtual_fs.escrever(descritor_log, "tipo ", strlen("tipo "));
+            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].tipo_interrupcao, BASE_DECIMAL),
                          LOG_TAM_CAMPO);
-            vfs.escrever(descritor_log, "\n", 1);
+            virtual_fs.escrever(descritor_log, "\n", 1);
 
-            vfs.escrever(descritor_log, "flag ", strlen("flag "));
-            vfs.escrever(descritor_log, itoa(interrupcoes[i].flag[0], BASE_DECIMAL), LOG_TAM_CAMPO);
-            vfs.escrever(descritor_log, "\n", 1);
+            virtual_fs.escrever(descritor_log, "flag ", strlen("flag "));
+            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].flag[0], BASE_DECIMAL), LOG_TAM_CAMPO);
+            virtual_fs.escrever(descritor_log, "\n", 1);
 
-            vfs.escrever(descritor_log, "flag ", strlen("flag "));
-            vfs.escrever(descritor_log, itoa(interrupcoes[i].flag[1], BASE_DECIMAL), LOG_TAM_CAMPO);
-            vfs.escrever(descritor_log, "\n", 1);
+            virtual_fs.escrever(descritor_log, "flag ", strlen("flag "));
+            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].flag[1], BASE_DECIMAL), LOG_TAM_CAMPO);
+            virtual_fs.escrever(descritor_log, "\n", 1);
 
-            vfs.escrever(descritor_log, "dest #intin ", strlen("dest #intin "));
-            vfs.escrever(descritor_log, itoa(interrupcoes[i].indice, BASE_DECIMAL), LOG_TAM_CAMPO);
-            vfs.escrever(descritor_log, "\n\n", 2);
+            virtual_fs.escrever(descritor_log, "dest #intin ", strlen("dest #intin "));
+            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].indice, BASE_DECIMAL), LOG_TAM_CAMPO);
+            virtual_fs.escrever(descritor_log, "\n\n", 2);
         }
 
-        vfs.fechar(descritor_log);
+        virtual_fs.fechar(descritor_log);
     }
 }
 
@@ -289,7 +285,7 @@ void Multiproc::inicializar_ioapic() {
     outportb(PIC_PRIMARIO_DADOS, PIC_MASCARA_TODAS);
 
     // abrindo arquivo para salvar dados sobre configuração do ioapic
-    vfs.abrir(CAMINHO_LOG_IOAPIC, MODO_ABRIR_APENDICE, &arq);
+    virtual_fs.abrir(CAMINHO_LOG_IOAPIC, MODO_ABRIR_APENDICE, &arq);
 
     // configurando todas as interrupções
     for (int32_t i = 0; i < interrupcoes.tamanho(); i++) {
@@ -369,10 +365,10 @@ void Multiproc::inicializar_ioapic() {
         entrada_alta = (destino << IOAPIC_DESLOCAMENTO_DESTINO);
 
         // escrevendo dados no arquivo
-        vfs.escrever(arq, itoa(entrada_baixa, BASE_HEXADECIMAL), LOG_TAM_NUMERO);
-        vfs.escrever(arq, "\n", 1);
-        vfs.escrever(arq, itoa(interrupcoes[i].indice, BASE_HEXADECIMAL), LOG_TAM_NUMERO);
-        vfs.escrever(arq, "\n", 1);
+        virtual_fs.escrever(arq, itoa(entrada_baixa, BASE_HEXADECIMAL), LOG_TAM_NUMERO);
+        virtual_fs.escrever(arq, "\n", 1);
+        virtual_fs.escrever(arq, itoa(interrupcoes[i].indice, BASE_HEXADECIMAL), LOG_TAM_NUMERO);
+        virtual_fs.escrever(arq, "\n", 1);
 
         // escrevendo os dados nos registradores do ioapic
         escrever_reg_ioapic(registrador_irq + IOAPIC_DESLOCAMENTO_PALAVRA_ALTA, entrada_alta);
@@ -380,7 +376,7 @@ void Multiproc::inicializar_ioapic() {
 
     } // fim do for
 
-    vfs.fechar(arq);
+    virtual_fs.fechar(arq);
 }
 
 void Multiproc::habilitar_apic() {
@@ -457,9 +453,9 @@ void Multiproc::habilitar_apic_timer() {
     // configurando frequência para gerar uma interrupção
     frequencia = frequencia / PIT_JANELAS_POR_SEGUNDO / DIVISOR_TIMER_LAPIC;
 
-    vfs.abrir(CAMINHO_LOG_LAPIC_TIMER, MODO_ABRIR_APENDICE, &arq);
-    vfs.escrever(arq, itoa(frequencia, BASE_DECIMAL), LOG_TAM_NUMERO);
-    vfs.fechar(arq);
+    virtual_fs.abrir(CAMINHO_LOG_LAPIC_TIMER, MODO_ABRIR_APENDICE, &arq);
+    virtual_fs.escrever(arq, itoa(frequencia, BASE_DECIMAL), LOG_TAM_NUMERO);
+    virtual_fs.fechar(arq);
 
     escrever_reg_apic(LAPIC_REG_TIMER_CONTAGEM, frequencia);
     escrever_reg_apic(LAPIC_REG_LVT_TIMER, LAPIC_VETOR_TIMER | LAPIC_LVT_MODO_PERIODICO);
@@ -491,34 +487,34 @@ int32_t Multiproc::buscar_rsdt() {
     bool encontrado = false;
     int32_t regiao = 0;
 
-    vfs.abrir(CAMINHO_LOG_ACPI, MODO_ABRIR_APENDICE, &arq);
+    virtual_fs.abrir(CAMINHO_LOG_ACPI, MODO_ABRIR_APENDICE, &arq);
 
     do {
         // buscando no último kb da memória base
         for (; ptr < ptr_final; ptr += ALINHAMENTO_ASSINATURA) {
             // procurando pela assinatura da RSDP
             if (assinatura_confere(ptr, ASSINATURA_RSDP)) {
-                vfs.escrever(arq, ptr, LOG_TAM_ASSINATURA);
+                virtual_fs.escrever(arq, ptr, LOG_TAM_ASSINATURA);
 
                 RSDP rsdp;
                 memcpy((char*)&rsdp, ptr, sizeof(RSDP));
 
                 end = rsdp.rsdt_end - (rsdp.rsdt_end % FESO_TAM_PAGINA);
-                mem_virtual.mapear_page_table(end, end, FLAGS_PAGINA_KERNEL);
+                mem_virtual.mapear_page_table(end, end, hal::MM_FLAGS_KERNEL);
 
                 rsdtaux = rsdp.rsdt_end;
                 memcpy((char*)&rsdt, (char*)rsdtaux, sizeof(RSDT));
 
-                vfs.escrever(arq, "\n", 1);
-                vfs.escrever(arq, itoa((int32_t)rsdp.rsdt_end, BASE_DECIMAL), LOG_TAM_ENDERECO);
-                vfs.escrever(arq, "\n", 1);
+                virtual_fs.escrever(arq, "\n", 1);
+                virtual_fs.escrever(arq, itoa((int32_t)rsdp.rsdt_end, BASE_DECIMAL), LOG_TAM_ENDERECO);
+                virtual_fs.escrever(arq, "\n", 1);
                 encontrado = true;
 
-                vfs.escrever(arq, rsdt.cabecalho.assinatura, LOG_TAM_ASSINATURA);
-                vfs.escrever(arq, "\n", 1);
-                vfs.escrever(arq, itoa((int32_t)rsdt.cabecalho.tam, BASE_DECIMAL),
+                virtual_fs.escrever(arq, rsdt.cabecalho.assinatura, LOG_TAM_ASSINATURA);
+                virtual_fs.escrever(arq, "\n", 1);
+                virtual_fs.escrever(arq, itoa((int32_t)rsdt.cabecalho.tam, BASE_DECIMAL),
                              LOG_TAM_ENDERECO);
-                vfs.escrever(arq, "\n", 1);
+                virtual_fs.escrever(arq, "\n", 1);
 
                 break;
             }
@@ -544,27 +540,27 @@ int32_t Multiproc::buscar_rsdt() {
             RSDT h, *haux;
             end = rsdt.conteudo[i] - (rsdt.conteudo[i] % FESO_TAM_PAGINA);
 
-            mem_virtual.mapear_page_table(end, end, FLAGS_PAGINA_KERNEL);
+            mem_virtual.mapear_page_table(end, end, hal::MM_FLAGS_KERNEL);
             haux = rsdt.conteudo[i];
 
             memcpy((char*)&h, (char*)haux, sizeof(RSDT_HEADER));
 
-            vfs.escrever(arq, h.cabecalho.assinatura, LOG_TAM_ASSINATURA);
+            virtual_fs.escrever(arq, h.cabecalho.assinatura, LOG_TAM_ASSINATURA);
 
             if (assinatura_confere(reinterpret_cast<const char*>(h.cabecalho.assinatura),
                                    ASSINATURA_MADT)) {
                 analisar_madt((uint32_t*)haux);
-                vfs.fechar(arq);
+                virtual_fs.fechar(arq);
                 return 1;
             }
 
-            vfs.escrever(arq, "\n", 1);
+            virtual_fs.escrever(arq, "\n", 1);
         }
 
-        vfs.fechar(arq);
+        virtual_fs.fechar(arq);
         return 0;
     } else {
-        vfs.fechar(arq);
+        virtual_fs.fechar(arq);
         return 0;
     }
 }
@@ -575,12 +571,12 @@ void Multiproc::analisar_madt(uint32_t* end) {
     uint32_t endereco, idapics = 0;
 
     endereco = (uint32_t)end - ((uint32_t)end % FESO_TAM_PAGINA);
-    mem_virtual.mapear_page_table(endereco, endereco, FLAGS_PAGINA_KERNEL);
+    mem_virtual.mapear_page_table(endereco, endereco, hal::MM_FLAGS_KERNEL);
 
     DESCRITOR arq;
-    vfs.abrir(CAMINHO_LOG_MADT, MODO_ABRIR_APENDICE, &arq);
-    vfs.escrever(arq, itoa((int32_t)madt_entrada->type, BASE_DECIMAL), LOG_TAM_TIPO);
-    vfs.escrever(arq, "\n", 1);
+    virtual_fs.abrir(CAMINHO_LOG_MADT, MODO_ABRIR_APENDICE, &arq);
+    virtual_fs.escrever(arq, itoa((int32_t)madt_entrada->type, BASE_DECIMAL), LOG_TAM_TIPO);
+    virtual_fs.escrever(arq, "\n", 1);
 
     int32_t pos = sizeof(MADT_HEADER);
 
@@ -604,10 +600,10 @@ void Multiproc::analisar_madt(uint32_t* end) {
     }
 
     while (pos < madt->header.header.tam) {
-        vfs.escrever(arq, itoa((uint32_t)madt_entrada->type, BASE_DECIMAL), LOG_TAM_TIPO);
-        vfs.escrever(arq, " ", 1);
-        vfs.escrever(arq, itoa((uint32_t)madt_entrada->size, BASE_DECIMAL), LOG_TAM_TIPO);
-        vfs.escrever(arq, "\n", 1);
+        virtual_fs.escrever(arq, itoa((uint32_t)madt_entrada->type, BASE_DECIMAL), LOG_TAM_TIPO);
+        virtual_fs.escrever(arq, " ", 1);
+        virtual_fs.escrever(arq, itoa((uint32_t)madt_entrada->size, BASE_DECIMAL), LOG_TAM_TIPO);
+        virtual_fs.escrever(arq, "\n", 1);
 
         pos += madt_entrada->size;
 
@@ -657,7 +653,7 @@ void Multiproc::analisar_madt(uint32_t* end) {
         madt_entrada = (uint32_t)madt_entrada + madt_entrada->size;
     }
 
-    vfs.fechar(arq);
+    virtual_fs.fechar(arq);
 }
 
 int32_t Multiproc::buscar_floating_point_struc(MP_FLOAT_POINT* mpfloatpoint) {
@@ -673,22 +669,22 @@ int32_t Multiproc::buscar_floating_point_struc(MP_FLOAT_POINT* mpfloatpoint) {
             if (assinatura_confere(ptr, ASSINATURA_MP_FLOAT_POINT)) {
                 DESCRITOR arq;
 
-                vfs.abrir(CAMINHO_LOG_MP, MODO_ABRIR_APENDICE, &arq);
-                vfs.escrever(arq, ptr, LOG_TAM_ASSINATURA);
+                virtual_fs.abrir(CAMINHO_LOG_MP, MODO_ABRIR_APENDICE, &arq);
+                virtual_fs.escrever(arq, ptr, LOG_TAM_ASSINATURA);
 
                 memcpy((char*)mpfloatpoint, ptr, sizeof(MP_FLOAT_POINT));
 
-                vfs.escrever(arq, "\n", 1);
-                vfs.escrever(arq, itoa((int32_t)mpfloatpoint->config_ptr - 100, BASE_DECIMAL),
+                virtual_fs.escrever(arq, "\n", 1);
+                virtual_fs.escrever(arq, itoa((int32_t)mpfloatpoint->config_ptr - 100, BASE_DECIMAL),
                              LOG_TAM_ENDERECO);
 
                 MP_CONFIG_TABLE* mpconfig =
                     (MP_CONFIG_TABLE*)(mpfloatpoint->config_ptr + POS_INICIAL_KERNEL);
 
-                vfs.escrever(arq, "\n", 1);
-                vfs.escrever(arq, mpconfig->assinatura, LOG_TAM_ASSINATURA);
+                virtual_fs.escrever(arq, "\n", 1);
+                virtual_fs.escrever(arq, mpconfig->assinatura, LOG_TAM_ASSINATURA);
 
-                vfs.fechar(arq);
+                virtual_fs.fechar(arq);
 
                 encontrado = true;
                 break;
@@ -801,15 +797,10 @@ void trampolim() {
     // desabilitando interrupções
     __asm__ __volatile__("cli");
 
-    // habilitando paginação. colocando endereço da Page directory no registrador cr3
-    asm volatile("mov %0, %%cr3" ::"b"(*reinterpret_cast<uint32_t*>(END_FISICO_PDIR_AP) -
-                                       POS_INICIAL_KERNEL));
-
-    // recarregando o valor do registrador cr0 para ativar a paginação
-    uint32_t cr0;
-    asm volatile("mov %%cr0, %0" : "=b"(cr0));
-    cr0 |= CR0_PAGINACAO;
-    asm volatile("mov %0, %%cr0" ::"b"(cr0));
+    // habilitando paginação (CR3 + bit PG do CR0) via HAL
+    END_VIRTUAL pdir_virt = *reinterpret_cast<END_VIRTUAL*>(END_FISICO_PDIR_AP);
+    hal::mm_escrever_cr3(static_cast<uint32_t>(hal::fis_de_virt(pdir_virt)));
+    hal::mm_habilitar_paginacao();
 
     // configurando iopl para 1
     int32_t eflags;

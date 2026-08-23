@@ -1,12 +1,18 @@
 #include "processo.h"
 #include "mensagem.h"
 #include "memoria.h"
-#include "vfs.h"
+#include "virtual_fs.h"
 #include "loader.h"
 #include "gdt.h"
 #include "util.h"
 #include "hal/cpu.hpp"
 #include "hal/mm.hpp"
+
+using hal::MM_ENTRADAS_TABELA;
+using hal::MM_FLAGS_USUARIO;
+using hal::MM_TAM_PAGINA;
+using hal::POS_INICIAL_KERNEL;
+
 
 //========================================================================================================================
 // Thread
@@ -128,15 +134,7 @@ void Thread::destruir() {
 
 // copia uma page directory
 void Processo::criar_espaco_enderecamento(uint32_t* fonte) {
-    ((int32_t*)mem_virtual.pt_aux)[0] = (uint32_t)0 | 2;
-
-    // copiando o espaco de enderecos
-    for (int32_t i = 1; i < 1024; i++) {
-                ((uint32_t*)mem_virtual.pt_aux)[i] = fonte[i];
-    }
-
-    // configurando a última entrada para apontar para a própria page directory
-    ((int32_t*)mem_virtual.pt_aux)[1023] = ((uint32_t)(pdir)) | 7;
+    mem_virtual.clonar_diretorio(mem_virtual.pt_aux, fonte, (END_FISICO)pdir, MM_FLAGS_USUARIO);
 }
 
 // cria um processo na memória a partir da imagem de arquivo executável ELF
@@ -191,9 +189,9 @@ int32_t Processo::criar_processo(PID p, uint8_t* n, uint8_t* imagem, int32_t pti
     }
 
     // calculando quantos blocos de 4kb seráo necessários
-    blocos_a_alocar = end_max / 4096 + 1;
-    if (blocos_a_alocar < (mem_a_alocar / 4096 + 1)) {
-        blocos_a_alocar = mem_a_alocar / 4096 + 1;
+    blocos_a_alocar = end_max / MM_TAM_PAGINA + 1;
+    if (blocos_a_alocar < (mem_a_alocar / MM_TAM_PAGINA + 1)) {
+        blocos_a_alocar = mem_a_alocar / MM_TAM_PAGINA + 1;
     }
 
     // zerando o espaço de endereçamento (endereço físico da page directory)
@@ -203,10 +201,10 @@ int32_t Processo::criar_processo(PID p, uint8_t* n, uint8_t* imagem, int32_t pti
     }
 
     // mapeando endereço físico da nova page table para o endereço virtual temporário
-    mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, 0x07);
+    mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, MM_FLAGS_USUARIO);
 
     // zerando o conteúdo da page directory
-    memset((uint8_t*)mem_virtual.pt_aux, 0, sizeof(uint32_t) * 1024);
+    memset((uint8_t*)mem_virtual.pt_aux, 0, sizeof(uint32_t) * MM_ENTRADAS_TABELA);
 
     // faz uma copia da page directory do kernel para a nova page directory do processo
     criar_espaco_enderecamento(mem_virtual.obter_pdir());
@@ -226,21 +224,21 @@ int32_t Processo::criar_processo(PID p, uint8_t* n, uint8_t* imagem, int32_t pti
 
         // mapeando novo endereço físico em um endereço virtual
         uint32_t end_pt = (uint32_t)mem_virtual.mapear_page_table_espaco_end(
-            end_fisico, end_virtual, 0x07, mem_virtual.pt_aux);
+            end_fisico, end_virtual, MM_FLAGS_USUARIO, mem_virtual.pt_aux);
         enderecos_fisicos.adicionar(end_pt);
 
         // aumentando o endereço virtual
-        end_virtual += 4096;
+        end_virtual += MM_TAM_PAGINA;
     }
 
     // mapeando a Page Directory no novo espaço de endereços
     uint32_t end_pt;
     pdir_virtual = end_virtual;
-    end_pt = (uint32_t)mem_virtual.mapear_page_table_espaco_end(pdir, pdir_virtual, 0x07,
+    end_pt = (uint32_t)mem_virtual.mapear_page_table_espaco_end(pdir, pdir_virtual, MM_FLAGS_USUARIO,
                                                                     mem_virtual.pt_aux);
-    end_virtual += 4096;
+    end_virtual += MM_TAM_PAGINA;
 
-    // alocando pilha (grows down from 0xC0000000; map pages below that)
+    // alocando pilha (grows down from POS_INICIAL_KERNEL; map pages below that)
     for (int32_t i = 1; i <= QTD_FRAMES_PILHA; i++) {
         // mapeando a pilha no novo espaço de endereços
         uint32_t stack = mem_fisica.alocar(1);
@@ -248,21 +246,21 @@ int32_t Processo::criar_processo(PID p, uint8_t* n, uint8_t* imagem, int32_t pti
             return PROC_SEM_MEMORIA;
         }
         end_pt = (uint32_t)mem_virtual.mapear_page_table_espaco_end(
-            stack, 0xC0000000 - (4096 * i), 0x07, mem_virtual.pt_aux);
+            stack, POS_INICIAL_KERNEL - (MM_TAM_PAGINA * i), MM_FLAGS_USUARIO, mem_virtual.pt_aux);
         enderecos_fisicos.adicionar(stack);
         enderecos_fisicos.adicionar(end_pt);
     }
 
     // Apontando a pilha para o final do espaço de endereçamento
-    registradores.esp = 0xC0000000 - 4;
-    registradores.ebp = 0xC0000000 - 4;
+    registradores.esp = POS_INICIAL_KERNEL - 4;
+    registradores.ebp = POS_INICIAL_KERNEL - 4;
 
     // calculando a posição do começo da próxima pilha
-    proxima_pilha = 0xC0000000 - QTD_FRAMES_PILHA * 4096;
+    proxima_pilha = POS_INICIAL_KERNEL - QTD_FRAMES_PILHA * MM_TAM_PAGINA;
 
     // alocando primeiro bloco para o HEAP
     uint32_t inicio_heap = mem_fisica.alocar(1);
-    end_pt = (uint32_t)mem_virtual.mapear_page_table_espaco_end(inicio_heap, end_virtual, 0x07,
+    end_pt = (uint32_t)mem_virtual.mapear_page_table_espaco_end(inicio_heap, end_virtual, MM_FLAGS_USUARIO,
                                                                     mem_virtual.pt_aux);
     enderecos_fisicos.adicionar(end_pt);
     enderecos_fisicos.adicionar(inicio_heap);
@@ -270,7 +268,7 @@ int32_t Processo::criar_processo(PID p, uint8_t* n, uint8_t* imagem, int32_t pti
     // zerando heap;
     heap = 0;
     ult_end_ret = end_virtual;
-    memset((uint8_t*)ult_end_ret, 0, 4096);
+    memset((uint8_t*)ult_end_ret, 0, MM_TAM_PAGINA);
 
     // configurando a pilha
     // nos primeiros endereços do heap, deve existir um array que aponte para os parâmetros
@@ -308,7 +306,7 @@ int32_t Processo::criar_processo(PID p, uint8_t* n, uint8_t* imagem, int32_t pti
     *ptr_pilha = argc;
     registradores.ebp = registradores.esp;
     ult_end_ret += heap;
-    end_virtual += 4096;
+    end_virtual += MM_TAM_PAGINA;
 
     // copiando os dados do heap do kernel para a nova área da memória
     for (uint32_t i = 0; i < secoes.tamanho(); i++) {
@@ -372,7 +370,7 @@ Thread Processo::criar_thread(PID id, uint32_t ponto_entrada, uint32_t pilha) {
 
 // Aumenta a quantidade de memória no heap do processo
 void Processo::aumentar_heap(uint32_t* end, uint32_t tam) {
-    mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, 0x07);
+    mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, MM_FLAGS_USUARIO);
 
     const uint32_t start = ult_end_ret;
     const uint32_t break_end = start + tam;
@@ -387,22 +385,22 @@ void Processo::aumentar_heap(uint32_t* end, uint32_t tam) {
             return;
         }
 
-        mem_virtual.mapear_page_table_espaco_end(frame, end_virtual, 0x07, mem_virtual.pt_aux);
+        mem_virtual.mapear_page_table_espaco_end(frame, end_virtual, MM_FLAGS_USUARIO, mem_virtual.pt_aux);
 
-        end_virtual += 4096;
+        end_virtual += MM_TAM_PAGINA;
     }
 
     heap += tam;
     ult_end_ret += tam;
 
-    if (heap >= 4096) {
-        heap %= 4096;
+    if (heap >= MM_TAM_PAGINA) {
+        heap %= MM_TAM_PAGINA;
     }
 
     mem_virtual.recarregar_tlb();
 
-    for (uint32_t addr = old_end_virtual; addr < end_virtual; addr += 4096) {
-        memset((uint8_t*)addr, 0, 4096);
+    for (uint32_t addr = old_end_virtual; addr < end_virtual; addr += MM_TAM_PAGINA) {
+        memset((uint8_t*)addr, 0, MM_TAM_PAGINA);
     }
 
     *end = start;
@@ -419,7 +417,7 @@ int32_t Processo::obter_nova_pilha() {
         aux = proxima_pilha;
 
         // mapeando endereço físico da nova page table para o endereço virtual temporário
-        mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, 0x07);
+        mem_virtual.mapear_page_table(pdir, mem_virtual.pt_aux, MM_FLAGS_USUARIO);
 
         // alocando pilha (grows down from aux; map pages below aux)
         for (int32_t i = 1; i <= QTD_FRAMES_PILHA; i++) {
@@ -427,12 +425,12 @@ int32_t Processo::obter_nova_pilha() {
             if (stack == 0) {
                 return PROC_SEM_MEMORIA;
             }
-            mem_virtual.mapear_page_table_espaco_end(stack, aux - (4096 * i), 0x07,
+            mem_virtual.mapear_page_table_espaco_end(stack, aux - (MM_TAM_PAGINA * i), MM_FLAGS_USUARIO,
                                                      mem_virtual.pt_aux);
         }
         mem_virtual.recarregar_tlb();
 
-        proxima_pilha = proxima_pilha - QTD_FRAMES_PILHA * 4096;
+        proxima_pilha = proxima_pilha - QTD_FRAMES_PILHA * MM_TAM_PAGINA;
         return aux - 4;
     }
 
@@ -462,7 +460,7 @@ void Processo::destruir() {
 
 //========================================================================================================================
 // Escalonador
-volatile Escalonador escalonador;
+Escalonador escalonador;
 
 // Inicializa o escalonador
 void Escalonador::inicializar() {
@@ -478,6 +476,10 @@ void Escalonador::inicializar() {
 
     // libera as instruções de E/S para os processos do anel 1 (drivers)
     hal::cpu_habilitar_io_anel1();
+}
+
+void Escalonador::ativar() {
+    escalonamento_ativo = 1;
 }
 
 // Adiciona um novo processo
@@ -817,7 +819,7 @@ void Escalonador::obter_info(uint8_t* arq) {
     DESCRITOR descritor;
     char linha[150], buf[32];
 
-    vfs.abrir(arq, 'a', &descritor);
+    virtual_fs.abrir(arq, 'a', &descritor);
 
     for (int32_t i = 1; i < prox_pid; i++) {
         Processo& proc = processos[i];
@@ -846,11 +848,11 @@ void Escalonador::obter_info(uint8_t* arq) {
                 }
             }
 
-            vfs.escrever(descritor, (char*)&p, sizeof(Proc));
+            virtual_fs.escrever(descritor, (char*)&p, sizeof(Proc));
         }
     }
 
-    vfs.fechar(descritor);
+    virtual_fs.fechar(descritor);
 
     up();
 }

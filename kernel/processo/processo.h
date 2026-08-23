@@ -108,7 +108,7 @@ class Processo : public Recurso {
     uint32_t estado;      /*!<Estado do processo. */
     uint32_t end_virtual; /*!<variável que aponta para o próximo endereço virtual a ser alocado
                                  para o heap do processo. Sempre que um novo bloco de memória é
-                                 alocado para o heap essa variável é incrementada em 4096 (4kb). */
+                                 alocado para o heap essa variável é incrementada em uma página. */
     uint32_t pdir;        /*!<Endereço da Page Directory. */
     uint32_t heap; /*!<Armazena o Endereço virtual do topo do heap do processo. Sempre que uma
                           quantidade N de bytes é alocada, essa variável é incrementada em N. */
@@ -117,7 +117,7 @@ class Processo : public Recurso {
     uint32_t
         proxima_pilha; /*!<Endereço virtual da próxima posição de memória em que será localizada o
                           pilha da thread. O SO por padrão dá a cada thread uma área de pilha igual
-                          a constante QTD_FRAMES_PILHA vezes (4096). Essa variável é incrementada
+                          a constante QTD_FRAMES_PILHA vezes o tamanho de página. Essa variável é incrementada
                           sempre que uma thread é criada, e indica a posição de memória virtual na
                           qual a próxima pilha estará. */
     uint32_t entrada; /*!<Ponto de entrada do processo (é o mesmo ponto de entrada da thread
@@ -213,6 +213,9 @@ class Escalonador : public Recurso {
      *código funcionando no ring1 possa executar instruções de I/O.
      */
     void inicializar();
+
+    /* Liga o escalonamento após o boot (módulos e serviços já carregados). */
+    void ativar();
 
     /**
      *Função que serve para decidir qual é a próxima thread a ser executada. Esse método recebe um
@@ -337,6 +340,6 @@ class Escalonador : public Recurso {
 /**
  *variável global do módulo escalonador.
  */
-extern volatile Escalonador escalonador;
+extern Escalonador escalonador;
 
 #endif

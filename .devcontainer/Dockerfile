@@ -14,6 +14,8 @@ RUN apt-get update && apt-get install -y \
     graphviz \
     clang-format \
     clang-tidy \
+    clangd \
+    python3 \
     wget \
     xz-utils \
     bzip2 \

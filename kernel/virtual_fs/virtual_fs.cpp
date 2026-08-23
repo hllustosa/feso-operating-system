@@ -1,10 +1,10 @@
-#include "vfs.h"
+#include "virtual_fs.h"
 #include "mensagem.h"
 #include "processo.h"
 #include "util.h"
 
-// Instância glocal do vfs
-volatile Vfs vfs;
+// Instância global do sistema de arquivos virtual
+Vfs virtual_fs;
 
 // Adiciona arquivo a um diretório
 int32_t Diretorio::adicionar_arquivo(DESCRITOR desc) {

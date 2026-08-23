@@ -5,7 +5,7 @@
 #include "processo.h"
 #include "smp.h"
 #include "mensagem.h"
-#include "vfs.h"
+#include "virtual_fs.h"
 
 // Função para a Syscall externas, definidas em start.asm
 extern "C" void systemcall();
@@ -197,7 +197,7 @@ void Syscall::abrir_arquivo(REGS* r) {
     DESCRITOR descritor;
 
     // abrindo arquivo
-    int32_t ret = vfs.abrir(caminho, modo, &descritor, serv);
+    int32_t ret = virtual_fs.abrir(caminho, modo, &descritor, serv);
 
     // colocando o descritor do arquivo em ebx, e o retorno da função em eax
     r->eax = ret;
@@ -216,7 +216,7 @@ void Syscall::ler_arquivo(REGS* r) {
 
     if (buf < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
         // chamando função ler do sistema de arquivos virtual
-        int32_t ret = vfs.ler(descritor, buf, tam);
+        int32_t ret = virtual_fs.ler(descritor, buf, tam);
 
         r->eax = ret;
     } else {
@@ -230,7 +230,7 @@ void Syscall::escrever_arquivo(REGS* r) {
     uint32_t tam = r->edx;
 
     if (buf < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
-        int32_t ret = vfs.escrever(descritor, buf, tam);
+        int32_t ret = virtual_fs.escrever(descritor, buf, tam);
         r->eax = ret;
 
     } else {
@@ -241,19 +241,19 @@ void Syscall::escrever_arquivo(REGS* r) {
 void Syscall::buscar_arquivo(REGS* r) {
     DESCRITOR descritor = r->ebx;
     uint32_t pos = r->ecx;
-    int32_t ret = vfs.buscar(descritor, pos);
+    int32_t ret = virtual_fs.buscar(descritor, pos);
     r->eax = ret;
 }
 
 void Syscall::excluir_arquivo(REGS* r) {
     DESCRITOR descritor = r->ebx;
-    int32_t ret = vfs.excluir(descritor);
+    int32_t ret = virtual_fs.excluir(descritor);
     r->eax = ret;
 }
 
 void Syscall::fechar_arquivo(REGS* r) {
     DESCRITOR descritor = r->ebx;
-    int32_t ret = vfs.fechar(descritor);
+    int32_t ret = virtual_fs.fechar(descritor);
     r->eax = ret;
 }
 
@@ -261,7 +261,7 @@ void Syscall::obter_info_arquivo(REGS* r) {
     DESCRITOR descritor = r->ebx;
     uint8_t* dados = r->ecx;
 
-    r->eax = vfs.obter_info_arquivo(descritor, dados);
+    r->eax = virtual_fs.obter_info_arquivo(descritor, dados);
 }
 
 void Syscall::adicionar_no(REGS* r) {
@@ -275,7 +275,7 @@ void Syscall::adicionar_no(REGS* r) {
         uint8_t caminho[100];
         memcpy(caminho, (uint8_t*)nome, strlen((uint8_t*)nome) + 1);
 
-        r->eax = vfs.adicionar_no(caminho, tamanho, porta_servidor, descritor);
+        r->eax = virtual_fs.adicionar_no(caminho, tamanho, porta_servidor, descritor);
     } else {
         r->eax = 0;
     }
@@ -284,7 +284,7 @@ void Syscall::adicionar_no(REGS* r) {
 void Syscall::montar_no(REGS* r) {
     if (escalonador.driver_em_execucao()) {
         DESCRITOR desc = r->ebx;
-        r->eax = vfs.montar_no(desc);
+        r->eax = virtual_fs.montar_no(desc);
     } else {
         r->eax = 0;
     }
@@ -293,7 +293,7 @@ void Syscall::montar_no(REGS* r) {
 void Syscall::remover_no(REGS* r) {
     if (escalonador.driver_em_execucao()) {
         DESCRITOR desc = r->ebx;
-        r->eax = vfs.remover_no(desc);
+        r->eax = virtual_fs.remover_no(desc);
     } else {
         r->eax = 0;
     }
@@ -334,7 +334,7 @@ void Syscall::executar(REGS* r) {
     }
 
     // obtendo imagem do arquivo
-    uint8_t* imagem = vfs.obter_imagem(descritor);
+    uint8_t* imagem = virtual_fs.obter_imagem(descritor);
 
     // adicionando um processo
     int32_t res = escalonador.adicionar_processo(nome, imagem, Processo::USUARIO, argc, (char**)cargs);

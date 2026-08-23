@@ -108,7 +108,7 @@ class Gdt {
     void alterar_tss_esp(uint32_t);
 };
 
-extern volatile Gdt gdt;
+extern Gdt gdt;
 extern "C" void carregar_gdt();
 
 #endif
