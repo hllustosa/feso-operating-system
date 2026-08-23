@@ -1,5 +1,7 @@
 # feSO — Sistema Operacional
 
+[![CI](https://github.com/hllustosa/feso-operating-system/actions/workflows/ci.yml/badge.svg)](https://github.com/hllustosa/feso-operating-system/actions/workflows/ci.yml)
+
 **Um sistema operacional x86 escrito em C++, construído para explorar na prática os mecanismos e abstrações fundamentais de sistemas operacionais.**
 
 O **feSO** é um sistema operacional baseado em uma arquitetura de microkernel, originalmente desenvolvido como projeto de graduação.
