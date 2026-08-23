@@ -55,7 +55,7 @@ Manter:
 
 **Doxygen:** onde a API já usa `/*!` ou `/**`, manter o marcador; só corrigir encoding e texto.
 
-**Licença nos fontes:** não colocar cabeçalho GPL (nem outro bloco de licença) no topo dos arquivos. O arquivo começa direto no `#include`, guard ou código.
+**Licença nos fontes:** não colocar cabeçalho de licença no topo dos arquivos. O arquivo começa direto no `#include`, guard ou código. A licença do projeto está em `LICENSE` (MIT).
 
 ---
 
