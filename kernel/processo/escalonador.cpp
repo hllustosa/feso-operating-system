@@ -34,7 +34,7 @@ int32_t Escalonador::usuarios_estao_habilitados() const {
 }
 
 int32_t Escalonador::adicionar_processo(uint8_t* nome, uint8_t* imagem, int32_t tipo, int32_t argc,
-                                       char* args[]) {
+                                        char* args[]) {
     Processo novo_processo;
 
     int32_t retorno = carregar_processo(novo_processo, prox_pid, nome, imagem, tipo, argc, args);
@@ -85,9 +85,8 @@ int32_t Escalonador::adicionar_thread(Processo& p, uint32_t ponto_entrada) {
 void Escalonador::adicionar_idle(uint8_t* imagem) {
     Processo novo_processo;
 
-    int32_t retorno =
-        carregar_processo(novo_processo, prox_pid++, (uint8_t*)"idle", imagem, Processo::IDLE, 0,
-                          NULL);
+    int32_t retorno = carregar_processo(novo_processo, prox_pid++, (uint8_t*)"idle", imagem,
+                                        Processo::IDLE, 0, NULL);
 
     if (retorno == PROC_SUCESSO) {
         processos.adicionar(novo_processo.pid, novo_processo);
@@ -178,8 +177,7 @@ void Escalonador::executar_prox_thread(hal::ContextoCpu* ctx) {
 
         do {
             const int32_t tem_driver = drivers_prontos.tamanho() > 0;
-            const int32_t tem_user =
-                threads_prontas.tamanho() > 0 && usuarios_estao_habilitados();
+            const int32_t tem_user = threads_prontas.tamanho() > 0 && usuarios_estao_habilitados();
             const int32_t prefer_user = tem_user && (!tem_driver || (sched_rodada % 2) == 0);
 
             if (tem_driver && !prefer_user) {

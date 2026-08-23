@@ -282,8 +282,8 @@ int32_t ide_ler_setor_atapi(uint32_t bus, uint32_t drive, uint32_t lba, uint8_t*
     }
     cont = 0;
 
-    while (!((status = inportb(ata_porta_cmd(bus))) & ATA_STATUS_DRQ) && !(status & ATA_STATUS_ERR) &&
-           (cont++ < ATA_TIMEOUT)) {
+    while (!((status = inportb(ata_porta_cmd(bus))) & ATA_STATUS_DRQ) &&
+           !(status & ATA_STATUS_ERR) && (cont++ < ATA_TIMEOUT)) {
         hal::cpu_pause();
     }
     if (cont >= ATA_TIMEOUT) {
@@ -326,8 +326,8 @@ int32_t ide_selecionar_drive(uint32_t bus, uint32_t drive, uint32_t tam_setor) {
     }
     cont = 0;
 
-    while (!((status = inportb(ata_porta_cmd(bus))) & ATA_STATUS_DRQ) && !(status & ATA_STATUS_ERR) &&
-           (!timeout) && (cont++ < ATA_TIMEOUT)) {
+    while (!((status = inportb(ata_porta_cmd(bus))) & ATA_STATUS_DRQ) &&
+           !(status & ATA_STATUS_ERR) && (!timeout) && (cont++ < ATA_TIMEOUT)) {
         hal::cpu_pause();
     }
 
@@ -395,8 +395,8 @@ int32_t ide_identificar(uint16_t* buffer, uint32_t bus, uint32_t drive, uint32_t
         return IDE_INVALIDO;
     }
 
-    while (!((status = inportb(ata_porta_cmd(bus))) & ATA_STATUS_DRQ) && !(status & ATA_STATUS_ERR) &&
-           (cont++ < ATA_TIMEOUT)) {
+    while (!((status = inportb(ata_porta_cmd(bus))) & ATA_STATUS_DRQ) &&
+           !(status & ATA_STATUS_ERR) && (cont++ < ATA_TIMEOUT)) {
         hal::cpu_pause();
     }
     if (ata_verificar_timeout(cont) == IDE_INVALIDO) {
@@ -447,7 +447,8 @@ int32_t ide_identificar2(uint16_t* buffer, uint32_t bus, uint32_t drive, uint32_
         hal::cpu_pause();
     }
 
-    while (!((status = inportb(ata_porta_cmd(bus))) & ATA_STATUS_DRQ) && !(status & ATA_STATUS_ERR)) {
+    while (!((status = inportb(ata_porta_cmd(bus))) & ATA_STATUS_DRQ) &&
+           !(status & ATA_STATUS_ERR)) {
         hal::cpu_pause();
     }
 

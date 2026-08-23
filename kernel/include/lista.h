@@ -17,10 +17,10 @@ template <class T> struct Item {
  *Lista encadeada genérica baseada em containers.
  */
 template <class T> class Lista : public Recurso {
-    size_t ult_elemento_acessado; /*!<Cache do último element acessado. */
-    size_t _tamanho;              /*!<Número de elementos na lista encadeada. */
-    Item<T>* ult_elemento_acessado_ptr;  /*!<Ponteiro para o último elemento acessado. */
-    Item<T>* primeiro;                   /*!<Primeiro elemento da lista. */
+    size_t ult_elemento_acessado;       /*!<Cache do último element acessado. */
+    size_t _tamanho;                    /*!<Número de elementos na lista encadeada. */
+    Item<T>* ult_elemento_acessado_ptr; /*!<Ponteiro para o último elemento acessado. */
+    Item<T>* primeiro;                  /*!<Primeiro elemento da lista. */
 
     /**
      *Obtem um item da lista. Implementação base para o operador sobrecarregada [].

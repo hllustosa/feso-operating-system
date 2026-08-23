@@ -26,21 +26,19 @@ void imprimir(int32_t n, int32_t pos) {
 void Recurso::down() {
     int32_t apicid = multiproc.obter_apicid();
 
-    // if(id_dono != apicid)
-    {
-        //_down(&mutex);
-        // id_dono = apicid;
+    if (id_dono != apicid) {
+        _down(&mutex);
+        id_dono = apicid;
     }
 }
 
 void Recurso::up() {
-    /*int32_t apicid = multiproc.obter_apicid();
+    int32_t apicid = multiproc.obter_apicid();
 
-    if(id_dono == apicid)
-    {
-        //mutex   = 0;
-        //id_dono = -1;
-    }*/
+    if (id_dono == apicid) {
+        mutex = 0;
+        id_dono = -1;
+    }
 }
 
 /*

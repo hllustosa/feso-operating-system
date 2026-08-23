@@ -80,7 +80,8 @@ void Entregador::notificar_evento(char* dados, int32_t evt_num) {
 
     // Varrendo lista de listeners para o evento
     for (size_t i = 0; i < kernel_listeners.tamanho(); i++) {
-        tratar_envio_pid(KERNEL_MSG, kernel_listeners[i], MSG_EVT, reinterpret_cast<uint8_t*>(dados));
+        tratar_envio_pid(KERNEL_MSG, kernel_listeners[i], MSG_EVT,
+                         reinterpret_cast<uint8_t*>(dados));
     }
 
     // Removendo Listeners, caso seja necessário
@@ -188,7 +189,7 @@ void Entregador::remover_listener(uint32_t porta) {
 
 // envio de mensagem assíncrona para um pid
 int32_t Entregador::tratar_envio_pid(PID pid_origem, PID pid_destino, int32_t tipo,
-                                 uint8_t msg[TAM_MAX_MSG]) {
+                                     uint8_t msg[TAM_MAX_MSG]) {
     // enviar mensagem
     Mensagem m;
     m.pid_remetente = pid_origem;
@@ -206,7 +207,7 @@ int32_t Entregador::tratar_envio_pid(PID pid_origem, PID pid_destino, int32_t ti
 
 // Envio de Mensagem Síncrona para uma porta
 int32_t Entregador::tratar_envio(hal::ContextoCpu* ctx, PID pid, uint32_t porta, int32_t sinalizar,
-                             uint8_t msg[TAM_MAX_MSG]) {
+                                 uint8_t msg[TAM_MAX_MSG]) {
     // obtendo porta
     Porta& p = portas[porta];
 
@@ -244,7 +245,8 @@ int32_t Entregador::tratar_envio(hal::ContextoCpu* ctx, PID pid, uint32_t porta,
 }
 
 // Recebimento de Mensagem Síncrona em uma porta
-int32_t Entregador::tratar_recebimento(hal::ContextoCpu* ctx, PID pid, uint8_t* msg, int32_t porta) {
+int32_t Entregador::tratar_recebimento(hal::ContextoCpu* ctx, PID pid, uint8_t* msg,
+                                       int32_t porta) {
     PID pid_resp = -1;
 
     // Obtendo thread atual

@@ -13,7 +13,8 @@ void Gdt::inicializar(uint32_t bss) {
     gp.limite =
         (sizeof(struct REGISTRO_GDT) * 24) -
         1; // O limite da GDT para 24 registros (8registros básicos + 1 TSS por CPU (max 16))
-    gp.base = reinterpret_cast<uint32_t>(&this->registros); // O Endereço base da GDT é o endereço do array
+    gp.base = reinterpret_cast<uint32_t>(
+        &this->registros); // O Endereço base da GDT é o endereço do array
 
     // Adicionando registro nulo. (O Primeiro registro da GDT dever ser nulo)
     adicionar_registro(0, 0, 0, 0, 0);

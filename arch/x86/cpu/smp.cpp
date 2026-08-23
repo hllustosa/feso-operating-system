@@ -168,8 +168,7 @@ void Multiproc::inicializar() {
             ioapic = POS_INICIAL_KERNEL + DESLOCAMENTO_VIRTUAL_IOAPIC;
 
             // mapeando a memória física do IOAPIC na memória virtual
-            mem_virtual.mapear_pagina(IOAPIC_ENDERECO_FISICO_PADRAO, ioapic,
-                                          hal::MM_FLAGS_KERNEL);
+            mem_virtual.mapear_pagina(IOAPIC_ENDERECO_FISICO_PADRAO, ioapic, hal::MM_FLAGS_KERNEL);
 
             // habilitando e inicializando ioapic
             inicializar_ioapic();
@@ -189,14 +188,16 @@ void Multiproc::inicializar() {
             processadores_antes = processadores_iniciados;
 
             virtual_fs.escrever(descritor_log, "id lapic: ", strlen("id lapic: "));
-            virtual_fs.escrever(descritor_log, itoa(processadores[i].lapicid, BASE_DECIMAL), LOG_TAM_ID);
+            virtual_fs.escrever(descritor_log, itoa(processadores[i].lapicid, BASE_DECIMAL),
+                                LOG_TAM_ID);
             virtual_fs.escrever(descritor_log, "\n", 1);
 
             virtual_fs.escrever(descritor_log, "cpu habilitada : ", strlen("cpu habilitada : "));
-            virtual_fs.escrever(descritor_log,
-                         itoa(obter_estado_bit(processadores[i].cpu_enable_bsp, BIT_CPU_HABILITADA),
-                              BASE_DECIMAL),
-                         LOG_TAM_ID);
+            virtual_fs.escrever(
+                descritor_log,
+                itoa(obter_estado_bit(processadores[i].cpu_enable_bsp, BIT_CPU_HABILITADA),
+                     BASE_DECIMAL),
+                LOG_TAM_ID);
             virtual_fs.escrever(descritor_log, "\n", 1);
 
             // verificando se a CPU está habilitada e não é a BSP
@@ -239,35 +240,40 @@ void Multiproc::inicializar() {
         virtual_fs.escrever(descritor_log, "\n", 1);
 
         virtual_fs.escrever(descritor_log, "ioapic habilitado: ", strlen("ioapic habilitado: "));
-        virtual_fs.escrever(descritor_log, itoa(ioapics[0].iopaic_enable, BASE_HEXADECIMAL), LOG_TAM_ID);
+        virtual_fs.escrever(descritor_log, itoa(ioapics[0].iopaic_enable, BASE_HEXADECIMAL),
+                            LOG_TAM_ID);
         virtual_fs.escrever(descritor_log, "\n", 1);
 
         virtual_fs.escrever(descritor_log, "endereco ", strlen("endereco "));
-        virtual_fs.escrever(descritor_log, itoa(ioapics[0].ioapic_add, BASE_DECIMAL), LOG_TAM_CAMPO);
+        virtual_fs.escrever(descritor_log, itoa(ioapics[0].ioapic_add, BASE_DECIMAL),
+                            LOG_TAM_CAMPO);
         virtual_fs.escrever(descritor_log, "\n\n", 2);
 
         // Escrevendo informações sobre interrupções
         for (int32_t i = 0; i < interrupcoes.tamanho(); i++) {
             virtual_fs.escrever(descritor_log, "source_bus_irq ", strlen("source_bus_irq "));
             virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].source_bus_irq, BASE_DECIMAL),
-                         LOG_TAM_CAMPO);
+                                LOG_TAM_CAMPO);
             virtual_fs.escrever(descritor_log, "\n", 1);
 
             virtual_fs.escrever(descritor_log, "tipo ", strlen("tipo "));
             virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].tipo_interrupcao, BASE_DECIMAL),
-                         LOG_TAM_CAMPO);
+                                LOG_TAM_CAMPO);
             virtual_fs.escrever(descritor_log, "\n", 1);
 
             virtual_fs.escrever(descritor_log, "flag ", strlen("flag "));
-            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].flag[0], BASE_DECIMAL), LOG_TAM_CAMPO);
+            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].flag[0], BASE_DECIMAL),
+                                LOG_TAM_CAMPO);
             virtual_fs.escrever(descritor_log, "\n", 1);
 
             virtual_fs.escrever(descritor_log, "flag ", strlen("flag "));
-            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].flag[1], BASE_DECIMAL), LOG_TAM_CAMPO);
+            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].flag[1], BASE_DECIMAL),
+                                LOG_TAM_CAMPO);
             virtual_fs.escrever(descritor_log, "\n", 1);
 
             virtual_fs.escrever(descritor_log, "dest #intin ", strlen("dest #intin "));
-            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].indice, BASE_DECIMAL), LOG_TAM_CAMPO);
+            virtual_fs.escrever(descritor_log, itoa(interrupcoes[i].indice, BASE_DECIMAL),
+                                LOG_TAM_CAMPO);
             virtual_fs.escrever(descritor_log, "\n\n", 2);
         }
 
@@ -506,14 +512,15 @@ int32_t Multiproc::buscar_rsdt() {
                 memcpy((char*)&rsdt, (char*)rsdtaux, sizeof(RSDT));
 
                 virtual_fs.escrever(arq, "\n", 1);
-                virtual_fs.escrever(arq, itoa((int32_t)rsdp.rsdt_end, BASE_DECIMAL), LOG_TAM_ENDERECO);
+                virtual_fs.escrever(arq, itoa((int32_t)rsdp.rsdt_end, BASE_DECIMAL),
+                                    LOG_TAM_ENDERECO);
                 virtual_fs.escrever(arq, "\n", 1);
                 encontrado = true;
 
                 virtual_fs.escrever(arq, rsdt.cabecalho.assinatura, LOG_TAM_ASSINATURA);
                 virtual_fs.escrever(arq, "\n", 1);
                 virtual_fs.escrever(arq, itoa((int32_t)rsdt.cabecalho.tam, BASE_DECIMAL),
-                             LOG_TAM_ENDERECO);
+                                    LOG_TAM_ENDERECO);
                 virtual_fs.escrever(arq, "\n", 1);
 
                 break;
@@ -675,8 +682,9 @@ int32_t Multiproc::buscar_floating_point_struc(MP_FLOAT_POINT* mpfloatpoint) {
                 memcpy((char*)mpfloatpoint, ptr, sizeof(MP_FLOAT_POINT));
 
                 virtual_fs.escrever(arq, "\n", 1);
-                virtual_fs.escrever(arq, itoa((int32_t)mpfloatpoint->config_ptr - 100, BASE_DECIMAL),
-                             LOG_TAM_ENDERECO);
+                virtual_fs.escrever(arq,
+                                    itoa((int32_t)mpfloatpoint->config_ptr - 100, BASE_DECIMAL),
+                                    LOG_TAM_ENDERECO);
 
                 MP_CONFIG_TABLE* mpconfig =
                     (MP_CONFIG_TABLE*)(mpfloatpoint->config_ptr + POS_INICIAL_KERNEL);
@@ -815,8 +823,8 @@ void trampolim() {
     carregar_gdt();
 
     // Alterando o registrador que armazena a posição do TSS
-    asm volatile(" mov %0, %%eax; ltr %%ax" ::"r"(
-        SELETOR_PRIMEIRA_TSS + multiproc.obter_apicid() * TAM_DESCRITOR_GDT));
+    asm volatile(" mov %0, %%eax; ltr %%ax" ::"r"(SELETOR_PRIMEIRA_TSS +
+                                                  multiproc.obter_apicid() * TAM_DESCRITOR_GDT));
 
     // carrega idt
     carregar_idt();

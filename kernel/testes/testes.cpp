@@ -121,7 +121,7 @@ void Testes::testar_mem_virtual() {
     // obtendo pdir atual e clonando com recursive mapping
     pdir_atual = mem_virtual.obter_espaco();
     mem_virtual.clonar_espaco(mem_virtual.janela_aux, (uint32_t*)pdir_atual, pdir_copia,
-                                 MM_FLAGS_KERNEL);
+                              MM_FLAGS_KERNEL);
 
     // alterando pdir
     mem_virtual.ativar_espaco(pdir_copia);
@@ -137,7 +137,8 @@ void Testes::testar_mem_virtual() {
         uint32_t end_virtual, end_fisico;
 
         end_virtual = end_fisico = MM_TAM_PAGINA * i;
-        mem_virtual.mapear_pagina_em(end_fisico, end_virtual, MM_FLAGS_KERNEL, mem_virtual.janela_aux);
+        mem_virtual.mapear_pagina_em(end_fisico, end_virtual, MM_FLAGS_KERNEL,
+                                     mem_virtual.janela_aux);
 
         if (end_fisico != mem_virtual.obter_end_fisico(end_virtual)) {
             erro[i + 1] = 1;

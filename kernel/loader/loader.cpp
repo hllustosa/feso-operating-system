@@ -3,8 +3,7 @@
 
 // Executa a análise de um imagem de arquivo e retorna uma lista de seções caso seja um arquivo ELF
 // válido
-Lista<ELF_SEG_T> load_elf_exec(uint8_t* imagem, uint32_t* ponto_entrada,
-                               Lista<ELF_SEG_T> secoes) {
+Lista<ELF_SEG_T> load_elf_exec(uint8_t* imagem, uint32_t* ponto_entrada, Lista<ELF_SEG_T> secoes) {
     ELF_FILE_T* elf;
     ELF_SEG_T* seg;
     int32_t i = 0, j = 0;

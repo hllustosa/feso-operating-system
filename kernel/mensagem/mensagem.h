@@ -54,7 +54,7 @@ struct Evento {
  * Struct que representa uma porta para a troca de mensagens.
  */
 struct Porta {
-    uint32_t numero; /*!<Número da porta. */
+    uint32_t numero;     /*!<Número da porta. */
     PID pid_responsavel; /*!<Pid do processo servidor que alocou a porta. */
 };
 
@@ -62,10 +62,10 @@ struct Porta {
  * Struct que representa uma mensagem .
  */
 struct Mensagem {
-    int32_t sinalizar_recebimento; /*!<Valor lógico para indicar se o recebimento da mensagem deve ser
-                                   sinalizado ao emissor. */
-    int32_t tipo;                   /*!<Tipo da mensagem dada pelas constantes no começo do arquivo. */
-    PID pid_remetente; /*!<PID do processo de origem.. */
+    int32_t sinalizar_recebimento; /*!<Valor lógico para indicar se o recebimento da mensagem deve
+                                   ser sinalizado ao emissor. */
+    int32_t tipo;           /*!<Tipo da mensagem dada pelas constantes no começo do arquivo. */
+    PID pid_remetente;      /*!<PID do processo de origem.. */
     uint32_t porta_destino; /*!<Número da porta de destino. */
     uint8_t conteudo[TAM_MAX_MSG]; /*!<Buffer com conteúdo da mensagem. */
 };
@@ -90,8 +90,8 @@ class Entregador : public Recurso {
         kernel_listeners_evt_vfs; /*!<Lista de processos listeners de eventos relativos ao VFS. */
     Lista<PID> kernel_listeners_exception; /*!<Lista de processos listeners de evetos relativos à
                                                exceções. */
-    Arvore<Porta> portas;       /*!<Estrutura contendo dados sobre as portas alocadas. */
-    Lista<uint32_t> portas_alocadas; /*!<Lista de portas alocadas atualmente. */
+    Arvore<Porta> portas;                  /*!<Estrutura contendo dados sobre as portas alocadas. */
+    Lista<uint32_t> portas_alocadas;       /*!<Lista de portas alocadas atualmente. */
 
   public:
     /**

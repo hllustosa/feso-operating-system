@@ -125,7 +125,8 @@ extern "C" void tratar_irq(REGS* r) {
     down();
 
     // Criando um ponteiro para uma função em branco
-    hal::ManipuladorIrq funcao = reinterpret_cast<hal::ManipuladorIrq>(funcoes[r->int_no - VETOR_IDT_IRQ0]);
+    hal::ManipuladorIrq funcao =
+        reinterpret_cast<hal::ManipuladorIrq>(funcoes[r->int_no - VETOR_IDT_IRQ0]);
 
     uint32_t int_no = r->int_no;
 

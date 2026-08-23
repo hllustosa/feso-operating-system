@@ -21,13 +21,13 @@ constexpr uint16_t PIC_PRIMARIO_COMANDO = 0x20;
 constexpr uint16_t PIC_PRIMARIO_DADOS = 0x21;
 constexpr uint16_t PIC_SECUNDARIO_COMANDO = 0xA0;
 constexpr uint16_t PIC_SECUNDARIO_DADOS = 0xA1;
-constexpr uint8_t PIC_ICW1_INICIAR = 0x11;         /*!< inicialização em cascata, espera ICW4 */
-constexpr uint8_t PIC_ICW3_PRIMARIO_IRQ2 = 0x04;   /*!< escravo ligado na linha 2 */
-constexpr uint8_t PIC_ICW3_SECUNDARIO_ID = 0x02;   /*!< identidade do escravo na cascata */
+constexpr uint8_t PIC_ICW1_INICIAR = 0x11;       /*!< inicialização em cascata, espera ICW4 */
+constexpr uint8_t PIC_ICW3_PRIMARIO_IRQ2 = 0x04; /*!< escravo ligado na linha 2 */
+constexpr uint8_t PIC_ICW3_SECUNDARIO_ID = 0x02; /*!< identidade do escravo na cascata */
 constexpr uint8_t PIC_ICW4_MODO_8086 = 0x01;
 constexpr uint8_t PIC_MASCARA_NENHUMA = 0x00;
 constexpr uint8_t PIC_MASCARA_TODAS = 0xFF;
-constexpr uint8_t PIC_FIM_DA_INTERRUPCAO = 0x20;   /*!< comando EOI */
+constexpr uint8_t PIC_FIM_DA_INTERRUPCAO = 0x20; /*!< comando EOI */
 
 /**
  * Classe que contém funções para a instalação das IRQs.

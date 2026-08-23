@@ -30,9 +30,9 @@ constexpr uint32_t MM_INDICE_RECURSIVE = MM_ENTRADAS_TABELA - 1;
 constexpr uint32_t MM_FLAGS_RW = static_cast<uint32_t>(FlagsPagina::Escrita);
 constexpr uint32_t MM_FLAGS_KERNEL =
     static_cast<uint32_t>(FlagsPagina::Presente) | static_cast<uint32_t>(FlagsPagina::Escrita);
-constexpr uint32_t MM_FLAGS_USUARIO =
-    static_cast<uint32_t>(FlagsPagina::Presente) | static_cast<uint32_t>(FlagsPagina::Escrita) |
-    static_cast<uint32_t>(FlagsPagina::Usuario);
+constexpr uint32_t MM_FLAGS_USUARIO = static_cast<uint32_t>(FlagsPagina::Presente) |
+                                      static_cast<uint32_t>(FlagsPagina::Escrita) |
+                                      static_cast<uint32_t>(FlagsPagina::Usuario);
 
 /* Aloca um frame físico (retorno = endereço físico). Usado quando o HAL precisa de nova PT. */
 using MmAlocarFrame = void* (*)();

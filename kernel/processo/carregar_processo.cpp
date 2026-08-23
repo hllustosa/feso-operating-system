@@ -88,9 +88,9 @@ int32_t carregar_processo(Processo& proc, PID p, uint8_t* n, uint8_t* imagem, in
         if (stack == 0) {
             return PROC_SEM_MEMORIA;
         }
-        end_pt = (uint32_t)mem_virtual.mapear_pagina_em(
-            stack, POS_INICIAL_KERNEL - (MM_TAM_PAGINA * i), MM_FLAGS_USUARIO,
-            mem_virtual.janela_aux);
+        end_pt =
+            (uint32_t)mem_virtual.mapear_pagina_em(stack, POS_INICIAL_KERNEL - (MM_TAM_PAGINA * i),
+                                                   MM_FLAGS_USUARIO, mem_virtual.janela_aux);
         proc.enderecos_fisicos.adicionar(stack);
         proc.enderecos_fisicos.adicionar(end_pt);
     }

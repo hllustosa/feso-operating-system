@@ -52,7 +52,7 @@ template <class T> Avl<T>* Avl<T>::rot_esq() {
     arv->dir = this;
 
     uint32_t alt1 = MAIOR(this->esq != NULL ? this->esq->altura : -1,
-                              this->dir != NULL ? this->dir->altura : -1);
+                          this->dir != NULL ? this->dir->altura : -1);
     this->altura = alt1 + 1;
     uint32_t alt2 = MAIOR(arv->esq != NULL ? arv->esq->altura : -1, this->altura);
     arv->altura = alt2 + 1;
@@ -68,7 +68,7 @@ template <class T> Avl<T>* Avl<T>::rot_dir() {
     arv->esq = this;
 
     int32_t alt1 = MAIOR(this->esq != NULL ? this->esq->altura : -1,
-                     this->dir != NULL ? this->dir->altura : -1);
+                         this->dir != NULL ? this->dir->altura : -1);
     this->altura = alt1 + 1;
 
     int32_t alt2 = MAIOR(arv->dir != NULL ? arv->dir->altura : -1, this->altura);
@@ -145,7 +145,7 @@ template <class T> static Avl<T>* Avl<T>::inserir(Avl<T>** arv, uint32_t indice,
     }
 
     int32_t aux = MAIOR((*arv)->esq != NULL ? (*arv)->esq->altura : -1,
-                    (*arv)->dir != NULL ? (*arv)->dir->altura : -1);
+                        (*arv)->dir != NULL ? (*arv)->dir->altura : -1);
     (*arv)->altura = aux + 1;
 
     return (*arv);

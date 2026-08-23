@@ -165,8 +165,7 @@ void vid_alterar_processo_foreground(StatusVideo* status) {
     // lendo console atual do arquivo
     int32_t arq = abrir(terminal_backup, 'A');
     for (int32_t i = PRIM_LINHA; i < MAX_LINHAS; i++) {
-        ler(arq, (uint8_t*)(textmemptr + MAX_COLUNAS * i),
-            MAX_COLUNAS * VIDEO_BYTES_POR_CELULA);
+        ler(arq, (uint8_t*)(textmemptr + MAX_COLUNAS * i), MAX_COLUNAS * VIDEO_BYTES_POR_CELULA);
     }
     fechar(arq);
     vid_habilitar_cursor(cursor_habilitado);
@@ -205,8 +204,7 @@ void vid_mudar_para_background(StatusVideo* status, StatusVideo* status_backgrou
     // lendo console do cliente em background no arquivo
     int32_t arq = abrir(terminal_backup, 'A');
     for (int32_t i = PRIM_LINHA; i < MAX_LINHAS; i++) {
-        ler(arq, (uint8_t*)(textmemptr + MAX_COLUNAS * i),
-            MAX_COLUNAS * VIDEO_BYTES_POR_CELULA);
+        ler(arq, (uint8_t*)(textmemptr + MAX_COLUNAS * i), MAX_COLUNAS * VIDEO_BYTES_POR_CELULA);
     }
     fechar(arq);
 }
@@ -463,8 +461,7 @@ void vid_limpar_linha(uint32_t caracteres) {
     // copia todos os dados da tela um caractere para a esquerda,
     // a partir da posição atual de csr_x e csr_y
     uint16_t* pos = textmemptr + (csr_y * MAX_COLUNAS + csr_x);
-    memcpy((uint8_t*)pos, (uint8_t*)(pos + 1),
-           MAX_COLUNAS * MAX_LINHAS * VIDEO_BYTES_POR_CELULA);
+    memcpy((uint8_t*)pos, (uint8_t*)(pos + 1), MAX_COLUNAS * MAX_LINHAS * VIDEO_BYTES_POR_CELULA);
 
     // testando o cursor para verificar se ele chegou ao final da linha
     if (csr_x >= MAX_COLUNAS) {
@@ -563,8 +560,7 @@ void vid_scroll(int32_t* y) {
         uint32_t temp = *y - MAX_LINHAS + 2;
 
         // copia os dados de uma linha para a linha superior
-        memcpy((uint8_t*)(textmemptr + MAX_COLUNAS),
-               (uint8_t*)(textmemptr + temp * MAX_COLUNAS),
+        memcpy((uint8_t*)(textmemptr + MAX_COLUNAS), (uint8_t*)(textmemptr + temp * MAX_COLUNAS),
                (MAX_LINHAS - temp) * MAX_COLUNAS * VIDEO_BYTES_POR_CELULA);
 
         // limpa a última linha

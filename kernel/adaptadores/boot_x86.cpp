@@ -89,8 +89,8 @@ InformacaoBoot boot_info_de_multiboot(const void* multiboot_bruto, END_FISICO fi
     info.memoria_superior_kb = mbd->mem_upper;
 
     if (mbd->flags & 0x04) {
-        info.linha_comando =
-            reinterpret_cast<const char*>(static_cast<uintptr_t>(mbd->cmdline) + POS_INICIAL_KERNEL);
+        info.linha_comando = reinterpret_cast<const char*>(static_cast<uintptr_t>(mbd->cmdline) +
+                                                           POS_INICIAL_KERNEL);
     }
 
     if (mbd->flags & 0x40) {
@@ -153,7 +153,6 @@ const InformacaoBoot& boot_info() {
 } // namespace hal
 
 extern "C" void boot_entrada(void* multiboot_bruto, uint32_t fim_kernel, uint32_t endereco_pilha) {
-    info_global =
-        hal::boot_info_de_multiboot(multiboot_bruto, fim_kernel, endereco_pilha);
+    info_global = hal::boot_info_de_multiboot(multiboot_bruto, fim_kernel, endereco_pilha);
     kmain(info_global.argc, info_global.argv);
 }

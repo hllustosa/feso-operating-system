@@ -5,11 +5,11 @@
 #include "hal/boot_info.hpp"
 #include "hal/constants.hpp"
 
+using hal::fis_de_virt;
 using hal::MEMORIA_LIMITE_CONVENCIONAL;
 using hal::MEMORIA_TIPO_DISPONIVEL;
 using hal::MM_TAM_PAGINA;
 using hal::POS_INICIAL_KERNEL;
-using hal::fis_de_virt;
 using hal::virt_de_fisico;
 
 namespace {

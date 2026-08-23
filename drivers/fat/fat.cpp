@@ -88,8 +88,7 @@ void fat_tratar_solicitacoes(char* mensagem) {
             }
             pos++;
 
-            salvar_arquivo(reinterpret_cast<char*>(&n.nome[pos]),
-                           reinterpret_cast<char*>(n.nome));
+            salvar_arquivo(reinterpret_cast<char*>(&n.nome[pos]), reinterpret_cast<char*>(n.nome));
             salvar_diretorio_raiz();
             montar_no(bloco->descritor);
         }
@@ -140,8 +139,7 @@ void fat_escrever_setor(uint8_t* buffer, uint32_t setor_lba) {
     escrever(arq, buffer, TAM_CLUSTER);
     fechar(arq);
 
-    escrever_setor_ata(reinterpret_cast<uint8_t*>(const_cast<char*>(FAT_CAMINHO_TEMP)),
-                       setor_lba);
+    escrever_setor_ata(reinterpret_cast<uint8_t*>(const_cast<char*>(FAT_CAMINHO_TEMP)), setor_lba);
 }
 
 void fat_identificar(uint8_t* buffer, uint32_t bus, uint32_t drive, uint32_t tipo) {

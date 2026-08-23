@@ -110,8 +110,7 @@ void formatar_fat32() {
     uint32_t qtd_setores_lba28;
 
     fat_identificar(reinterpret_cast<uint8_t*>(info_identificar), 1, 1, 1);
-    qtd_setores_lba28 =
-        *reinterpret_cast<uint32_t*>(&info_identificar[FAT_IDENTIFY_WORD_LBA28]);
+    qtd_setores_lba28 = *reinterpret_cast<uint32_t*>(&info_identificar[FAT_IDENTIFY_WORD_LBA28]);
 
     bs.bootjmp[0] = 0x00;
     bs.bootjmp[1] = 0x00;
@@ -130,8 +129,8 @@ void formatar_fat32() {
     bs.num_set_escondidos = 0;
     bs.qtd_total_setores_32 = qtd_setores_lba28;
 
-    ex.tam_tabela_32 = (bs.qtd_total_setores_32 - bs.qtd_setores_reservados) /
-                       ((256 + bs.qtd_tabelas) / 2);
+    ex.tam_tabela_32 =
+        (bs.qtd_total_setores_32 - bs.qtd_setores_reservados) / ((256 + bs.qtd_tabelas) / 2);
     ex.ext_flags = 0x00;
     ex.fat_versao = 0x00;
     ex.cluster_raiz = FAT_CLUSTER_RAIZ;

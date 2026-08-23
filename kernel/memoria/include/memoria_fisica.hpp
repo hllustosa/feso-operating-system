@@ -12,13 +12,13 @@ using hal::InformacaoBoot;
  * A região rastreada começa após o kernel/módulos, na janela já mapeada pelo bootstrap.
  */
 class MemoriaFisica : public Recurso {
-    uint8_t* memoria;          /*!< Bitmap de frames (bit 0 = livre). */
-    uint32_t pos_x_ult_bloco;  /*!< Índice de byte do último bloco (legado). */
-    uint32_t pos_y_ult_bloco;  /*!< Índice de bit no byte (legado). */
-    uint32_t tamanho;          /*!< Bytes de RAM física cobertos pelo bitmap. */
-    uint32_t inicio;           /*!< Endereço virtual do primeiro frame gerenciado. */
-    uint32_t tamanho_bitmap;   /*!< Tamanho do bitmap em bytes. */
-    uint32_t blocos_livres;    /*!< Quantidade de páginas ainda livres. */
+    uint8_t* memoria;         /*!< Bitmap de frames (bit 0 = livre). */
+    uint32_t pos_x_ult_bloco; /*!< Índice de byte do último bloco (legado). */
+    uint32_t pos_y_ult_bloco; /*!< Índice de bit no byte (legado). */
+    uint32_t tamanho;         /*!< Bytes de RAM física cobertos pelo bitmap. */
+    uint32_t inicio;          /*!< Endereço virtual do primeiro frame gerenciado. */
+    uint32_t tamanho_bitmap;  /*!< Tamanho do bitmap em bytes. */
+    uint32_t blocos_livres;   /*!< Quantidade de páginas ainda livres. */
 
   public:
     /**

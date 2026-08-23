@@ -37,8 +37,8 @@ class Diretorio {
         127; /*!<Constantes limitando o número máximo de arquivos em um diretório. */
 
   public:
-    int32_t qtd_arquivos;       /*!<Quantidade de arquivos no diretório. */
-    DESCRITOR arqs[127]; /*!<Vetor com os descritores dos arquivos. */
+    int32_t qtd_arquivos; /*!<Quantidade de arquivos no diretório. */
+    DESCRITOR arqs[127];  /*!<Vetor com os descritores dos arquivos. */
 
     /**
      * Adicionar um arquivo no diretórios.
@@ -58,16 +58,16 @@ class Diretorio {
 class Arquivo : public Recurso {
   public:
     uint8_t nome[MAX_TAM_ARQ]; /*!<Nome completo do arquivo. */
-    uint32_t offset;             /*!<Posição em que o cursor se encontra dentro do arquivo. */
-    uint32_t tamanho;            /*!<Tamanho do arquivo em bytes. */
-    uint32_t tamanho_em_disco;   /*!<Tamanho do arquivo em bytes no  sistema de arquivos. */
-    DESCRITOR pai;                /*!<Descritor do diretório no qual o arquivo se encontra. */
-    uint32_t tipo;               /*!<Tipo do arquivo. */
-    DESCRITOR descritor;          /*!<Número inteiro que serve como identificador do arquivo. */
-    uint32_t porta_servidor;     /*!<Porta do servidor responsável por atualizar o arquivo. */
-    uint32_t flags;              /*!<Flags com atributos do arquivo. */
-    PID aberto_por;                  /*!<PID do processo que tem o arquivo aberto atualmente. */
-    Lista<Bloco> clusters;           /*!<Lista de clusters em memória com os dados arquivo. */
+    uint32_t offset;           /*!<Posição em que o cursor se encontra dentro do arquivo. */
+    uint32_t tamanho;          /*!<Tamanho do arquivo em bytes. */
+    uint32_t tamanho_em_disco; /*!<Tamanho do arquivo em bytes no  sistema de arquivos. */
+    DESCRITOR pai;             /*!<Descritor do diretório no qual o arquivo se encontra. */
+    uint32_t tipo;             /*!<Tipo do arquivo. */
+    DESCRITOR descritor;       /*!<Número inteiro que serve como identificador do arquivo. */
+    uint32_t porta_servidor;   /*!<Porta do servidor responsável por atualizar o arquivo. */
+    uint32_t flags;            /*!<Flags com atributos do arquivo. */
+    PID aberto_por;            /*!<PID do processo que tem o arquivo aberto atualmente. */
+    Lista<Bloco> clusters;     /*!<Lista de clusters em memória com os dados arquivo. */
 
     Arquivo() {
         id_dono = -1;
@@ -120,9 +120,9 @@ class Vfs : public Recurso {
     Arvore<Arquivo>
         arquivos; /*!<Estrutura de dados que armazena as informações de todos os arquivos.. */
     DESCRITOR
-        prox_descritor; /*!<O descritor é o número sequencial atribuído aos arquivos no momento de
-                           sua criação. Sempre que um novo arquivo é criado, ele recebe o valor
-                           dessa variável como descritor. Depois ela é incrementada em 1. */
+    prox_descritor; /*!<O descritor é o número sequencial atribuído aos arquivos no momento de
+                       sua criação. Sempre que um novo arquivo é criado, ele recebe o valor
+                       dessa variável como descritor. Depois ela é incrementada em 1. */
     Bloco novo_bloco;
 
     uint32_t criar_arquivo(Arquivo, uint8_t*, char, DESCRITOR*);

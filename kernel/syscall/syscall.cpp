@@ -350,7 +350,8 @@ void Syscall::executar(REGS* r) {
     uint8_t* imagem = virtual_fs.obter_imagem(descritor);
 
     // adicionando um processo
-    int32_t res = escalonador.adicionar_processo(nome, imagem, Processo::USUARIO, argc, (char**)cargs);
+    int32_t res =
+        escalonador.adicionar_processo(nome, imagem, Processo::USUARIO, argc, (char**)cargs);
 
     // liberando memoria ocupada pelos parâmetros
     for (int32_t i = 0; i < argc; i++) {

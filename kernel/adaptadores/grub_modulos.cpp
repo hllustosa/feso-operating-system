@@ -9,7 +9,7 @@
 using hal::InformacaoBoot;
 using hal::virt_de_fisico;
 
-static const char* const kModulosMenu[] = {"timer",   "ide",    "hdd",   "console",
+static const char* const kModulosMenu[] = {"timer",   "ide",    "hdd",     "console",
                                            "iso9660", "editor", "doc.txt", "shell",
                                            "idle",    "tetris", "tramp"};
 static const int32_t kQtdModulosMenu = sizeof(kModulosMenu) / sizeof(kModulosMenu[0]);

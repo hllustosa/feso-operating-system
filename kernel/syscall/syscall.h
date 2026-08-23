@@ -39,47 +39,47 @@ encaminhadas à thread. |    -EAX   =5   -EBX=   porta |    EAX   = retorno da f
 entregador.adicionar_listener   entregador.notificar_evento | |    abrir_arquivo         |    Abre
 um arquivo para edição, ou cria o arquivo caso ele não exista. Comportamento   condicionada por
 parâmetros. |    -EAX   =6   -EBX=   caminho do arquivo   -ECX   = modo de abertura   -EDX   =
-ponteiro para onde ficará armazenado o pid do servidor |    -EAX   = retorno da função virtual_fs.abrir
--EBX   = descritor do arquivo    |    virtual_fs.abrir   entregador.notificar_evento | |    ler_arquivo |
-Realiza   a leitura do arquivo, e copia os dados lidos para uma posição de memória   especificada.
-|    -EAX   =7   -EBX=   descritor do arquivo   -ECX   = ponteiro para o buffer de memória   -EDX =
-quantidade de bytes a serem lidos |    -EAX   = retorno da função virtual_fs.ler |    Vfs.ler
-entregador.notificar_evento | |    escrever_arquivo      |    Realiza   a escrita do arquivo,
-armazenando os dados especificados dentro do arquivo. |    -EAX   =8   -EBX=   descritor do arquivo
--ECX   = ponteiro para o buffer de memória   -EDX   = quantidade de bytes a serem escritos |    -EAX
-= retorno da função virtual_fs.escrever                                 |    virtual_fs.escrever
-entregador.notificar_evento | |    buscar_arquivo        |    Altera   o valor do variável indicador
-de posição dentro do arquivo. Depois dessa   chamada, todas as leituras e escritas de dados no
-arquivo são feitas a partir   da posição especificada. |    -EAX   =9   -EBX=   descritor do arquivo
--ECX   = nova posição |    -EAX   = retorno da função virtual_fs.buscar                                   |
-virtual_fs.buscar | |    excluir_arquivo       |    Remove   um nó de arquivo do VFS. |    -EAX   = 10 -EBX
-= descritor do arquivo. |    -EAX   = retorno da função virtual_fs.excluir |    virtual_fs.excluir
-entregador.notificar_evento | |    fechar_arquivo        |    Altera   o estado do arquivo para
-fechado, não permitindo operações de escrita e   leitura. Coloca o indicador da posição em 0. | -EAX
-= 11   -EBX   = descritor do arquivo. |    -EAX   = retorno da função virtual_fs.fechar |    virtual_fs.fechar
-entregador.notificar_evento | |    obter_info_arquivo    |    Retorna   informações sobre um nó do
-virtual_fs. |    -EAX   = 15   -EBX   = descritor do arquivo.   -ECX   = ponteiro para posição de memória
-onde os dados devem ser armazenados |    -EAX   = retorno da função obter_info_arquivo |
-Vfs.obter_info_arquivo | |    adicionar_no          |    Adiciona   um nó de um sistema de arquivo
-externo no virtual_fs. |    -EAX   = 16   -EBX   = ponteiro para string com o caminho do novo nó   -ECX   =
-tamanho do arquivo no sistema de arquivos externo   -EDX   = ponteiro para inteiro onde será
-armazenado o novo descritor do arquivo.   -ESI   = número da porta para a qual devem ser
-encaminhadas as solicitações de   abertura, fechamento e exclusão dos arquivos.    |    -EAX   =
-retorno da função virtual_fs.adicionar_no.                            |    virtual_fs.adicionar_no   virtual_fs.abrir |
-|    montar_no             |    Chamada   utilizada para que sistemas de arquivos externos possam
-controlar o acesso a arquivos.   Quando uma solicitação de abertura a um arquivo externo é feita, o
-servidor é   informado, e ele então carrega os dados do arquivo na memória, e usa essa   chamada
-para alterar o estado do arquivo permitindo o seu acesso por outros   processos.    |    -EAX   = 17
--EBX   = descritor do arquivo |    -EAX   = retorno da função virtual_fs.montar_no |    virtual_fs.montar_no | |
-remover_no            |    Torna   um nó no vfs inacessível aos outros processos. |    -EAX   = 19
--EBX   = descritor do arquivo |    -EAX   = retorno da função remover_no |    virtual_fs.remover_no | |
-executar              |    Cria   e executa um novo processo a partir de um arquivo executável no
-formato ELF. |    -EAX   = 12   -EBX   = nome do novo processo   -EDX   = ponteiro para string com
-parâmetros   -ESI   = descritor do arquivo executável |    -EAX   = retorno da função
-adicionar_processo                           |    virtual_fs.obter_imagem   escalonador.adicionar_processo
-processo.criar_processo   entregador.notificar_evento | |    sair                  |    Elimina   a
-thread que realizou a chamada.   Caso está seja a thread principal,   todo o processo é eliminado |
--EAX   = 13 |                                                                            |
+ponteiro para onde ficará armazenado o pid do servidor |    -EAX   = retorno da função
+virtual_fs.abrir -EBX   = descritor do arquivo    |    virtual_fs.abrir entregador.notificar_evento
+| |    ler_arquivo | Realiza   a leitura do arquivo, e copia os dados lidos para uma posição de
+memória   especificada. |    -EAX   =7   -EBX=   descritor do arquivo   -ECX   = ponteiro para o
+buffer de memória   -EDX = quantidade de bytes a serem lidos |    -EAX   = retorno da função
+virtual_fs.ler |    Vfs.ler entregador.notificar_evento | |    escrever_arquivo      |    Realiza a
+escrita do arquivo, armazenando os dados especificados dentro do arquivo. |    -EAX   =8   -EBX=
+descritor do arquivo -ECX   = ponteiro para o buffer de memória   -EDX   = quantidade de bytes a
+serem escritos |    -EAX = retorno da função virtual_fs.escrever                                 |
+virtual_fs.escrever entregador.notificar_evento | |    buscar_arquivo        |    Altera   o valor
+do variável indicador de posição dentro do arquivo. Depois dessa   chamada, todas as leituras e
+escritas de dados no arquivo são feitas a partir   da posição especificada. |    -EAX   =9   -EBX=
+descritor do arquivo -ECX   = nova posição |    -EAX   = retorno da função virtual_fs.buscar |
+virtual_fs.buscar | |    excluir_arquivo       |    Remove   um nó de arquivo do VFS. |    -EAX   =
+10 -EBX = descritor do arquivo. |    -EAX   = retorno da função virtual_fs.excluir |
+virtual_fs.excluir entregador.notificar_evento | |    fechar_arquivo        |    Altera   o estado
+do arquivo para fechado, não permitindo operações de escrita e   leitura. Coloca o indicador da
+posição em 0. | -EAX = 11   -EBX   = descritor do arquivo. |    -EAX   = retorno da função
+virtual_fs.fechar |    virtual_fs.fechar entregador.notificar_evento | |    obter_info_arquivo    |
+Retorna   informações sobre um nó do virtual_fs. |    -EAX   = 15   -EBX   = descritor do arquivo.
+-ECX   = ponteiro para posição de memória onde os dados devem ser armazenados |    -EAX   = retorno
+da função obter_info_arquivo | Vfs.obter_info_arquivo | |    adicionar_no          |    Adiciona um
+nó de um sistema de arquivo externo no virtual_fs. |    -EAX   = 16   -EBX   = ponteiro para string
+com o caminho do novo nó   -ECX   = tamanho do arquivo no sistema de arquivos externo   -EDX   =
+ponteiro para inteiro onde será armazenado o novo descritor do arquivo.   -ESI   = número da porta
+para a qual devem ser encaminhadas as solicitações de   abertura, fechamento e exclusão dos
+arquivos.    |    -EAX   = retorno da função virtual_fs.adicionar_no.                            |
+virtual_fs.adicionar_no   virtual_fs.abrir | |    montar_no             |    Chamada   utilizada
+para que sistemas de arquivos externos possam controlar o acesso a arquivos.   Quando uma
+solicitação de abertura a um arquivo externo é feita, o servidor é   informado, e ele então carrega
+os dados do arquivo na memória, e usa essa   chamada para alterar o estado do arquivo permitindo o
+seu acesso por outros   processos.    |    -EAX   = 17 -EBX   = descritor do arquivo |    -EAX   =
+retorno da função virtual_fs.montar_no |    virtual_fs.montar_no | | remover_no            | Torna
+um nó no vfs inacessível aos outros processos. |    -EAX   = 19 -EBX   = descritor do arquivo | -EAX
+= retorno da função remover_no |    virtual_fs.remover_no | | executar              |    Cria   e
+executa um novo processo a partir de um arquivo executável no formato ELF. |    -EAX   = 12   -EBX
+= nome do novo processo   -EDX   = ponteiro para string com parâmetros   -ESI   = descritor do
+arquivo executável |    -EAX   = retorno da função adicionar_processo                           |
+virtual_fs.obter_imagem   escalonador.adicionar_processo processo.criar_processo
+entregador.notificar_evento | |    sair                  |    Elimina   a thread que realizou a
+chamada.   Caso está seja a thread principal,   todo o processo é eliminado | -EAX   = 13 | |
 escalonador.obter_thread   escalonador.obter_processo   escalonador.eliminar_processo
 escalonador.executar_prox_thread   entregador.notificar_evento                     | |    obter_pid
 |    Obtém   o pid da thread em execução, ou o   pid do processo de alguma outra thread. |    -EAX
