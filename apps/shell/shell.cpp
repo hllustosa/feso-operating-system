@@ -27,13 +27,6 @@ static const char* const conteudo_ajuda[] = {
     "limpar        \n",
     "finalizar     \"pid\" \n"};
 
-/*
- * Listagem detalhada (tamanho do arquivo e marca de diretório) desativada: o
- * cálculo do tamanho ainda está em depuração. Enquanto isso "listar" mostra
- * apenas os nomes.
- */
-constexpr bool LISTAGEM_DETALHADA = false;
-
 // Junta pasta_atual ao nome recebido, a menos que ele já seja um caminho absoluto.
 static void montar_caminho(char* destino, char* nome);
 
@@ -289,11 +282,7 @@ void listar(char cmd[QTD_PARAM][TAM_PARAM]) {
         InfoArquivo info;
         obter_info_arq(descritores[i], (char*)&info);
 
-        printf("%s %d\n", info.nome, descritores[0]);
-
-        if (!LISTAGEM_DETALHADA) {
-            continue;
-        }
+        printf("%s", info.nome);
 
         // alinha o tamanho numa coluna fixa, à direita do nome
         int32_t pos = 0;
@@ -305,7 +294,7 @@ void listar(char cmd[QTD_PARAM][TAM_PARAM]) {
         printf("%s", espaco);
 
         if ((info.tipo == VFS_DIR) || (info.tipo == VFS_MNT_DIR)) {
-            printf(" DIR1\n");
+            printf(" DIR\n");
         } else {
             // arquivo recém-criado só tem tamanho reservado em disco
             uint32_t tamanho = (info.tamanho == 0) ? info.tamanho_em_disco : info.tamanho;
