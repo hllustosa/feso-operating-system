@@ -1,4 +1,3 @@
-#include "hal/interrupt.hpp"
 #include "hal/cpu.hpp"
 
 namespace hal {

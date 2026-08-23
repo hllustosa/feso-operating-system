@@ -119,9 +119,22 @@ void Syscall::obter_info_kernel(REGS* r) {
     memcpy(arquivo, ptr_arquivo, strlen(ptr_arquivo) + 1);
 
     switch (cod) {
-    case INFO_PROCESSOS:
-        escalonador.obter_info(arquivo);
+    case INFO_PROCESSOS: {
+        DESCRITOR descritor;
+        escalonador.down();
+        virtual_fs.abrir(arquivo, 'a', &descritor);
+
+        for (int32_t i = 1; i < escalonador.prox_pid; i++) {
+            InfoProcesso info;
+            if (escalonador.preencher_info_processo(static_cast<PID>(i), &info)) {
+                virtual_fs.escrever(descritor, (char*)&info, sizeof(InfoProcesso));
+            }
+        }
+
+        virtual_fs.fechar(descritor);
+        escalonador.up();
         break;
+    }
     case INFO_MENSAGENS:
         entregador.obter_info(arquivo);
         break;

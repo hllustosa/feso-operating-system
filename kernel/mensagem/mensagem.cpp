@@ -3,16 +3,16 @@
 #include "memoria.h"
 #include "smp.h"
 #include "virtual_fs.h"
-#include "idt.h"
-#include "irq.h"
 #include "util.h"
+#include "hal/cpu_context.hpp"
+#include "hal/interrupt.hpp"
 
 // declaração da instância global da classe entregador
 Entregador entregador;
 
 // função para notificar o entregador das IRQS
-extern "C" void notificar(REGS* r) {
-    entregador.notificar_irq(r, static_cast<NUMERO_IRQ>(r->int_no - 32));
+extern "C" void notificar(hal::ContextoCpu* ctx) {
+    entregador.notificar_irq(ctx, hal::irq_de_contexto(ctx));
 }
 
 // Inicializa o entregador
@@ -24,15 +24,15 @@ void Entregador::inicializar() {
     portas_alocadas.rec_num = 8;
 
     // instalando função para notificar IRQ
-    for (NUMERO_IRQ i = 0; i <= 15; i++) {
-        irq.instalar_funcao(i, notificar);
+    for (NUMERO_IRQ i = 0; i < hal::QTD_IRQS; i++) {
+        hal::irq_instalar(i, notificar);
     }
 }
 
 uint32_t cpu = 0;
 
 // Método que serve para notificar o entregador em caso de IRQ
-void Entregador::notificar_irq(REGS* r, NUMERO_IRQ irq_num) {
+void Entregador::notificar_irq(hal::ContextoCpu* ctx, NUMERO_IRQ irq_num) {
     // Obtendo porta referente a IRQ
     Porta& p = portas[irq_num];
 
@@ -45,10 +45,10 @@ void Entregador::notificar_irq(REGS* r, NUMERO_IRQ irq_num) {
         tratar_envio_pid(KERNEL_MSG, p.pid_responsavel, MSG_IRQ, msg);
 
         // Executado nova thread
-        escalonador.executar_prox_thread(r);
+        escalonador.executar_prox_thread(ctx);
     } else if ((irq_num == 0 || irq_num == 2) && escalonador.escalonamento_ativo) {
         // IRQ 0 (Timer), executar o escalonador
-        escalonador.executar_prox_thread(r);
+        escalonador.executar_prox_thread(ctx);
     }
 }
 
@@ -110,6 +110,9 @@ int32_t Entregador::adicionar_listener(PID pid, uint32_t porta) {
                 return MSG_ERR_PORTA_OCUPADA;
             } else {
                 _p.pid_responsavel = pid;
+                if (porta == PORTA_CONSOLE) {
+                    escalonador.liberar_usuarios();
+                }
                 return MSG_SUCESSO;
             }
 
@@ -133,6 +136,10 @@ int32_t Entregador::adicionar_listener(PID pid, uint32_t porta) {
             memcpy(msg, (char*)&evt, sizeof(Evento));
             notificar_evento(msg, KERNEL_PORTA_ALOCADA);
             portas_alocadas.adicionar(porta);
+
+            if (porta == PORTA_CONSOLE) {
+                escalonador.liberar_usuarios();
+            }
 
             return MSG_SUCESSO;
         }
@@ -198,7 +205,7 @@ int32_t Entregador::tratar_envio_pid(PID pid_origem, PID pid_destino, int32_t ti
 }
 
 // Envio de Mensagem Síncrona para uma porta
-int32_t Entregador::tratar_envio(REGS* r, PID pid, uint32_t porta, int32_t sinalizar,
+int32_t Entregador::tratar_envio(hal::ContextoCpu* ctx, PID pid, uint32_t porta, int32_t sinalizar,
                              uint8_t msg[TAM_MAX_MSG]) {
     // obtendo porta
     Porta& p = portas[porta];
@@ -222,7 +229,7 @@ int32_t Entregador::tratar_envio(REGS* r, PID pid, uint32_t porta, int32_t sinal
             }
 
             // alternar thread
-            escalonador.executar_prox_thread(r);
+            escalonador.executar_prox_thread(ctx);
 
             // retorando sucesso
             return MSG_SUCESSO;
@@ -237,7 +244,7 @@ int32_t Entregador::tratar_envio(REGS* r, PID pid, uint32_t porta, int32_t sinal
 }
 
 // Recebimento de Mensagem Síncrona em uma porta
-int32_t Entregador::tratar_recebimento(REGS* r, PID pid, uint8_t* msg, int32_t porta) {
+int32_t Entregador::tratar_recebimento(hal::ContextoCpu* ctx, PID pid, uint8_t* msg, int32_t porta) {
     PID pid_resp = -1;
 
     // Obtendo thread atual
@@ -262,9 +269,9 @@ int32_t Entregador::tratar_recebimento(REGS* r, PID pid, uint8_t* msg, int32_t p
         memcpy(msg, m.conteudo, 100);
 
         if (m.tipo != MSG_COMUM) {
-            r->eax = m.tipo;
+            hal::contexto_definir_retorno(ctx, static_cast<uint32_t>(m.tipo));
         } else {
-            r->eax = m.pid_remetente;
+            hal::contexto_definir_retorno(ctx, m.pid_remetente);
         }
 
         return m.tipo;
@@ -272,10 +279,10 @@ int32_t Entregador::tratar_recebimento(REGS* r, PID pid, uint8_t* msg, int32_t p
         // colocando processo atual em espera
         escalonador.colocar_thread_atual_em_espera();
 
-        r->eax = 0;
+        hal::contexto_definir_retorno(ctx, 0);
 
         // alternar processo
-        escalonador.executar_prox_thread(r);
+        escalonador.executar_prox_thread(ctx);
 
         return NAO_HA_MSGS;
     }

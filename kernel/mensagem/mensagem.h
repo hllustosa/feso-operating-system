@@ -1,10 +1,11 @@
 #ifndef _MENSAGEM
 #define _MENSAGEM
 
+#include "hal/cpu_context.hpp"
 #include "hal/tipos.hpp"
 #include "avl.h"
-#include "irq.h"
 #include "lista.h"
+#include "util.h"
 
 #define PROC_CRIADO 0
 #define PROC_DESTRUIDO 1
@@ -19,6 +20,9 @@
 #define KERNEL_PORTA_DESALOCADA 23
 #define KERNEL_PORTA_VFS 24
 #define KERNEL_PORTA_EXCEPTION 25
+
+/* Porta do servidor de console; ao ser alocada, libera threads de usuário. */
+constexpr uint32_t PORTA_CONSOLE = 80;
 
 /**
  * Constantes para os tipos de mensagens.
@@ -103,7 +107,7 @@ class Entregador : public Recurso {
      *método verifica se existe uma thread que tenha alocado a porta e envia uma mensagem para essa
      **thread.
      */
-    void notificar_irq(REGS* r, NUMERO_IRQ irq_num);
+    void notificar_irq(hal::ContextoCpu* ctx, NUMERO_IRQ irq_num);
 
     /**
      *Método executado sempre que algum evento ocorre do Kernel ocorre.  O método consulta as listas
@@ -148,7 +152,7 @@ class Entregador : public Recurso {
      *ser acordada no momento em que thread de destino executada uma chamada "receber" ao sistema
      *operacional.
      */
-    int32_t tratar_envio(REGS* r, PID pid, uint32_t porta, int32_t sinalizar,
+    int32_t tratar_envio(hal::ContextoCpu* ctx, PID pid, uint32_t porta, int32_t sinalizar,
                          uint8_t msg[TAM_MAX_MSG]);
 
     /**
@@ -157,7 +161,7 @@ class Entregador : public Recurso {
      **copiada para posição de memória especificado pelo parâmetro mensagem. Caso não existam
      *mensagens, o estado da thread é alterado para em espera.
      */
-    int32_t tratar_recebimento(REGS* r, PID pid, uint8_t* msg, int32_t porta);
+    int32_t tratar_recebimento(hal::ContextoCpu* ctx, PID pid, uint8_t* msg, int32_t porta);
 
     /**
      *Armazena no arquivo especificado pelo parâmetro arq, uma lista contendo as portas alocadas, e

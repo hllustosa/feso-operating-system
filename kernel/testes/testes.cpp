@@ -116,15 +116,15 @@ void Testes::testar_mem_virtual() {
     pdir_copia = mem_fisica.alocar(1);
 
     // mapeando em um endereço virtual auxiliar
-    mem_virtual.mapear_page_table(pdir_copia, mem_virtual.pt_aux, MM_FLAGS_KERNEL);
+    mem_virtual.mapear_pagina(pdir_copia, mem_virtual.janela_aux, MM_FLAGS_KERNEL);
 
     // obtendo pdir atual e clonando com recursive mapping
-    pdir_atual = mem_virtual.obter_pdir();
-    mem_virtual.clonar_diretorio(mem_virtual.pt_aux, (uint32_t*)pdir_atual, pdir_copia,
+    pdir_atual = mem_virtual.obter_espaco();
+    mem_virtual.clonar_espaco(mem_virtual.janela_aux, (uint32_t*)pdir_atual, pdir_copia,
                                  MM_FLAGS_KERNEL);
 
     // alterando pdir
-    mem_virtual.carregar_page_directory(pdir_copia);
+    mem_virtual.ativar_espaco(pdir_copia);
 
     // obtendo pdir_atual
     pdir_aux = hal::mm_ler_page_directory();
@@ -137,7 +137,7 @@ void Testes::testar_mem_virtual() {
         uint32_t end_virtual, end_fisico;
 
         end_virtual = end_fisico = MM_TAM_PAGINA * i;
-        mem_virtual.mapear_page_table_espaco_end(end_fisico, end_virtual, MM_FLAGS_KERNEL, mem_virtual.pt_aux);
+        mem_virtual.mapear_pagina_em(end_fisico, end_virtual, MM_FLAGS_KERNEL, mem_virtual.janela_aux);
 
         if (end_fisico != mem_virtual.obter_end_fisico(end_virtual)) {
             erro[i + 1] = 1;
@@ -177,7 +177,7 @@ void Testes::testar_mem_virtual() {
     virtual_fs.fechar(desc);
 
     // retornando ao pdir padrão
-    mem_virtual.carregar_page_directory(pdir_atual_fisico);
+    mem_virtual.ativar_espaco(pdir_atual_fisico);
     mem_fisica.desalocar(pdir_copia, 1);
     virtual_fs.fechar(desc);
 }
@@ -258,7 +258,7 @@ void Testes::testar_processo(Processo& p, DESCRITOR desc) {
     qtd_threads_prontas = escalonador.threads_prontas.tamanho();
 
     pdir_atual_fisico = hal::mm_ler_page_directory();
-    mem_virtual.carregar_page_directory(p.pdir);
+    mem_virtual.ativar_espaco(p.espaco);
 
     pid_thread1 = escalonador.adicionar_thread(p, p.entrada);
     Thread& thread1 = escalonador.obter_thread(pid_thread1);
@@ -310,5 +310,5 @@ void Testes::testar_processo(Processo& p, DESCRITOR desc) {
         }
     }
 
-    mem_virtual.carregar_page_directory(pdir_atual_fisico);
+    mem_virtual.ativar_espaco(pdir_atual_fisico);
 }

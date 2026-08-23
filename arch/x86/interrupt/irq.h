@@ -1,6 +1,7 @@
 #ifndef _IRQ
 #define _IRQ
 
+#include "hal/interrupt.hpp"
 #include "hal/tipos.hpp"
 #include "idt.h"
 
@@ -8,7 +9,7 @@
  * As IRQs do PIC são remapeadas para os vetores 32 a 47 da IDT, porque os vetores
  * 0 a 31 são reservados para as exceções da CPU em modo protegido.
  */
-constexpr uint8_t QTD_IRQS = 16;
+using hal::QTD_IRQS;
 constexpr uint8_t VETOR_IDT_IRQ0 = 32;
 constexpr uint8_t VETOR_IDT_IRQ8 = VETOR_IDT_IRQ0 + 8;
 
@@ -37,7 +38,7 @@ class Irq {
     Irq(void);
     void inicializar(Idt& idt);
     void remapear_irqs(void);
-    void instalar_funcao(NUMERO_IRQ, void (*handler)(REGS* r));
+    void instalar_funcao(NUMERO_IRQ, hal::ManipuladorIrq handler);
     void desinstalar_funcao(NUMERO_IRQ);
 };
 

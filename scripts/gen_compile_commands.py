@@ -13,8 +13,8 @@ INCLUDES = [
     "-I.",
     "-Ihal",
     "-Ikernel/include",
-    "-Ikernel/memoria",
-    "-Ikernel/processo",
+    "-Ikernel/memoria/include",
+    "-Ikernel/processo/include",
     "-Ikernel/mensagem",
     "-Ikernel/virtual_fs",
     "-Ikernel/syscall",
@@ -36,6 +36,7 @@ INCLUDES = [
 
 FLAGS = [
     "-Wall",
+    "-w",
     "-O0",
     "-fpermissive",
     "-fno-exceptions",

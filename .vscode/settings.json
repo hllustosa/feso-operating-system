@@ -1,7 +1,10 @@
 {
   "clangd.path": "/usr/bin/clangd",
   "clangd.checkUpdates": false,
-  "clangd.arguments": ["--compile-commands-dir=${workspaceFolder}"],
+  "clangd.arguments": [
+    "--compile-commands-dir=${workspaceFolder}",
+    "--query-driver=/opt/cross/bin/i386-elf-*,${workspaceFolder}/build/cross/bin/i386-elf-*"
+  ],
   "C_Cpp.intelliSenseEngine": "disabled",
   "C_Cpp.default.compileCommands": "${workspaceFolder}/compile_commands.json",
   "C_Cpp.autocomplete": "disabled",

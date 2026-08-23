@@ -1,8 +1,18 @@
-# Usa compile_commands.json na raiz (gerado por scripts/gen_compile_commands.py).
+# clangd = Clang; o build = i386-elf-g++ com -fpermissive -w.
+# Clang não implementa -fpermissive: removemos a flag e alinhamos o ruído ao Makefile.
 CompileFlags:
   CompilationDatabase: .
+  Remove:
+    - -fpermissive
   Add:
     - -Wno-unknown-warning-option
+    - -w
+    - --target=i386-none-elf
+
 Diagnostics:
-  Suppress:
-    - unused-includes
+  # Equivalente prático ao -w/-fpermissive no editor: sem squiggles que o GCC engole.
+  # A verdade do build continua sendo `make` / i386-elf-g++.
+  Suppress: '*'
+  ClangTidy:
+    # clang-tidy fica no `make lint`, não no editor a cada tecla.
+    Remove: '*'

@@ -20,7 +20,7 @@ ISO_ROOT := $(BUILD)/iso
 CXXFLAGS := -Wall -w -O0 -fpermissive -fstrength-reduce -fomit-frame-pointer \
             -finline-functions -fno-exceptions -fno-builtin \
             -I. -Ihal -Ikernel/include \
-            -Ikernel/memoria -Ikernel/processo -Ikernel/mensagem \
+            -Ikernel/memoria/include -Ikernel/processo/include -Ikernel/mensagem \
             -Ikernel/virtual_fs -Ikernel/syscall -Ikernel/loader -Ikernel/testes -Ikernel/util \
             -Ilib/include \
             -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores \

@@ -28,6 +28,9 @@ void cpu_inicializar_smp();
  */
 void cpu_habilitar_io_anel1();
 
+/* Identificador do processador atual (APIC id em x86 SMP; 0 se UP). */
+uint32_t cpu_obter_id();
+
 } // namespace hal
 
 #endif

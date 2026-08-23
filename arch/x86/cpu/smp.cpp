@@ -149,14 +149,14 @@ void Multiproc::inicializar() {
         apic = POS_INICIAL_KERNEL + DESLOCAMENTO_VIRTUAL_LAPIC;
 
         // mapeando a memória física do APIC na memória virtual
-        mem_virtual.mapear_page_table(LAPIC_ENDERECO_FISICO_PADRAO, apic, hal::MM_FLAGS_KERNEL);
+        mem_virtual.mapear_pagina(LAPIC_ENDERECO_FISICO_PADRAO, apic, hal::MM_FLAGS_KERNEL);
 
         // habilitando apic do processador (BSP)
         habilitar_apic();
 
         // colocando o endereço da pagedirectory para acesso em outros processadores
         uint32_t* ptr_pdir = (END_FISICO_PDIR_AP + POS_INICIAL_KERNEL);
-        *ptr_pdir = mem_virtual.obter_pdir();
+        *ptr_pdir = mem_virtual.obter_espaco();
 
         // colocando endereço do código trampolim
         uint32_t* ptr_jmp = (END_FISICO_SALTO_AP + POS_INICIAL_KERNEL);
@@ -168,7 +168,7 @@ void Multiproc::inicializar() {
             ioapic = POS_INICIAL_KERNEL + DESLOCAMENTO_VIRTUAL_IOAPIC;
 
             // mapeando a memória física do IOAPIC na memória virtual
-            mem_virtual.mapear_page_table(IOAPIC_ENDERECO_FISICO_PADRAO, ioapic,
+            mem_virtual.mapear_pagina(IOAPIC_ENDERECO_FISICO_PADRAO, ioapic,
                                           hal::MM_FLAGS_KERNEL);
 
             // habilitando e inicializando ioapic
@@ -500,7 +500,7 @@ int32_t Multiproc::buscar_rsdt() {
                 memcpy((char*)&rsdp, ptr, sizeof(RSDP));
 
                 end = rsdp.rsdt_end - (rsdp.rsdt_end % FESO_TAM_PAGINA);
-                mem_virtual.mapear_page_table(end, end, hal::MM_FLAGS_KERNEL);
+                mem_virtual.mapear_pagina(end, end, hal::MM_FLAGS_KERNEL);
 
                 rsdtaux = rsdp.rsdt_end;
                 memcpy((char*)&rsdt, (char*)rsdtaux, sizeof(RSDT));
@@ -540,7 +540,7 @@ int32_t Multiproc::buscar_rsdt() {
             RSDT h, *haux;
             end = rsdt.conteudo[i] - (rsdt.conteudo[i] % FESO_TAM_PAGINA);
 
-            mem_virtual.mapear_page_table(end, end, hal::MM_FLAGS_KERNEL);
+            mem_virtual.mapear_pagina(end, end, hal::MM_FLAGS_KERNEL);
             haux = rsdt.conteudo[i];
 
             memcpy((char*)&h, (char*)haux, sizeof(RSDT_HEADER));
@@ -571,7 +571,7 @@ void Multiproc::analisar_madt(uint32_t* end) {
     uint32_t endereco, idapics = 0;
 
     endereco = (uint32_t)end - ((uint32_t)end % FESO_TAM_PAGINA);
-    mem_virtual.mapear_page_table(endereco, endereco, hal::MM_FLAGS_KERNEL);
+    mem_virtual.mapear_pagina(endereco, endereco, hal::MM_FLAGS_KERNEL);
 
     DESCRITOR arq;
     virtual_fs.abrir(CAMINHO_LOG_MADT, MODO_ABRIR_APENDICE, &arq);

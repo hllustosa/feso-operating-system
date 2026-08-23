@@ -18,7 +18,7 @@
         "${workspaceFolder}",
         "${workspaceFolder}/hal",
         "${workspaceFolder}/kernel/include",
-        "${workspaceFolder}/kernel/memoria",
+        "${workspaceFolder}/kernel/memoria/include",
         "${workspaceFolder}/kernel/processo",
         "${workspaceFolder}/kernel/mensagem",
         "${workspaceFolder}/kernel/virtual_fs",

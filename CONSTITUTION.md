@@ -166,10 +166,10 @@ No `.hpp`: tipos e API pública primeiro.
 ### 5.6 Definições mínimas no `.cpp`
 
 - O `.cpp` é sobretudo **implementação**.
-- **No cabeçalho** do módulo: `struct`/`class`/`enum`/`typedef`/`using` compartilháveis, protótipos da API, constantes/macros de domínio.
-- **No `.cpp`:** implementação, estado interno (`static` / namespace anônimo quando couber), helpers privados cujo protótipo não precisa ser público.
-- **Proibido** como padrão: `.cpp` cheio de `#define`, `struct` e listas de protótipos no topo (ex. legado em `drivers/hdd/hdd.cpp`). Extrair para `include/…hpp` ao limpar o módulo.
-- **Exceção:** tipo/constante estritamente local a uma função ou detalhe em namespace anônimo sem uso externo.
+- **No cabeçalho** do módulo: `struct` / `class` / `union` / `enum` / `typedef` / `using`, constantes/`constexpr` de domínio, e protótipos da API — **mesmo que o tipo só seja usado hoje nesse módulo**. Tipo do módulo não mora no `.cpp`.
+- **No `.cpp`:** corpos das funções, estado interno (`static` / namespace anônimo: variáveis, helpers), e nada além disso no topo.
+- **Proibido** como padrão: `.cpp` cheio de `#define`, `struct`/`union`/`typedef` e listas de protótipos no topo (ex. legado em `drivers/hdd/hdd.cpp`). Extrair para `include/…hpp` ao limpar o módulo.
+- **Única exceção estreita:** tipo auxiliar **local a uma única função** (não reutilizado no arquivo nem por outros TUs). Não usar namespace anônimo para “esconder” tipos de domínio do módulo.
 
 ### 5.7 Assembly apenas atrás do HAL
 
