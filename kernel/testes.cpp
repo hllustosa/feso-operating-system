@@ -1,6 +1,7 @@
 #include "hal/tipos.hpp"
 #include "testes.h"
 #include "hal/io.hpp"
+#include "hal/mm.hpp"
 
 Testes testes;
 
@@ -106,7 +107,7 @@ void Testes::testar_mem_virtual() {
     vfs.abrir("/testes/mem_virtual", 'a', &desc);
 
     // backup do endereço físico
-    __asm__ __volatile__("mov %%cr3, %0" : "=b"(pdir_atual_fisico));
+    pdir_atual_fisico = hal::mm_ler_page_directory();
 
     // criando nova pdir
     pdir_copia = mem_fisica.alocar(1);
@@ -129,7 +130,7 @@ void Testes::testar_mem_virtual() {
     mem_virtual.carregar_page_directory(pdir_copia);
 
     // obtendo pdir_atual
-    __asm__ __volatile__("mov %%cr3, %0" : "=b"(pdir_aux));
+    pdir_aux = hal::mm_ler_page_directory();
 
     if (pdir_copia != pdir_aux) {
         erro[0] = 1;
@@ -259,7 +260,7 @@ void Testes::testar_processo(Processo& p, DESCRITOR desc) {
     qtd_threads_proc = p.threads.tamanho();
     qtd_threads_prontas = escalonador.threads_prontas.tamanho();
 
-    __asm__ __volatile__("mov %%cr3, %0" : "=b"(pdir_atual_fisico));
+    pdir_atual_fisico = hal::mm_ler_page_directory();
     mem_virtual.carregar_page_directory(p.pdir);
 
     pid_thread1 = escalonador.adicionar_thread(p, p.entrada);

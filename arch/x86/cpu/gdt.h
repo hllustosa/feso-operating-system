@@ -4,6 +4,19 @@
 #include "hal/tipos.hpp"
 #include "memoria.h"
 
+/*
+ * Seletores de segmento da GDT montada em gdt.cpp: índice do descritor
+ * deslocado 3 bits, com os 2 bits menos significativos indicando o RPL
+ * (anel de privilégio requisitado).
+ */
+constexpr uint16_t SELETOR_ANEL0_CODIGO = 0x08; // índice 1, RPL 0
+constexpr uint16_t SELETOR_ANEL0_DADOS = 0x10;  // índice 2, RPL 0
+constexpr uint16_t SELETOR_ANEL1_CODIGO = 0x19; // índice 3, RPL 1
+constexpr uint16_t SELETOR_ANEL1_DADOS = 0x21;  // índice 4, RPL 1
+constexpr uint16_t SELETOR_ANEL3_CODIGO = 0x2B; // índice 5, RPL 3
+constexpr uint16_t SELETOR_ANEL3_DADOS = 0x33;  // índice 6, RPL 3
+constexpr uint16_t SELETOR_TSS = 0x38;          // índice 7, RPL 0
+
 /**
  * Estrutura do TSS (task state segment) estrutura utilizada no troca de contexto via hardware.
  * Necessário para indicar qual é o ESP da pilha do kernel durante uma interrupção.

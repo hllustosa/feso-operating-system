@@ -5,6 +5,8 @@
 #include "loader.h"
 #include "gdt.h"
 #include "util.h"
+#include "hal/cpu.hpp"
+#include "hal/mm.hpp"
 
 //========================================================================================================================
 // Thread
@@ -19,28 +21,20 @@ void Thread::iniciar(uint32_t flags) {
     // alterando o estado da thread para pronto
     estado = Processo::PRONTO;
 
-    if (tipo == Processo::USUARIO) {
-        dbg('u');
-    } else if (tipo == Processo::DRIVER) {
-        dbg('d');
-    } else if (tipo == Processo::IDLE) {
-        dbg('i');
-    }
-
     // zerando GPRs
     registradores.eax = registradores.ebx = registradores.ecx = registradores.edx = 0;
 
     // definindo segmentos de acordo com o tipo do processo
     if (tipo == Processo::DRIVER) {
-        indice_seg_dados = 0x21;
-        indice_seg_codigo = 0x19;
+        indice_seg_dados = SELETOR_ANEL1_DADOS;
+        indice_seg_codigo = SELETOR_ANEL1_CODIGO;
     } else if (tipo == Processo::USUARIO) {
-        indice_seg_dados = 0x33;
-        indice_seg_codigo = 0x2B;
+        indice_seg_dados = SELETOR_ANEL3_DADOS;
+        indice_seg_codigo = SELETOR_ANEL3_CODIGO;
     } else if (tipo == Processo::IDLE) {
-        indice_seg_dados = 0x10;
-        indice_seg_codigo = 0x08;
-        registradores.esp = POS_INICIAL_KERNEL - 0X04;
+        indice_seg_dados = SELETOR_ANEL0_DADOS;
+        indice_seg_codigo = SELETOR_ANEL0_CODIGO;
+        registradores.esp = POS_INICIAL_KERNEL - 4;
     }
 
     // configurando registradores de segmento
@@ -165,8 +159,8 @@ int32_t Processo::criar_processo(PID p, uint8_t* n, uint8_t* imagem, int32_t pti
     // atribui nome ao processo
     memcpy(this->nome, n, strlen(n) + 1);
 
-    // obtendo valor de CR3 (endereço da page directory atual)
-    __asm__ __volatile__("mov %%cr3, %0" : "=b"(backup_pdir));
+    // guardando o endereço da page directory atual para restaurá-la no final
+    backup_pdir = hal::mm_ler_page_directory();
 
     // atribuindo pid;
     pid = p;
@@ -333,7 +327,6 @@ int32_t Processo::criar_processo(PID p, uint8_t* n, uint8_t* imagem, int32_t pti
     secoes.limpar();
 
     // restaurando espaço de endereçamento do kernel
-    // mem_virtual.carregar_page_directory(mem_virtual.pdirptr);
     mem_virtual.carregar_page_directory(backup_pdir);
 
     // liberando o espaço ocupado pelo arquivo no heap do kernel
@@ -451,10 +444,6 @@ void Processo::destruir() {
     // liberando memória física ocupada pelo processo
     for (uint32_t i = 0; i < enderecos_fisicos.tamanho(); i++) {
         uint32_t end = enderecos_fisicos[i];
-
-        if (end != 0) {
-            ;
-        }
         mem_fisica.desalocar(end, 1);
     }
 
@@ -485,22 +474,10 @@ void Escalonador::inicializar() {
     processos.rec_num = 2;
 
     memset((char*)thread_em_execucao, 0, sizeof(int32_t) * 16);
-    // thread_em_execucao[0] = 1;
-    // thread_em_execucao[1] = 1;
     escalonamento_ativo = 0;
 
-    /*
-      Alterando IOPL (nível de privilégio para operações de entrada e saída).
-      Para permitir apenas que processo que esteja no RING01 possam fazer E\S.
-    */
-
-    int32_t val;
-    asm volatile("pushf");                      // Empilhando conteúdo de EFLAGS.
-    asm volatile("pop %eax");                   // Salvando em EAX.
-    asm volatile("movl %%eax, %0" : "=r"(val)); // Salvando valor de EAX em val.
-    val = val | 0x1000;                         // Setando o 12º bits.
-    asm volatile("push %0" ::"r"(val));         // Empilhando VAL.
-    asm volatile("popf");                       // Alterando o valor de EFLAGS.
+    // libera as instruções de E/S para os processos do anel 1 (drivers)
+    hal::cpu_habilitar_io_anel1();
 }
 
 // Adiciona um novo processo
@@ -702,7 +679,6 @@ void Escalonador::executar_prox_thread(REGS* r) {
             } else if (tem_user) {
                 thread_em_execucao[id_processador] = threads_prontas[0];
                 threads_prontas.remover(0);
-                dbg('U');
             } else {
                 thread_em_execucao[id_processador] = pid_idle;
             }
@@ -720,14 +696,6 @@ void Escalonador::executar_prox_thread(REGS* r) {
 
         // alternando para próxima thread
         prox->alternar_para(r);
-
-        /*
-        uint16_t *textmemptr = 0xC00B8000;
-        char num[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
-        static uint8_t c[] = {0, 0, 0, 0};
-        textmemptr[35 + 3*id_processador] = num[prox->pid/10] | (0x0F << 8);
-        textmemptr[36 + 3*id_processador] = num[prox->pid%10] | (0x0F << 8);
-        */
     }
 }
 
@@ -833,23 +801,6 @@ PID Escalonador::obter_pid_em_execucao() {
 void Escalonador::notificar_exception(uint32_t int_no, REGS* r) {
     Thread& thread = threads[thread_em_execucao[multiproc.obter_apicid()]];
     Processo& atual = processos[thread.id_processo];
-    dbg('E');
-    dbg(static_cast<char>('0' + ((int_no / 10) % 10)));
-    dbg(static_cast<char>('0' + (int_no % 10)));
-    if (int_no == 14) {
-        uint32_t cr2;
-        asm volatile("mov %%cr2, %0" : "=r"(cr2));
-        dbg('@');
-        for (int32_t i = 28; i >= 0; i -= 4) {
-            uint32_t n = (cr2 >> i) & 0xF;
-            dbg(static_cast<char>(n < 10 ? '0' + n : 'a' + n - 10));
-        }
-    }
-    if (atual.tipo == Processo::DRIVER) {
-        dbg('X');
-    } else if (atual.tipo == Processo::USUARIO) {
-        dbg('U');
-    }
     eliminar_processo(atual);
     executar_prox_thread(r);
 }

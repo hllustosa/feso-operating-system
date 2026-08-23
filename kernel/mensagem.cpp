@@ -203,10 +203,6 @@ int32_t Entregador::tratar_envio(REGS* r, PID pid, uint32_t porta, int32_t sinal
     // obtendo porta
     Porta& p = portas[porta];
 
-    if (porta == 80) {
-        dbg('8');
-    }
-
     // Verificando se a porta já foi alocada
     if (&p != NULL) {
         // criando uma nova mensagem
@@ -231,17 +227,11 @@ int32_t Entregador::tratar_envio(REGS* r, PID pid, uint32_t porta, int32_t sinal
             // retorando sucesso
             return MSG_SUCESSO;
         } else {
-            if (porta == 80) {
-                dbg('n');
-            }
             // removendo porta
             portas.remover(p.numero);
             return MSG_ERR_PROC_NAO_EXISTE;
         }
     } else {
-        if (porta == 80) {
-            dbg('N');
-        }
         return MSG_ERR_PORTA_NAO_ATIVA;
     }
 }

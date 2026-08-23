@@ -31,14 +31,6 @@ int32_t main(MULTIBOOT_INFO* mbd, int32_t end_fim_kernel, int32_t bss) {
 
     inicializar_modulos_grub(mbd);
 
-#ifdef FESO_DEBUG_BOOT
-    {
-        dbg('Q');
-        dbg(static_cast<char>('0' + (escalonador.threads_prontas.tamanho() % 10)));
-        dbg(static_cast<char>('0' + (escalonador.drivers_prontos.tamanho() % 10)));
-    }
-#endif
-
 #ifdef FESO_TESTES_BOOT
     testes.inicializar();
 #endif

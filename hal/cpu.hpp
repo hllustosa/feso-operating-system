@@ -11,6 +11,12 @@ void cpu_inicializar_irq();
 void cpu_inicializar_syscall();
 void cpu_inicializar_smp();
 
+/*
+ * Libera o acesso direto às portas de E/S para código executando no anel 1
+ * (ajusta o campo IOPL das flags do processador).
+ */
+void cpu_habilitar_io_anel1();
+
 } // namespace hal
 
 #endif

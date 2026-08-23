@@ -1,6 +1,26 @@
 #include "sistema.h"
 #include "util.h"
 
+/*
+ * Tamanho da área de mensagem do sistema de troca de mensagens. Fixado pelo
+ * kernel: ver receber_msg() em lib/include/sistema.h.
+ */
+constexpr size_t TAM_MSG = 100;
+
+// Porta de mensagem em que o servidor do shell escuta.
+constexpr uint32_t SHELL_PORTA_SERVIDOR = 1001;
+
+/*
+ * Prefixo do arquivo virtual usado para passar um comando ao servidor do shell.
+ * O PID do processo é concatenado ao prefixo.
+ */
+constexpr const char* PREFIXO_INFO = "/dev/info";
+
+// Caminho montado em sistema(): prefixo mais o PID em decimal.
+constexpr size_t TAM_CAMINHO_INFO = 50;
+
+constexpr int32_t BASE_DECIMAL = 10;
+
 int32_t abrir(uint8_t* caminho, char modo) {
     int32_t servidor = 0, descritor;
 
@@ -15,13 +35,13 @@ int32_t abrir(uint8_t* caminho, char modo) {
         memcpy(b.nome, caminho, strlen(caminho) + 1);
 
         // copiando mensagem com o bloco
-        uint8_t msg[100];
+        uint8_t msg[TAM_MSG];
         memcpy(msg, (uint8_t*)&b, sizeof(BlocoVfs));
 
         // enviando uma mensagem para o servidor do sistema de arquivos
         enviar_receber_msg(servidor, msg);
 
-        // descritor = *(int *)msg;
+        // o servidor já montou o nó: reabrir agora resolve o descritor local
         descritor = _abrir(caminho, modo, &servidor);
     }
 
@@ -50,10 +70,10 @@ int32_t excluir(DESCRITOR descritor) {
         b.descritor = descritor;   // descritor do arquivo
 
         // copiando mensagem com o bloco
-        uint8_t msg[100];
+        uint8_t msg[TAM_MSG];
         memcpy(msg, (uint8_t*)&b, sizeof(BlocoVfs));
 
-        ArqInfoL info;
+        InfoArquivo info;
         _obter_info_arq(descritor, (uint8_t*)&info);
 
         // enviando uma mensagem para o servidor do sistema de arquivos
@@ -71,15 +91,15 @@ int32_t fechar(DESCRITOR descritor) {
 
     if (ret == VFS_ARQUIVO_EXTERNO) {
         BlocoVfs b;               // criando bloco para o servidor do sistema de arquivos
-        b.cod = VFS_BLOCO_FECHAR; // operacao de abertura de arquivo
+        b.cod = VFS_BLOCO_FECHAR; // operação de fechamento de arquivo
         b.pid = obter_pid();      // pid do processo atual para resposta
         b.descritor = descritor;  // descritor do arquivo
 
         // copiando mensagem com o bloco
-        uint8_t msg[100];
+        uint8_t msg[TAM_MSG];
         memcpy(msg, (uint8_t*)&b, sizeof(BlocoVfs));
 
-        ArqInfoL info;
+        InfoArquivo info;
         _obter_info_arq(descritor, (uint8_t*)&info);
 
         // enviando uma mensagem para o servidor do sistema de arquivos
@@ -94,7 +114,7 @@ int32_t obter_info_arq(DESCRITOR descritor, uint8_t* dados) {
 }
 
 int32_t adicionar_no(uint8_t* nome, uint32_t tamanho, DESCRITOR* novo_descritor,
-                 int32_t porta_servidor) {
+                     int32_t porta_servidor) {
     return _adicionar_no(nome, tamanho, novo_descritor, porta_servidor);
 }
 
@@ -145,13 +165,16 @@ int32_t obter_pid(PID pid_thread) {
     return _obter_pid(pid_thread);
 }
 
-void sistema(char* comando, Bloco_Resposta* br) {
-    Bloco_Shell bs;
-    char caminho[50];
-    char msg[100];
+void sistema(char* comando, BlocoResposta* br) {
+    BlocoShell bs;
+    char caminho[TAM_CAMINHO_INFO];
+    char msg[TAM_MSG];
     PID pid = obter_pid();
-    strcat(caminho, "/dev/info");
-    strcat(caminho, itoa(pid, 10));
+
+    // strcat concatena a partir do primeiro '\0', então o buffer precisa começar vazio
+    caminho[0] = '\0';
+    strcat(caminho, PREFIXO_INFO);
+    strcat(caminho, itoa(pid, BASE_DECIMAL));
 
     int32_t arquivo = abrir(caminho, 'a');
     escrever(arquivo, comando, strlen(comando));
@@ -160,10 +183,8 @@ void sistema(char* comando, Bloco_Resposta* br) {
     bs.pid = pid;
     memcpy(bs.arquivo, caminho, strlen(caminho) + 1);
 
-    memcpy(msg, (char*)&bs, sizeof(Bloco_Shell));
-    enviar_receber_msg(1001, msg);
+    memcpy(msg, (char*)&bs, sizeof(BlocoShell));
+    enviar_receber_msg(SHELL_PORTA_SERVIDOR, msg);
 
-    memcpy((char*)br, msg, sizeof(Bloco_Resposta));
-
-    // return br;
+    memcpy((char*)br, msg, sizeof(BlocoResposta));
 }

@@ -28,26 +28,90 @@
 #define LER_VIDEO_MEM 7
 #define ESC_VIDEO_MEM 8
 
-struct Vid_Status {
+/*
+ * Geometria da tela em modo texto 80x25. A linha 0 é a barra de título do
+ * sistema, então a área útil começa em PRIM_LINHA.
+ */
+constexpr int32_t MAX_LINHAS = 25;
+constexpr int32_t MAX_COLUNAS = 80;
+constexpr int32_t PRIM_LINHA = 1;
+constexpr int32_t PRIM_COLUNA = 0;
+
+/*
+ * Buffer de texto da VGA já no espaço virtual do kernel (0xB8000 mapeado em
+ * 0xC0000000). Cada célula tem dois bytes: caractere e atributo de cor.
+ */
+constexpr uintptr_t VIDEO_MEM_ENDERECO = 0xC00B8000;
+constexpr size_t VIDEO_BYTES_POR_CELULA = 2;
+
+// Registradores do CRTC da VGA usados para o cursor de hardware
+constexpr uint16_t VGA_PORTA_INDICE = 0x3D4;
+constexpr uint16_t VGA_PORTA_DADOS = 0x3D5;
+constexpr uint8_t VGA_REG_MAX_SCAN_LINE = 0x09;
+constexpr uint8_t VGA_REG_CURSOR_INICIO = 0x0A;
+constexpr uint8_t VGA_REG_CURSOR_POS_ALTA = 0x0E;
+constexpr uint8_t VGA_REG_CURSOR_POS_BAIXA = 0x0F;
+constexpr uint8_t VGA_CURSOR_LINHA_INICIAL = 0x0D;
+constexpr uint8_t VGA_MASCARA_SCAN_LINE = 0x1F;
+constexpr uint8_t VGA_CURSOR_BIT_DESABILITA = 0x10;
+
+/*
+ * Célula de texto: bits 0-7 guardam o caractere, 8-11 a cor da fonte e 12-15 a
+ * cor de fundo.
+ */
+constexpr uint8_t VIDEO_CARACTERE_ESPACO = ' ';
+constexpr uint16_t VIDEO_MASCARA_COR = 0x0F;
+constexpr uint8_t VIDEO_DESLOC_ATRIBUTO = 8;
+constexpr uint8_t VIDEO_DESLOC_FUNDO_ATRIBUTO = 4;
+constexpr uint8_t VIDEO_DESLOC_FUNDO_CELULA = 12;
+constexpr uint16_t VIDEO_MASCARA_SEM_FUNDO = 0x0FFF;
+constexpr uint16_t VIDEO_MASCARA_SEM_FONTE = 0xF0FF;
+constexpr uint16_t VIDEO_MASCARA_SEM_CARACTERE = 0xFF00;
+
+// Deslocamento para separar o byte alto de um valor de 16 bits
+constexpr uint8_t VIDEO_DESLOC_BYTE_ALTO = 8;
+
+// Largura de uma parada de tabulação
+constexpr int32_t TAB_LARGURA = 8;
+
+// Maior bloco de texto aceito em uma única solicitação de impressão
+constexpr int32_t VIDEO_TAM_MAX_SOLICITACAO = 512;
+
+/*
+ * As solicitações empacotam duas coordenadas por parâmetro de 32 bits: a
+ * primeira nos 16 bits altos e a segunda nos 16 bits baixos.
+ */
+constexpr uint32_t VIDEO_MASCARA_COORD_ALTA = 0xFFFF0000;
+constexpr uint32_t VIDEO_MASCARA_COORD_BAIXA = 0x0000FFFF;
+constexpr uint8_t VIDEO_DESLOC_COORD = 16;
+
+// Tamanho dos caminhos de arquivo guardados no estado de vídeo
+constexpr size_t VIDEO_TAM_CAMINHO = 50;
+
+/*
+ * Estado de vídeo de um cliente do console. É salvo quando o processo sai de
+ * foreground e restaurado quando ele volta.
+ */
+struct StatusVideo {
     int16_t* tela;
     int32_t atributo;
     int32_t cursor_habilitado;
     int32_t mover_cursor_auto;
-    int32_t vid_pid_foreground;
+    PID vid_pid_foreground;
     int32_t csr_x;
     int32_t csr_y;
-    char vid_arquivo_out[50];
-    char terminal_backup[50];
+    char vid_arquivo_out[VIDEO_TAM_CAMINHO];
+    char terminal_backup[VIDEO_TAM_CAMINHO];
 };
 
-extern int32_t vid_pid_foreground;
+extern PID vid_pid_foreground;
 
 void vid_inicializar();
-void vid_alterar_processo_foreground(Vid_Status* status);
-void vid_recuperar_status(Vid_Status* status);
+void vid_alterar_processo_foreground(StatusVideo* status);
+void vid_recuperar_status(StatusVideo* status);
 void vid_atender_solicitacao(int32_t cod, char* out, int32_t param1, int32_t param2, int32_t tam);
-void vid_mudar_para_background(Vid_Status* s, Vid_Status* status_background);
-void vid_mudar_para_foreground(Vid_Status* s, Vid_Status* status_background);
+void vid_mudar_para_background(StatusVideo* s, StatusVideo* status_background);
+void vid_mudar_para_foreground(StatusVideo* s, StatusVideo* status_background);
 void vid_limpar_linha(uint32_t caracteres);
 void vid_limpar_tela();
 void vid_habilitar_cursor(int16_t estado);

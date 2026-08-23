@@ -2,18 +2,36 @@
 #define _FAT
 
 #include "lista.h"
-#define TAM_CLUSTER 512
-#define LER_ENTRADA 0
-#define ALTERAR_ENTRADA 1
+#include "hal/tipos.hpp"
 
-#define ATR_SOM_LEITURA 0x01
-#define ATR_OCULTO 0x02
-#define ATR_SISTEMA 0x04
-#define ATR_VOLUME_ID 0x08
-#define ATR_DIRETORIO 0x10
-#define ATR_ARQUIVO 0x20
+constexpr uint32_t TAM_CLUSTER = 512;
+constexpr uint16_t LER_ENTRADA = 0;
+constexpr uint16_t ALTERAR_ENTRADA = 1;
 
-const uint32_t EOC = 0x0FFFFFFF;
+constexpr uint8_t ATR_SOM_LEITURA = 0x01;
+constexpr uint8_t ATR_OCULTO = 0x02;
+constexpr uint8_t ATR_SISTEMA = 0x04;
+constexpr uint8_t ATR_VOLUME_ID = 0x08;
+constexpr uint8_t ATR_DIRETORIO = 0x10;
+constexpr uint8_t ATR_ARQUIVO = 0x20;
+
+/* Marcador de fim de cadeia na FAT32. */
+constexpr uint32_t EOC = 0x0FFFFFFF;
+
+/* Cluster inicial do diretório raiz em FAT32. */
+constexpr uint32_t FAT_CLUSTER_RAIZ = 2;
+
+constexpr const char* FAT_CAMINHO_TEMP = "/dev/fat_temp";
+constexpr const char* FAT_CAMINHO_RAIZ_VFS = "/dev/hdd_root";
+constexpr const char* FAT_PONTO_MONTAGEM = "/hdd";
+constexpr const char* FAT_PREFIXO_MONTAGEM = "/hdd/";
+constexpr const char* FAT_OEM_NOME = "MSWIN4.1";
+constexpr uint16_t FAT_PORTA_MENSAGENS = 91;
+constexpr size_t FAT_TAM_BUFFER_DADOS = 1024;
+constexpr size_t FAT_TAM_CAMINHO = 100;
+constexpr size_t FAT_TAM_NOME_NO = 80;
+constexpr size_t FAT_TAM_MSG = 100;
+constexpr size_t FAT_TAM_INFO_IDENTIFY = 1024;
 
 struct Cluster {
     char* dados;
@@ -97,7 +115,11 @@ extern char buf[TAM_CLUSTER];
 extern char buf1[TAM_CLUSTER];
 
 extern Lista<entrada_diretorio> diretorio_raiz;
-extern uint16_t info_identificar[1024];
+extern uint16_t info_identificar[FAT_TAM_INFO_IDENTIFY];
+
+void fat_inicializar();
+void fat_tratar_solicitacoes(char* msg);
+void apagar_arquivo(char* nome);
 
 extern uint32_t primeiro_setor_dados;
 extern uint32_t primeiro_setor_fat;

@@ -3,34 +3,98 @@
 #include "stdarg.h"
 #include "io.h"
 
-uint8_t buffer[512];
-uint32_t pos = 0;
+// Porta de mensagem em que o servidor do console escuta.
+constexpr uint32_t CONSOLE_PORTA_SERVIDOR = 80;
 
-char arquivo_out[35];
-char arquivo_in[35];
+/*
+ * Tamanho da área de mensagem do sistema de troca de mensagens. Fixado pelo
+ * kernel: ver receber_msg() em lib/include/sistema.h.
+ */
+constexpr size_t TAM_MSG_IPC = 100;
 
-volatile PID pid = 0;
-volatile PID pid_retorno = 0;
+/*
+ * Tamanho dos caminhos dentro de BlocoConsole. Faz parte do layout enviado ao
+ * servidor: casa com BLOCO_TAM_CAMINHO em drivers/console/include/console.hpp.
+ */
+constexpr size_t BLOCO_TAM_CAMINHO = 35;
 
-struct Bloco_Console {
+// Maior carga útil que cabe em BlocoConsole::in deixando espaço para o '\0'.
+constexpr uint32_t MAX_CARGA_INLINE = BLOCO_TAM_CAMINHO - 1;
+
+// Buffer de saída acumulado entre chamadas de flush().
+constexpr size_t TAM_BUFFER_SAIDA = 512;
+
+// Buffer de uma linha lida do teclado por scanf().
+constexpr size_t TAM_BUFFER_ENTRADA = 100;
+
+// Buffer temporário de conversão numérica usado por printf().
+constexpr size_t TAM_BUFFER_NUMERO = 32;
+
+/*
+ * Prefixos dos arquivos virtuais de entrada e saída. O PID do processo é
+ * concatenado ao prefixo, então cada processo tem o seu par de arquivos.
+ */
+constexpr const char* PREFIXO_STDOUT = "/dev/stdout";
+constexpr const char* PREFIXO_STDIN = "/dev/stdin";
+
+/*
+ * Códigos de solicitação aceitos pelo servidor do console. Os valores são os
+ * mesmos de drivers/console/include/video.h e teclado.h.
+ */
+constexpr int32_t CONSOLE_COD_IMPRIMIR = 0;
+constexpr int32_t CONSOLE_COD_ALTERAR_POS = 1;
+constexpr int32_t CONSOLE_COD_LER_TECLAS = 2;
+constexpr int32_t CONSOLE_COD_ALTERAR_CONF_TECLADO = 3;
+constexpr int32_t CONSOLE_COD_CONFIG_COR = 4;
+constexpr int32_t CONSOLE_COD_HABILITAR_CURSOR = 5;
+constexpr int32_t CONSOLE_COD_LIMPAR_TELA = 6;
+constexpr int32_t CONSOLE_COD_LER_VIDEO_MEM = 7;
+constexpr int32_t CONSOLE_COD_ESC_VIDEO_MEM = 8;
+
+// Modo texto VGA: grade de células e tamanho de cada célula (caractere + atributo).
+constexpr int32_t VIDEO_COLUNAS = 80;
+constexpr int32_t VIDEO_LINHAS = 25;
+constexpr int32_t VIDEO_BYTES_POR_CELULA = 2;
+
+// Duas coordenadas de 16 bits viajam empacotadas num parâmetro de 32 bits.
+constexpr int32_t MASCARA_16_BITS = 0x0000FFFF;
+constexpr int32_t DESLOCAMENTO_16_BITS = 16;
+
+constexpr int32_t BASE_DECIMAL = 10;
+constexpr int32_t BASE_HEXADECIMAL = 16;
+
+static uint8_t buffer[TAM_BUFFER_SAIDA];
+static uint32_t pos = 0;
+
+static char arquivo_out[BLOCO_TAM_CAMINHO];
+static char arquivo_in[BLOCO_TAM_CAMINHO];
+
+static volatile PID pid = 0;
+
+/*
+ * Bloco de solicitação enviado ao servidor do console. O layout precisa casar
+ * com BlocoConsole em drivers/console/include/console.hpp.
+ */
+struct BlocoConsole {
     uint32_t codigo;
     PID pid;
     uint32_t param1, param2;
     uint32_t tam;
-    uint8_t in[35];
-    uint8_t out[35];
+    uint8_t in[BLOCO_TAM_CAMINHO];
+    uint8_t out[BLOCO_TAM_CAMINHO];
 } __attribute__((packed));
 
-void criar_bloco(Bloco_Console* bloco, int32_t cod, int32_t param1, int32_t param2, int32_t tam) {
+static void criar_bloco(BlocoConsole* bloco, int32_t cod, int32_t param1, int32_t param2,
+                        int32_t tam) {
     if (pid == 0) {
         pid = obter_pid(obter_pid());
     }
 
     if (strlen(arquivo_out) == 0) {
-        char* num = itoa(pid, 10);
-        memcpy(arquivo_out, "/dev/stdout", strlen("/dev/stdout") + 1);
+        char* num = itoa(pid, BASE_DECIMAL);
+        memcpy(arquivo_out, PREFIXO_STDOUT, strlen(PREFIXO_STDOUT) + 1);
         strcat(arquivo_out, num);
-        memcpy(arquivo_in, "/dev/stdin", strlen("/dev/stdin") + 1);
+        memcpy(arquivo_in, PREFIXO_STDIN, strlen(PREFIXO_STDIN) + 1);
         strcat(arquivo_in, num);
     }
 
@@ -44,126 +108,99 @@ void criar_bloco(Bloco_Console* bloco, int32_t cod, int32_t param1, int32_t para
 }
 
 void alterar_cor(int32_t texto, int32_t fundo) {
-    uint8_t msg[100];
+    uint8_t msg[TAM_MSG_IPC];
 
-    // obter pid do processo
-    PID pid = obter_pid();
+    BlocoConsole b;
+    criar_bloco(&b, CONSOLE_COD_CONFIG_COR, texto, fundo, 0);
 
-    // criando dados para enviar ao servidor
-    Bloco_Console b;
-    criar_bloco(&b, 4, texto, fundo, 0);
-
-    // copiando dados para a mensagem
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Console));
-
-    // enviando para a porta 80
-    enviar_receber_msg(80, msg);
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoConsole));
+    enviar_receber_msg(CONSOLE_PORTA_SERVIDOR, msg);
 }
 
 void config_cursor(int32_t val) {
-    // criando dados para enviar ao servidor
-    uint8_t msg[100];
+    uint8_t msg[TAM_MSG_IPC];
 
-    // criando bloco
-    Bloco_Console b;
-    criar_bloco(&b, 5, val, 0, 0);
+    BlocoConsole b;
+    criar_bloco(&b, CONSOLE_COD_HABILITAR_CURSOR, val, 0, 0);
 
-    // copiando dados para a mensagem
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Console));
-
-    // enviando para a porta 80
-    enviar_receber_msg(80, msg);
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoConsole));
+    enviar_receber_msg(CONSOLE_PORTA_SERVIDOR, msg);
 }
 
 void posicionar_cursor(int32_t x, int32_t y) {
-    // criando dados para enviar ao servidor
-    uint8_t msg[100];
+    uint8_t msg[TAM_MSG_IPC];
 
-    // criando bloco
-    Bloco_Console b;
-    criar_bloco(&b, 1, x, y, 0);
+    BlocoConsole b;
+    criar_bloco(&b, CONSOLE_COD_ALTERAR_POS, x, y, 0);
 
-    // copiando dados para a mensagem
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Console));
-
-    // enviando para a porta 80
-    enviar_receber_msg(80, msg);
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoConsole));
+    enviar_receber_msg(CONSOLE_PORTA_SERVIDOR, msg);
 }
 
 void cls() {
-    // criando dados para enviar ao servidor
-    uint8_t msg[100];
+    uint8_t msg[TAM_MSG_IPC];
 
-    // criando bloco
-    Bloco_Console b;
-    criar_bloco(&b, 6, 0, 0, 0);
+    BlocoConsole b;
+    criar_bloco(&b, CONSOLE_COD_LIMPAR_TELA, 0, 0, 0);
 
-    // copiando dados para a mensagem
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Console));
-
-    // enviando para a porta 80
-    enviar_receber_msg(80, msg);
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoConsole));
+    enviar_receber_msg(CONSOLE_PORTA_SERVIDOR, msg);
 }
 
-// leitura e escrita na memoria de video
+// leitura e escrita na memória de vídeo
 void ler_mem_video(int16_t* dados, int32_t x1, int32_t y1, int32_t x2, int32_t y2) {
-    uint8_t msg[100];
+    uint8_t msg[TAM_MSG_IPC];
 
-    // unindo x1 e y1 e x2 e y2 em dois parâmetros 16 bits para x e 16 para o y
-    int32_t param1 = ((x1 & 0x0000FFFF) << 16) | (y1 & 0x0000FFFF);
-    int32_t param2 = ((x2 & 0x0000FFFF) << 16) | (y2 & 0x0000FFFF);
+    // cada parâmetro leva x na metade alta e y na metade baixa
+    int32_t param1 = ((x1 & MASCARA_16_BITS) << DESLOCAMENTO_16_BITS) | (y1 & MASCARA_16_BITS);
+    int32_t param2 = ((x2 & MASCARA_16_BITS) << DESLOCAMENTO_16_BITS) | (y2 & MASCARA_16_BITS);
 
-    // criando dados para enviar ao servidor
-    Bloco_Console b;
-    criar_bloco(&b, 7, param1, param2, 0);
+    BlocoConsole b;
+    criar_bloco(&b, CONSOLE_COD_LER_VIDEO_MEM, param1, param2, 0);
 
-    // copiando dados para a mensagem
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Console));
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoConsole));
+    enviar_receber_msg(CONSOLE_PORTA_SERVIDOR, msg);
 
-    // enviando para a porta 80
-    enviar_receber_msg(80, msg);
-
-    if ((x1 < 80) && (x2 < 80) && (y1 < 25) && (y2 < 25)) {
+    if ((x1 < VIDEO_COLUNAS) && (x2 < VIDEO_COLUNAS) && (y1 < VIDEO_LINHAS) &&
+        (y2 < VIDEO_LINHAS)) {
         int32_t tam = (x2 - x1) + 1 * (y2 - y1) + 1;
         DESCRITOR desc = abrir(arquivo_out, 'A');
-        ler(desc, (char*)dados, tam * 2);
+        ler(desc, (char*)dados, tam * VIDEO_BYTES_POR_CELULA);
         fechar(desc);
     }
 }
 
 void esc_mem_video(int16_t* dados, int32_t x1, int32_t y1, int32_t x2, int32_t y2) {
-    uint8_t msg[100];
+    uint8_t msg[TAM_MSG_IPC];
 
-    // unindo x1 e y1 e x2 e y2 em dois parâmetros 16 bits para x e 16 para o y
-    int32_t param1 = ((x1 & 0x0000FFFF) << 16) | (y1 & 0x0000FFFF);
-    int32_t param2 = ((x2 & 0x0000FFFF) << 16) | (y2 & 0x0000FFFF);
+    // cada parâmetro leva x na metade alta e y na metade baixa
+    int32_t param1 = ((x1 & MASCARA_16_BITS) << DESLOCAMENTO_16_BITS) | (y1 & MASCARA_16_BITS);
+    int32_t param2 = ((x2 & MASCARA_16_BITS) << DESLOCAMENTO_16_BITS) | (y2 & MASCARA_16_BITS);
 
-    // criando dados para enviar ao servidor
-    Bloco_Console b;
-    criar_bloco(&b, 8, param1, param2, 0);
+    BlocoConsole b;
+    criar_bloco(&b, CONSOLE_COD_ESC_VIDEO_MEM, param1, param2, 0);
 
-    if ((x1 < 80) && (x2 < 80) && (y1 < 25) && (y2 < 25)) {
+    // a região precisa ser gravada no arquivo antes de avisar o servidor
+    if ((x1 < VIDEO_COLUNAS) && (x2 < VIDEO_COLUNAS) && (y1 < VIDEO_LINHAS) &&
+        (y2 < VIDEO_LINHAS)) {
         int32_t tam = (x2 - x1 + 1) * (y2 - y1 + 1);
         DESCRITOR desc = abrir(arquivo_out, 'a');
-        escrever(desc, (char*)dados, tam * 2);
+        escrever(desc, (char*)dados, tam * VIDEO_BYTES_POR_CELULA);
         fechar(desc);
     }
 
-    // copiando dados para a mensagem
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Console));
-
-    // enviando para a porta 80
-    enviar_receber_msg(80, msg);
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoConsole));
+    enviar_receber_msg(CONSOLE_PORTA_SERVIDOR, msg);
 }
 
 // impressão e leitura de caracteres
-void flush() {
+static void flush() {
     int32_t serv;
 
-    // Ensure stdout path exists, then write the print buffer to VFS first.
+    // garante que o caminho de saída já exista antes de gravar o buffer no VFS
     if (pid == 0 || strlen(arquivo_out) == 0) {
-        Bloco_Console tmp;
-        criar_bloco(&tmp, 0, 0, 0, 0);
+        BlocoConsole bloco_inicial;
+        criar_bloco(&bloco_inicial, CONSOLE_COD_IMPRIMIR, 0, 0, 0);
     }
 
     int32_t arq = _abrir(arquivo_out, 'a', &serv);
@@ -173,68 +210,54 @@ void flush() {
     }
 
     // Monta a mensagem IPC por último para syscalls profundas não a sobrescreverem
-    static uint8_t msg[100];
-    Bloco_Console b;
-    criar_bloco(&b, 0, pos, 0, pos);
+    static uint8_t msg[TAM_MSG_IPC];
+    BlocoConsole b;
+    criar_bloco(&b, CONSOLE_COD_IMPRIMIR, pos, 0, pos);
 
-    if (pos > 0 && pos <= 34) {
+    if (pos > 0 && pos <= MAX_CARGA_INLINE) {
         memcpy(b.in, buffer, pos);
         b.in[pos] = '\0';
     }
 
     memset(msg, 0, sizeof(msg));
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Console));
-    enviar_receber_msg(80, msg);
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoConsole));
+    enviar_receber_msg(CONSOLE_PORTA_SERVIDOR, msg);
 
     pos = 0;
 }
 
 void puts(uint8_t* texto) {
-    // calculando tamanho da texto
-    int32_t tam = strlen(texto);
+    size_t tam = strlen(texto);
 
-    // caso o texto seja maior que tamanho disponível no buffer
-    if ((pos + tam) > 512) {
-        // enviar dados
+    // sem espaço para o texto inteiro: despeja o que já está acumulado
+    if ((pos + tam) > TAM_BUFFER_SAIDA) {
         flush();
     }
 
-    if (tam < 512) {
-        // copiar dados para a buffer, a partir da posição especificada pela variável pos
+    if (tam < TAM_BUFFER_SAIDA) {
         memcpy(&buffer[pos], texto, tam);
-
-        // incrementando pos com o tamanho de dados escrito no buffer
         pos += tam;
     }
 }
 
 void putch(uint8_t c) {
-    // escrevendo char no buffer
     buffer[pos] = c;
-
-    // incrementando posição no buffer
     pos++;
 }
 
 void scanf(const char* mascara, void* param) {
-    // va_list armazena todos os argumentos que são passados é função
-    // va_list argumentos;
-
-    // inicializa a busca pelos parâmetros, começando a partir do parâmetro mascara
-    // va_start(argumentos, mascara);
     int32_t serv;
 
-    char buf_entrada[100];
+    char buf_entrada[TAM_BUFFER_ENTRADA];
     memset(buf_entrada, 0, sizeof(buf_entrada));
 
-    uint8_t msg[100];
+    uint8_t msg[TAM_MSG_IPC];
 
-    Bloco_Console b;
-    criar_bloco(&b, 2, 0, 0, 0);
+    BlocoConsole b;
+    criar_bloco(&b, CONSOLE_COD_LER_TECLAS, 0, 0, 0);
 
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Console));
-
-    enviar_receber_msg(80, msg);
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoConsole));
+    enviar_receber_msg(CONSOLE_PORTA_SERVIDOR, msg);
 
     int32_t arq = _abrir(arquivo_in, 'A', &serv);
     if (arq > 0) {
@@ -258,135 +281,102 @@ void scanf(const char* mascara, void* param) {
         *valor = buf_entrada[0];
     } else if (!strcmp("%s", mascara)) {
         char* valor = param;
-        int32_t tam = strlen(buf_entrada);
+        size_t tam = strlen(buf_entrada);
         memcpy(valor, buf_entrada, tam);
         valor[tam] = '\0';
     }
-
-    // limpar lista de argumentos até o final
-    // va_end(argumentos);
 }
 
 int32_t getchar(char* c) {
-    // criando dados para enviar ao servidor
-    uint8_t msg[100];
+    uint8_t msg[TAM_MSG_IPC];
 
-    // criando bloco
-    Bloco_Console b;
-    criar_bloco(&b, 3, 0, 1, 0);
+    BlocoConsole b;
+    criar_bloco(&b, CONSOLE_COD_ALTERAR_CONF_TECLADO, 0, 1, 0);
 
-    // copiando dados para área da mensagem
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Console));
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoConsole));
+    enviar_receber_msg(CONSOLE_PORTA_SERVIDOR, msg);
 
-    // enviando para a porta 80
-    enviar_receber_msg(80, msg);
-
-    // armazendo msg[0] que contém o código do caractere pressionado
+    // msg[0] traz o código do caractere pressionado
     *c = msg[0];
 
-    // retornando msg[1] que contém 1 caso uma tecla tenha sido pressionada
-    // ou 0 caso uma tecla tenha sido liberada
+    // msg[1] traz 1 se a tecla foi pressionada e 0 se foi liberada
     return msg[1];
 }
 
-// pode ter um número variável de parâmetros
+// aceita um número variável de parâmetros, como o printf da libc
 void printf(const char* text, ...) {
-    // va_list armazena todos os argumentos que são passados é função
     va_list argumentos;
 
-    // inicializa a busca pelos parâmetros, começando a partir do parâmetro text
-    // que é fixo
+    // a busca pelos argumentos começa depois de text, que é o parâmetro fixo
     va_start(argumentos, text);
 
-    // obtendo  o tamanho do texto a ser impressos
-    int32_t tam = strlen(text);
+    size_t tam = strlen(text);
 
-    // variável para controle dos caracteres de escape
+    // indica que o caractere anterior era o '%' de um especificador
     int32_t escape = 0;
 
-    // for para varrer todos os caracteres especificados em teste
-    for (int32_t i = 0; i < tam; i++) {
-        // caso seja encontrado o indicador de caractere de escape
+    for (size_t i = 0; i < tam; i++) {
         if (text[i] == '%') {
-            // se o escape já estiver sendo tratado
-            // significa que % foi inserido duas vezes
-            // então o caractere de escape deve ser impresso
+            // '%' repetido significa que o próprio '%' deve ser impresso
             if (escape) {
                 escape = 0;
                 putch('%');
-            } else // senão, ativar flag de caractere de escape
-            {
+            } else {
                 escape = 1;
             }
             continue;
         }
 
-        // caso a letra d seja encontrado depois de um caracte
-        // de escape, pegar o próximo parâmetro e exibir como integer
+        // %d: próximo argumento como inteiro decimal
         if ((text[i] == 'd') && (escape)) {
-            char buf[32];
-            memset(buf, '\0', 32);
+            char buf[TAM_BUFFER_NUMERO];
+            memset(buf, '\0', sizeof(buf));
 
-            // obter próximo argumento como int
             const int32_t valor = (int32_t)va_arg(argumentos, const int32_t);
-            // int val = valor;
-            char* snum = itoa2(valor, 10, buf);
+            char* snum = itoa2(valor, BASE_DECIMAL, buf);
             puts(snum);
             escape = 0;
             continue;
         }
 
-        // caso a letra d seja encontrado depois de um caracte
-        // de escape, pegar o próximo parâmetro e exibir como integer
+        // %x: próximo argumento como inteiro hexadecimal
         if ((text[i] == 'x') && (escape)) {
-            char buf[32];
-            memset(buf, '\0', 32);
+            char buf[TAM_BUFFER_NUMERO];
+            memset(buf, '\0', sizeof(buf));
 
-            // obter próximo argumento como int
             const int32_t valor = (int32_t)va_arg(argumentos, const int32_t);
-            // int val = valor;
-            char* snum = itoa2(valor, 16, buf);
+            char* snum = itoa2(valor, BASE_HEXADECIMAL, buf);
             puts(snum);
             escape = 0;
             continue;
         }
 
-        // caso a letra f seja encontrado depois de um caracte
-        // de escape, pegar o próximo parâmetro e exibir como float
-        // controle de precisão não tratada
+        // %f: próximo argumento como double; controle de precisão não é tratado
         if ((text[i] == 'f') && (escape)) {
-            char* buf;
-            buf[0] = '\0';
-            // obter próximo argumento como double
             double valor = (double)va_arg(argumentos, const double);
-            buf = ftoa(valor);
-            // my_printf("%s",buf);
+            char* buf = ftoa(valor);
             puts(buf);
             escape = 0;
             continue;
         }
 
-        // caso a letra c seja encontrado depois de um caracte
-        // de escape, pegar o próximo parâmetro e exibir como char
+        // %c: próximo argumento como caractere
         if ((text[i] == 'c') && (escape)) {
-            // obter próximo argumento como char
             const char valor = (char)va_arg(argumentos, const char);
             putch(valor);
             escape = 0;
             continue;
         }
 
-        // caso a letra s seja encontrado depois de um caracte
-        // de escape, pegar o próximo parâmetro e exibir como string
+        // %s: próximo argumento como ponteiro para string terminada em '\0'
         if ((text[i] == 's') && (escape)) {
-            // obter próximo argumento como ponteiro para char
             const char* valor = va_arg(argumentos, const char*);
             puts(valor);
             escape = 0;
             continue;
         }
 
-        // se nenhum caractere de escape foi encontrado, imprimir caractere normalmente
+        // fora de um especificador, o caractere é impresso como está
         escape = 0;
         putch(text[i]);
     }
@@ -394,6 +384,5 @@ void printf(const char* text, ...) {
     // enviar dados para o servidor do console
     flush();
 
-    // limpar lista de argumentos até o final
     va_end(argumentos);
 }

@@ -8,11 +8,11 @@ void esperar(int32_t milisegundos) {
     uint8_t msg[100];
 
     // criando bloco de comunicação com o servidor
-    Bloco_Timer b;
+    BlocoTimer b;
     b.codigo = 1;
     b.pid = obter_pid();
     b.param1 = milisegundos;
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Timer));
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoTimer));
 
     // enviando mensagem para porta 81 (timer)
     enviar_receber_msg(81, msg);
@@ -22,10 +22,10 @@ void obter_relogio(Relogio& r) {
     uint8_t msg[100];
 
     // criando bloco de comunicação com o servidor
-    Bloco_Timer b;
+    BlocoTimer b;
     b.codigo = 2;
     b.pid = obter_pid();
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Timer));
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoTimer));
 
     // enviando mensagem para porta 81 (timer)
     enviar_receber_msg(81, msg);
@@ -38,10 +38,10 @@ double pit() {
     uint8_t msg[100];
 
     // criando bloco de comunicação com o servidor
-    Bloco_Timer b;
+    BlocoTimer b;
     b.codigo = 3;
     b.pid = obter_pid();
-    memcpy(msg, (uint8_t*)&b, sizeof(Bloco_Timer));
+    memcpy(msg, (uint8_t*)&b, sizeof(BlocoTimer));
 
     // enviando mensagem para porta 81 (timer)
     enviar_receber_msg(81, msg);

@@ -96,9 +96,8 @@ void inicializar_modulos_grub(MULTIBOOT_INFO* mbd) {
             escalonador.adicionar_processo(reinterpret_cast<uint8_t*>(nome_modulo), imagem,
                                            Processo::DRIVER, 0, NULL);
         } else if (!strcmp(flag, "APP_INI")) {
-            int32_t ret = escalonador.adicionar_processo(reinterpret_cast<uint8_t*>(nome_modulo),
-                                                     imagem, Processo::USUARIO, 0, NULL);
-            dbg(ret == 1 ? 's' : 'f');
+            escalonador.adicionar_processo(reinterpret_cast<uint8_t*>(nome_modulo), imagem,
+                                           Processo::USUARIO, 0, NULL);
         } else if (!strcmp(flag, "TRAMP")) {
             multiproc.carregar_codigo_trampolim(reinterpret_cast<char*>(imagem));
         } else if (!strcmp(flag, "IDLE")) {

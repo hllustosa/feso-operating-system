@@ -2,6 +2,7 @@
 #include "vfs.h"
 #include "util.h"
 #include "arch/x86/boot/multiboot.hpp"
+#include "hal/mm.hpp"
 
 #define TAM_BLOC32 32768
 #define LIM_1MB 1048576
@@ -236,7 +237,6 @@ void MemoriaVirtual::inicializar() {
 
     // Endereço físico da page table
     primeira_page_tablePtr = (char*)primeira_page_table + 0x40000000;
-    // pdirptr = page_directoryPtr;
 
     // Preenchendo a Page Diretory
     for (uint32_t i = 0; i < 1024; i++) {
@@ -260,21 +260,15 @@ void MemoriaVirtual::inicializar() {
     page_directory[1023] = (uint32_t)page_directoryPtr;
     page_directory[1023] |= 3; // atributos: nível supervisor, read/write, presente.
 
-    // habilitando paginação. colocando endereço da Page directory no registrador cr3
-    asm volatile("mov %0, %%cr3" ::"b"(page_directoryPtr));
+    // informando o endereço da Page Directory ao processador
+    hal::mm_escrever_cr3((uint32_t)page_directoryPtr);
 
-    // recarregando o valor do registrador cr0 para ativar a paginação
-    uint32_t cr0;
-    asm volatile("mov %%cr0, %0" : "=b"(cr0));
-    cr0 |= 0x80000000;
-    asm volatile("mov %0, %%cr0" ::"b"(cr0));
+    // ativando a paginação
+    hal::mm_habilitar_paginacao();
 }
 
 // Método executado após a remoção da GDT falsa da memória
 void MemoriaVirtual::remover_entrada_inicial() {
-    // Primeiro bloco de 4mb de memória configurado como não-presente
-    // page_directory[0] = (uint32_t )0|2;
-
     // alocando bloco de memória física
     mem_virtual.ult_end_ret = mem_fisica.alocar(1);
 
@@ -351,8 +345,7 @@ void* MemoriaVirtual::mapear_page_table_espaco_end(void* end_fisico, void* end_v
     } // fim do if
 
     // obtendo endereço da page table referente ao endereço virtual
-    uint32_t* pt = obter_endereco_page_table(
-        pdindex); //(uint32_t *)( (page_directory[pdindex] & 0xFFFFF000) + POS_INICIAL_KERNEL );
+    uint32_t* pt = obter_endereco_page_table(pdindex);
 
     // Atualizando a entrada na page table
     pt[ptindex] = ((uint32_t)end_fisico) | flags;
@@ -371,22 +364,17 @@ void MemoriaVirtual::mapear_page_table(void* end_fisico, void* end_virtual, uint
 
 // Recarrega o TLB (Translation Lookaside Buffer) da memória virtual
 void MemoriaVirtual::recarregar_tlb() {
-    uint32_t cr3;
-    asm volatile("mov %%cr3, %0" : "=r"(cr3));
-    asm volatile("mov %0, %%cr3" : : "r"(cr3) : "memory");
+    hal::mm_recarregar_tlb();
 }
 
 // Instala a Page Directory de um novo Processo (usado pela função de troca de contexto)
 void MemoriaVirtual::carregar_page_directory(uint32_t* pdir) {
-    uint32_t* pdir_atual;
-
     // obtendo endereço do page directory atual
-    asm volatile("mov %%cr3, %0" : "=b"(pdir_atual));
+    uint32_t* pdir_atual = (uint32_t*)hal::mm_ler_page_directory();
 
     // atualiza o registrador cr3 apenas caso um novo espaço de endereços seja selecionada
     if (pdir != pdir_atual) {
-        // habilitando paginação. colocando endereço da Page directory no registrador cr3
-        asm volatile("mov %0, %%cr3" ::"b"(pdir));
+        hal::mm_carregar_page_directory(pdir);
 
         // recarregando Table Lookaside Buffer
         recarregar_tlb();

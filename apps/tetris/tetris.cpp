@@ -1,335 +1,94 @@
+#include "tetris.hpp"
 #include "sistema.h"
 #include "util.h"
-#include "lista.h"
 #include "io.h"
 #include "sistimer.h"
 
-const int32_t ESQ = 0;
-const int32_t DIR = 1;
-const int32_t ABAIXO = 2;
-const int32_t LIM_ESQ = 0;
-const int32_t LIM_DIR = 15;
-const int32_t LIM_ACIMA = 0;
-const int32_t LIM_ABAIXO = 22;
-const int32_t TAM_PECA = 4;
-
-int32_t Peca1X[TAM_PECA] = {7, 8, 7, 8};
-int32_t Peca1Y[TAM_PECA] = {0, 0, 1, 1};
-int32_t Peca2X[TAM_PECA] = {6, 7, 8, 9};
-int32_t Peca2Y[TAM_PECA] = {0, 0, 0, 0};
-int32_t Peca3X[TAM_PECA] = {7, 7, 7, 7};
-int32_t Peca3Y[TAM_PECA] = {0, 1, 2, 3};
-int32_t Peca4X[TAM_PECA] = {7, 8, 9, 8};
-int32_t Peca4Y[TAM_PECA] = {0, 0, 0, 1};
-int32_t Peca5X[TAM_PECA] = {7, 8, 8, 9};
-int32_t Peca5Y[TAM_PECA] = {0, 0, 1, 1};
-int32_t Peca6X[TAM_PECA] = {7, 8, 8, 9};
-int32_t Peca6Y[TAM_PECA] = {1, 1, 0, 0};
-int32_t Peca7X[TAM_PECA] = {7, 8, 7, 9};
-int32_t Peca7Y[TAM_PECA] = {1, 0, 0, 0};
-int32_t Peca8X[TAM_PECA] = {7, 8, 9, 9};
-int32_t Peca8Y[TAM_PECA] = {0, 0, 0, 1};
-
-static uint32_t next = 1;
-
-int32_t _rand() {
-    next = next * 1103515245 + 12345;
-    return (uint32_t)(next / 65536) % 32768;
-}
-
-void _srand(uint32_t seed) {
-    next = seed;
-}
-
-class Peca {
-  public:
-    int32_t x[TAM_PECA];
-    int32_t y[TAM_PECA];
-    int32_t rotacao;
-    char cor;
-
-    void criar_peca(int32_t pontosX[TAM_PECA], int32_t pontosY[TAM_PECA], char c) {
-        memcpy((char*)x, (char*)pontosX, sizeof(int32_t) * TAM_PECA);
-        memcpy((char*)y, (char*)pontosY, sizeof(int32_t) * TAM_PECA);
-        cor = c;
-        rotacao = 1;
-    }
-
-    void copiar(Peca peca_copiar) {
-        memcpy((char*)x, (char*)peca_copiar.x, sizeof(int32_t) * TAM_PECA);
-        memcpy((char*)y, (char*)peca_copiar.y, sizeof(int32_t) * TAM_PECA);
-        cor = peca_copiar.cor;
-        rotacao = peca_copiar.rotacao;
-    }
+/*
+ * Moldes das sete peças clássicas (a barra aparece nas duas orientações
+ * iniciais). A cor identifica a peça na tela; a quantidade de orientações
+ * define como ela reage à rotação.
+ */
+static FormaPeca formas_peca[QTD_FORMAS_PECA] = {
+    {{7, 8, 7, 8}, {0, 0, 1, 1}, VID_COLOR_VERMELHO, Orientacoes::FIXA},
+    {{6, 7, 8, 9}, {0, 0, 0, 0}, VID_COLOR_VED_CLARO, Orientacoes::ALTERNADA},
+    {{7, 7, 7, 7}, {0, 1, 2, 3}, VID_COLOR_MARRON, Orientacoes::ALTERNADA},
+    {{7, 8, 9, 8}, {0, 0, 0, 1}, VID_COLOR_CIA_CLARO, Orientacoes::LIVRE},
+    {{7, 8, 8, 9}, {0, 0, 1, 1}, VID_COLOR_AZUL, Orientacoes::ALTERNADA},
+    {{7, 8, 8, 9}, {1, 1, 0, 0}, VID_COLOR_MRO_CLARO, Orientacoes::ALTERNADA},
+    {{7, 8, 7, 9}, {1, 0, 0, 0}, VID_COLOR_VERDE, Orientacoes::LIVRE},
+    {{7, 8, 9, 9}, {0, 0, 0, 1}, VID_COLOR_CIANO, Orientacoes::LIVRE},
 };
 
-class Frame {
-  public:
-    int16_t* dados;
-    char cor;
-    char fundo;
-    int32_t pos_x;
-    int32_t pos_y;
-    int32_t qtd_linhas;
-    int32_t qtd_colunas;
-    int32_t qtd_colunas_duplas;
-    int32_t ult_linha;
-    int32_t ult_coluna;
-    uint32_t pontuacao;
-    int32_t nivel;
-    char blocos[16][23];
+/*
+ * Identificação que cada thread coloca na mensagem enviada ao laço principal,
+ * para que ele saiba a quem responder.
+ */
+static const char* const MSG_THREAD_TECLADO = "thread1";
+static const char* const MSG_THREAD_QUEDA = "thread2";
 
-    void criar_frame(int32_t x, int32_t y, char cr_fundo, char cr_marg, int32_t tam_c, int32_t tam_l, int16_t* d) {
-        fundo = cr_fundo;
-        cor = cr_marg;
-        pos_x = x;
-        pos_y = y;
-        qtd_linhas = tam_l;
-        qtd_colunas = tam_c;
-        qtd_colunas_duplas = tam_c / 2;
-        ult_linha = qtd_linhas - 1;
-        ult_coluna = qtd_colunas - 1;
-        dados = d;
-        pontuacao = 0;
-        nivel = 1;
-        Relogio relogio;
-        obter_relogio(relogio);
+static Frame frame;
+static int16_t buffer_video[TAM_BUFFER_VIDEO];
+static Peca peca_atual;
 
-        _srand(relogio.ms_dia);
+static volatile int32_t jogo_em_pausa = 0;
+static volatile int32_t jogo_em_progresso = 0;
+static volatile int32_t finalizar = 0;
 
-        for (int32_t i = 0; i < (qtd_colunas_duplas); i++) {
-            for (int32_t j = 0; j < qtd_linhas; j++) {
-                blocos[i][j] = cr_fundo;
-            }
-        }
+void tratar_teclado();
+void aplicar_queda();
 
-        imprimir_pontuacao();
+int32_t main(int32_t argc, char** args) {
+    posicionar_cursor(TITULO_X, TITULO_Y);
+    printf("FESO TETRIS");
 
-        uint8_t c = ' ';
-        int16_t val = (fundo << 12) | (cor << 8) | c;
-        memsetw(dados, val, 2000);
+    PID pid_teclado = static_cast<PID>(criar_thread(tratar_teclado));
+    PID pid_queda = static_cast<PID>(criar_thread(aplicar_queda));
 
-        esc_mem_video(dados, x, y, x + qtd_colunas - 1, y + qtd_linhas - 1);
-    }
+    char msg[TAM_MSG];
+    escutar_porta(PORTA_TETRIS);
 
-    void apagar(Peca peca) {
-        peca.cor = fundo;
-        pintar(peca);
-    }
+    while (!finalizar) {
+        frame.criar_frame(FRAME_POS_X, FRAME_POS_Y, VID_COLOR_CZA_CLARO, VID_COLOR_CZA_CLARO,
+                          FRAME_COLUNAS, FRAME_LINHAS, buffer_video);
+        peca_atual = frame.gerar_peca();
+        posicionar_cursor(AVISO_INICIO_X, AVISO_Y);
+        printf("Pressione ENTER para comecar!");
+        uint32_t ultima_pontuacao = frame.pontuacao;
 
-    void pintar(Peca peca) {
-        for (int32_t i = 0; i < TAM_PECA; i++) {
-            int32_t pos1 = peca.y[i] * qtd_colunas + (peca.x[i] * 2);
-            int32_t pos2 = pos1 + 1;
-            dados[pos1] = dados[pos2] = (peca.cor << 12) | (cor << 8) | ' ';
-        }
-    }
+        while ((jogo_em_progresso || jogo_em_pausa) && !finalizar) {
+            frame.atualizar();
+            receber_msg(msg, MSG_QLQR_PORTA);
 
-    int32_t mover(Peca* peca, int32_t direcao) {
-        Peca peca_aux;
-        peca_aux.copiar(*peca);
-
-        if (direcao == ESQ) {
-            for (int32_t i = 0; i < TAM_PECA; i++) {
-                peca_aux.x[i]--;
-            }
-        } else if (direcao == DIR) {
-            for (int32_t i = 0; i < TAM_PECA; i++) {
-                peca_aux.x[i]++;
-            }
-        } else if (direcao == ABAIXO) {
-            for (int32_t i = 0; i < TAM_PECA; i++) {
-                peca_aux.y[i]++;
-            }
-        }
-
-        if (validarPosicao(peca_aux)) {
-            apagar(*peca);
-            peca->copiar(peca_aux);
-            pintar(*peca);
-            return 1;
-        } else {
-            return 0;
-        }
-    }
-
-    int32_t rotacionar(Peca* peca) {
-        if (peca->cor == VID_COLOR_VERMELHO) {
-            return 1;
-        }
-
-        Peca peca_aux;
-        peca_aux.copiar(*peca);
-
-        for (int32_t i = 0; i < TAM_PECA; i++) {
-            if (i != 1) {
-                int32_t x_relativo = peca_aux.x[i] - peca_aux.x[1];
-                int32_t y_relativo = peca_aux.y[i] - peca_aux.y[1];
-
-                if (peca_aux.rotacao == 1) {
-                    peca_aux.x[i] = (-1) * y_relativo;
-                    peca_aux.y[i] = x_relativo;
-                } else {
-                    peca_aux.x[i] = y_relativo;
-                    peca_aux.y[i] = (-1) * x_relativo;
-                }
-
-                peca_aux.x[i] += peca_aux.x[1];
-                peca_aux.y[i] += peca_aux.y[1];
-            }
-        }
-
-        if ((peca_aux.cor == VID_COLOR_VED_CLARO) || (peca_aux.cor == VID_COLOR_MARRON) ||
-            (peca_aux.cor == VID_COLOR_AZUL) || (peca_aux.cor == VID_COLOR_MRO_CLARO)) {
-            peca_aux.rotacao = 1 - peca_aux.rotacao;
-        }
-
-        if (validarPosicao(peca_aux)) {
-            apagar(*peca);
-            peca->copiar(peca_aux);
-            pintar(*peca);
-            return 1;
-        } else {
-            return 0;
-        }
-    }
-
-    void adicionar_blocos(Peca peca) {
-        for (int32_t i = 0; i < TAM_PECA; i++) {
-            blocos[peca.x[i]][peca.y[i]] = peca.cor;
-        }
-    }
-
-    int32_t validarPosicao(Peca peca) {
-        for (int32_t i = 0; i < TAM_PECA; i++) {
-            if (!((peca.y[i] >= LIM_ACIMA) && (peca.y[i] <= LIM_ABAIXO))) {
-                return 0;
+            // devolve a mensagem à thread que a enviou, liberando-a para seguir
+            if (!strcmp(msg, MSG_THREAD_TECLADO)) {
+                enviar_msg_pid(pid_teclado, msg);
+            } else {
+                enviar_msg_pid(pid_queda, msg);
             }
 
-            if (!((peca.x[i] >= LIM_ESQ) && (peca.x[i] <= LIM_DIR))) {
-                return 0;
+            if (ultima_pontuacao != frame.pontuacao) {
+                ultima_pontuacao = frame.pontuacao;
+                frame.imprimir_pontuacao();
             }
 
-            if (blocos[peca.x[i]][peca.y[i]] != fundo) {
-                return 0;
-            }
-        }
-
-        return 1;
-    }
-
-    void remover_linha(int32_t linha) {
-        for (int32_t y = linha; y > 0; y--) {
-            for (int32_t x = 0; x < qtd_colunas_duplas; x++) {
-                blocos[x][y] = blocos[x][y - 1];
-            }
-        }
-
-        for (int32_t y = linha; y > 0; y--) {
-            int32_t pos_font = (y - 1) * qtd_colunas;
-            int32_t pos_dest = y * qtd_colunas;
-            memcpy((char*)&dados[pos_dest], (char*)&dados[pos_font], sizeof(int16_t) * qtd_colunas);
-        }
-
-        for (int32_t i = 0; i < qtd_colunas; i++) {
-            dados[i] = (fundo << 12) | (cor << 8) | ' ';
-        }
-
-        marcar_pontos();
-    }
-
-    void verificar_linhas_completas() {
-        for (int32_t y = qtd_linhas; y >= 0; y--) {
-            int32_t vazio_encontrado = 0;
-            int32_t bloco_encontrado = 0;
-
-            for (int32_t x = 0; x < qtd_colunas_duplas; x++) {
-                if (blocos[x][y] == fundo) {
-                    vazio_encontrado = 1;
-                } else {
-                    bloco_encontrado = 1;
-                }
-            }
-
-            if (bloco_encontrado == 1 && vazio_encontrado == 0) {
-                remover_linha(y);
-                y++;
+            if (jogo_em_pausa) {
+                posicionar_cursor(AVISO_PAUSA_X, AVISO_Y);
+                printf("Jogo Pausado!");
             }
         }
     }
 
-    Peca gerar_peca() {
-        Peca nova_peca;
-        int32_t num_aleatorio = _rand();
-        int32_t num_peca = num_aleatorio % 8;
+    sair();
+}
 
-        switch (num_peca) {
-        case 0:
-            nova_peca.criar_peca(Peca1X, Peca1Y, VID_COLOR_VERMELHO);
-            break; // nao rotaciona
-        case 1:
-            nova_peca.criar_peca(Peca2X, Peca2Y, VID_COLOR_VED_CLARO);
-            break; // rotaciona 90 -90
-        case 2:
-            nova_peca.criar_peca(Peca3X, Peca3Y, VID_COLOR_MARRON);
-            break; // rotaciona 90 -90
-        case 3:
-            nova_peca.criar_peca(Peca4X, Peca4Y, VID_COLOR_CIA_CLARO);
-            break;
-        case 4:
-            nova_peca.criar_peca(Peca5X, Peca5Y, VID_COLOR_AZUL);
-            break; // rotaciona 90 -90
-        case 5:
-            nova_peca.criar_peca(Peca6X, Peca6Y, VID_COLOR_MRO_CLARO);
-            break; // rotaciona 90 -90
-        case 6:
-            nova_peca.criar_peca(Peca7X, Peca7Y, VID_COLOR_VERDE);
-            break;
-        case 7:
-            nova_peca.criar_peca(Peca8X, Peca8Y, VID_COLOR_CIANO);
-            break;
-        }
-
-        return nova_peca;
-    }
-
-    void marcar_pontos() {
-        pontuacao += nivel * 30;
-
-        if (nivel < 10) {
-            if (pontuacao >= (nivel * nivel * 100)) {
-                nivel++;
-            }
-        }
-    }
-
-    void imprimir_pontuacao() {
-        posicionar_cursor(60, 3);
-        printf("SCORE");
-        posicionar_cursor(60, 4);
-        printf("%d\n", pontuacao);
-
-        posicionar_cursor(60, 7);
-        printf("LEVEL\n");
-        posicionar_cursor(60, 8);
-        printf("%d\n", nivel);
-    }
-
-    void atualizar() {
-        esc_mem_video(dados, pos_x, pos_y, pos_x + qtd_colunas - 1, pos_y + qtd_linhas - 1);
-    }
-};
-
-Frame frame;
-int16_t dados[2000];
-Peca minhaPeca;
-volatile int32_t jogo_em_pausa = 0;
-volatile int32_t jogo_em_progresso = 0;
-volatile int32_t finalizar = 0;
-
-void thread() {
-    char msg[100];
-    memcpy(msg, "thread1", strlen("thread1") + 1);
+/*
+ * Thread de entrada: traduz teclas em movimentos da peça e nos comandos de
+ * iniciar, pausar e sair.
+ */
+void tratar_teclado() {
+    char msg[TAM_MSG];
+    memcpy(msg, MSG_THREAD_TECLADO, strlen(MSG_THREAD_TECLADO) + 1);
 
     uint8_t tecla;
     while (true) {
@@ -337,15 +96,15 @@ void thread() {
 
         if (jogo_em_progresso) {
             if (tecla == SETA_ESQ) {
-                frame.mover(&minhaPeca, ESQ);
+                frame.mover(&peca_atual, Direcao::ESQUERDA);
             } else if (tecla == SETA_DIR) {
-                frame.mover(&minhaPeca, DIR);
+                frame.mover(&peca_atual, Direcao::DIREITA);
             } else if (tecla == SETA_PARA_BAIXO) {
-                frame.mover(&minhaPeca, ABAIXO);
+                frame.mover(&peca_atual, Direcao::ABAIXO);
             } else if (tecla == SETA_PARA_CIMA) {
-                frame.rotacionar(&minhaPeca);
+                frame.rotacionar(&peca_atual);
             }
-            enviar_receber_msg(42000, msg);
+            enviar_receber_msg(PORTA_TETRIS, msg);
         }
 
         if (tecla == ENTER) {
@@ -363,70 +122,303 @@ void thread() {
     }
 }
 
-void thread2() {
-    char msg[100];
-    memcpy(msg, "thread2", strlen("thread2") + 1);
+/*
+ * Thread de gravidade: desce a peça no ritmo do nível atual, assenta a peça que
+ * não pode mais descer e sorteia a próxima. O jogo termina quando a peça nova
+ * já nasce em posição inválida.
+ */
+void aplicar_queda() {
+    char msg[TAM_MSG];
+    memcpy(msg, MSG_THREAD_QUEDA, strlen(MSG_THREAD_QUEDA) + 1);
 
     while (true) {
         while (jogo_em_progresso) {
-            if (!frame.mover(&minhaPeca, ABAIXO)) {
-                frame.adicionar_blocos(minhaPeca);
+            if (!frame.mover(&peca_atual, Direcao::ABAIXO)) {
+                frame.adicionar_blocos(peca_atual);
                 frame.verificar_linhas_completas();
-                minhaPeca = frame.gerar_peca(); // criar_peca(Peca5X, Peca5Y, VID_COLOR_VED_CLARO);
+                peca_atual = frame.gerar_peca();
 
-                if (!frame.validarPosicao(minhaPeca)) {
-                    frame.pintar(minhaPeca);
-                    esperar(500);
+                if (!frame.validar_posicao(peca_atual)) {
+                    frame.pintar(peca_atual);
+                    esperar(MS_ESPERA_FIM_JOGO);
                     jogo_em_progresso = 0;
                 }
             }
 
-            enviar_receber_msg(42000, msg);
+            enviar_receber_msg(PORTA_TETRIS, msg);
 
-            esperar(700 - frame.nivel * 50);
+            esperar(MS_QUEDA_NIVEL_1 - frame.nivel * MS_QUEDA_POR_NIVEL);
         }
     }
 
     sair();
 }
 
-main(int32_t argc, char** args) {
-    posicionar_cursor(27, 0);
-    printf("FESO TETRIS");
-    int32_t pidthread1 = criar_thread(thread);
-    int32_t pidthread2 = criar_thread(thread2);
-    char msg[100];
-    escutar_porta(42000);
+//------------------------------------------------------------------
+/* Definições da classe Frame */
 
-    while (!finalizar) {
-        frame.criar_frame(24, 1, VID_COLOR_CZA_CLARO, VID_COLOR_CZA_CLARO, 32, 23, dados);
-        minhaPeca = frame.gerar_peca();
-        posicionar_cursor(25, 12);
-        printf("Pressione ENTER para comecar!");
-        int32_t ultima_pontuacao = frame.pontuacao;
+void Frame::criar_frame(int32_t x, int32_t y, uint8_t cor_fundo, uint8_t cor_margem,
+                        int32_t tam_colunas, int32_t tam_linhas, int16_t* buffer) {
+    fundo = cor_fundo;
+    cor = cor_margem;
+    pos_x = x;
+    pos_y = y;
+    qtd_linhas = tam_linhas;
+    qtd_colunas = tam_colunas;
+    qtd_colunas_duplas = tam_colunas / 2;
+    ult_linha = qtd_linhas - 1;
+    ult_coluna = qtd_colunas - 1;
+    dados = buffer;
+    pontuacao = 0;
+    nivel = NIVEL_INICIAL;
 
-        while ((jogo_em_progresso || jogo_em_pausa) && !finalizar) {
-            frame.atualizar();
-            // esperar(20);
-            receber_msg(msg, MSG_QLQR_PORTA);
+    // a hora do dia serve de semente para o sorteio das peças
+    Relogio relogio;
+    obter_relogio(relogio);
+    semear_aleatorio(relogio.ms_dia);
 
-            if (!strcmp(msg, "thread1")) {
-                enviar_msg_pid(pidthread1, msg);
-            } else {
-                enviar_msg_pid(pidthread2, msg);
-            }
-
-            if (ultima_pontuacao != frame.pontuacao) {
-                ultima_pontuacao = frame.pontuacao;
-                frame.imprimir_pontuacao();
-            }
-
-            if (jogo_em_pausa) {
-                posicionar_cursor(33, 12);
-                printf("Jogo Pausado!");
-            }
+    for (int32_t coluna = 0; coluna < qtd_colunas_duplas; coluna++) {
+        for (int32_t linha = 0; linha < qtd_linhas; linha++) {
+            blocos[coluna][linha] = cor_fundo;
         }
     }
 
-    sair();
+    imprimir_pontuacao();
+
+    int16_t celula = (fundo << DESLOC_COR_FUNDO) | (cor << DESLOC_COR_TEXTO) | CARACTERE_VAZIO;
+    memsetw(dados, celula, TAM_BUFFER_VIDEO);
+
+    esc_mem_video(dados, x, y, x + qtd_colunas - 1, y + qtd_linhas - 1);
+}
+
+void Frame::atualizar() {
+    esc_mem_video(dados, pos_x, pos_y, pos_x + qtd_colunas - 1, pos_y + qtd_linhas - 1);
+}
+
+/*
+ * Tenta deslocar a peça um bloco na direção pedida. Devolve false quando a nova
+ * posição é inválida; nesse caso a peça não sai do lugar.
+ */
+bool Frame::mover(Peca* peca, Direcao direcao) {
+    Peca destino;
+    destino.copiar(*peca);
+
+    if (direcao == Direcao::ESQUERDA) {
+        for (int32_t i = 0; i < TAM_PECA; i++) {
+            destino.x[i]--;
+        }
+    } else if (direcao == Direcao::DIREITA) {
+        for (int32_t i = 0; i < TAM_PECA; i++) {
+            destino.x[i]++;
+        }
+    } else if (direcao == Direcao::ABAIXO) {
+        for (int32_t i = 0; i < TAM_PECA; i++) {
+            destino.y[i]++;
+        }
+    }
+
+    if (!validar_posicao(destino)) {
+        return false;
+    }
+
+    apagar(*peca);
+    peca->copiar(destino);
+    pintar(*peca);
+    return true;
+}
+
+/*
+ * Gira a peça em torno do quadrado de índice 1. Formas de orientação alternada
+ * invertem o sentido a cada rotação; o quadrado não gira.
+ */
+bool Frame::rotacionar(Peca* peca) {
+    if (peca->orientacoes == Orientacoes::FIXA) {
+        return true;
+    }
+
+    Peca destino;
+    destino.copiar(*peca);
+
+    for (int32_t i = 0; i < TAM_PECA; i++) {
+        if (i == 1) {
+            continue;
+        }
+
+        int32_t x_relativo = destino.x[i] - destino.x[1];
+        int32_t y_relativo = destino.y[i] - destino.y[1];
+
+        if (destino.rotacao == 1) {
+            destino.x[i] = (-1) * y_relativo;
+            destino.y[i] = x_relativo;
+        } else {
+            destino.x[i] = y_relativo;
+            destino.y[i] = (-1) * x_relativo;
+        }
+
+        destino.x[i] += destino.x[1];
+        destino.y[i] += destino.y[1];
+    }
+
+    if (destino.orientacoes == Orientacoes::ALTERNADA) {
+        destino.rotacao = 1 - destino.rotacao;
+    }
+
+    if (!validar_posicao(destino)) {
+        return false;
+    }
+
+    apagar(*peca);
+    peca->copiar(destino);
+    pintar(*peca);
+    return true;
+}
+
+// A posição é válida quando cabe no tabuleiro e não encosta em bloco assentado.
+bool Frame::validar_posicao(const Peca& peca) {
+    for (int32_t i = 0; i < TAM_PECA; i++) {
+        if ((peca.y[i] < LINHA_MIN) || (peca.y[i] > LINHA_MAX)) {
+            return false;
+        }
+
+        if ((peca.x[i] < COLUNA_MIN) || (peca.x[i] > COLUNA_MAX)) {
+            return false;
+        }
+
+        if (blocos[peca.x[i]][peca.y[i]] != fundo) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+Peca Frame::gerar_peca() {
+    Peca nova_peca;
+    nova_peca.criar_peca(formas_peca[proximo_aleatorio() % QTD_FORMAS_PECA]);
+    return nova_peca;
+}
+
+void Frame::adicionar_blocos(const Peca& peca) {
+    for (int32_t i = 0; i < TAM_PECA; i++) {
+        blocos[peca.x[i]][peca.y[i]] = peca.cor;
+    }
+}
+
+void Frame::verificar_linhas_completas() {
+    for (int32_t linha = ult_linha; linha >= 0; linha--) {
+        bool tem_vazio = false;
+        bool tem_bloco = false;
+
+        for (int32_t coluna = 0; coluna < qtd_colunas_duplas; coluna++) {
+            if (blocos[coluna][linha] == fundo) {
+                tem_vazio = true;
+            } else {
+                tem_bloco = true;
+            }
+        }
+
+        // linha cheia: some e a mesma linha precisa ser reavaliada
+        if (tem_bloco && !tem_vazio) {
+            remover_linha(linha);
+            linha++;
+        }
+    }
+}
+
+void Frame::pintar(Peca peca) {
+    for (int32_t i = 0; i < TAM_PECA; i++) {
+        // cada bloco lógico ocupa duas células de texto lado a lado
+        int32_t pos_esquerda = peca.y[i] * qtd_colunas + (peca.x[i] * 2);
+        int32_t pos_direita = pos_esquerda + 1;
+        dados[pos_esquerda] = dados[pos_direita] =
+            (peca.cor << DESLOC_COR_FUNDO) | (cor << DESLOC_COR_TEXTO) | CARACTERE_VAZIO;
+    }
+}
+
+void Frame::apagar(Peca peca) {
+    peca.cor = fundo;
+    pintar(peca);
+}
+
+void Frame::imprimir_pontuacao() {
+    posicionar_cursor(PLACAR_X, PLACAR_Y_ROTULO_PONTOS);
+    printf("SCORE");
+    posicionar_cursor(PLACAR_X, PLACAR_Y_PONTOS);
+    printf("%d\n", pontuacao);
+
+    posicionar_cursor(PLACAR_X, PLACAR_Y_ROTULO_NIVEL);
+    printf("LEVEL\n");
+    posicionar_cursor(PLACAR_X, PLACAR_Y_NIVEL);
+    printf("%d\n", nivel);
+}
+
+// Faz a linha desaparecer, puxando tudo o que está acima dela um bloco abaixo.
+void Frame::remover_linha(int32_t linha) {
+    for (int32_t y = linha; y > 0; y--) {
+        for (int32_t x = 0; x < qtd_colunas_duplas; x++) {
+            blocos[x][y] = blocos[x][y - 1];
+        }
+    }
+
+    for (int32_t y = linha; y > 0; y--) {
+        int32_t pos_origem = (y - 1) * qtd_colunas;
+        int32_t pos_destino = y * qtd_colunas;
+        memcpy((char*)&dados[pos_destino], (char*)&dados[pos_origem],
+               sizeof(int16_t) * qtd_colunas);
+    }
+
+    for (int32_t i = 0; i < qtd_colunas; i++) {
+        dados[i] = (fundo << DESLOC_COR_FUNDO) | (cor << DESLOC_COR_TEXTO) | CARACTERE_VAZIO;
+    }
+
+    marcar_pontos();
+}
+
+void Frame::marcar_pontos() {
+    pontuacao += nivel * PONTOS_POR_LINHA;
+
+    if (nivel < NIVEL_MAX) {
+        if (pontuacao >= (nivel * nivel * FATOR_PONTOS_NIVEL)) {
+            nivel++;
+        }
+    }
+}
+
+//------------------------------------------------------------------
+/* Definições da classe Peca */
+
+void Peca::criar_peca(const FormaPeca& forma) {
+    for (int32_t i = 0; i < TAM_PECA; i++) {
+        x[i] = forma.x[i];
+        y[i] = forma.y[i];
+    }
+
+    cor = forma.cor;
+    orientacoes = forma.orientacoes;
+    rotacao = 1;
+}
+
+void Peca::copiar(const Peca& origem) {
+    for (int32_t i = 0; i < TAM_PECA; i++) {
+        x[i] = origem.x[i];
+        y[i] = origem.y[i];
+    }
+
+    cor = origem.cor;
+    orientacoes = origem.orientacoes;
+    rotacao = origem.rotacao;
+}
+
+//------------------------------------------------------------------
+/* Sorteio de peças: gerador congruente linear local ao jogo */
+
+static uint32_t semente_aleatoria = 1;
+
+int32_t proximo_aleatorio() {
+    semente_aleatoria = semente_aleatoria * MULTIPLICADOR_LCG + INCREMENTO_LCG;
+    return (semente_aleatoria / DIVISOR_LCG) % MODULO_LCG;
+}
+
+void semear_aleatorio(uint32_t semente) {
+    semente_aleatoria = semente;
 }

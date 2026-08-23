@@ -3,7 +3,11 @@
 
 #include "hal/tipos.hpp"
 
-struct Bloco_Timer {
+/*
+ * Pedido ao driver de timer (mesmo layout do driver).
+ * Ver drivers/timer/include/timer.hpp.
+ */
+struct BlocoTimer {
     int32_t codigo;
     PID pid;
     int32_t param1;

@@ -1,14 +1,20 @@
 #include "util.h"
 
-#define DBL_DIG 15
-#define DBL_EPSILON 2.2204460492503131e-016
-#define DBL_MANT_DIG 53
-#define DBL_MAX 1.7976931348623158e+308
-#define DBL_MAX_10_EXP 308
-#define DBL_MAX_EXP 1024
-#define DBL_MIN 2.2250738585072014e-308
-#define DBL_MIN_10_EXP (-307)
-#define DBL_MIN_EXP (-1021)
+// Limites do expoente binário de um double IEEE 754 de 64 bits (equivalentes a
+// DBL_MIN_EXP e DBL_MAX_EXP de <float.h>). Usados por strtod para rejeitar
+// expoentes fora da faixa representável.
+constexpr int32_t DOUBLE_EXPOENTE_MIN = -1021;
+constexpr int32_t DOUBLE_EXPOENTE_MAX = 1024;
+
+// Buffers estáticos de conversão numérica: 32 bytes cobrem o maior int32_t em
+// base 2 (31 dígitos + sinal + terminador).
+constexpr size_t TAM_BUFFER_CONVERSAO = 32;
+
+// Última posição utilizável do buffer de conversão: os dígitos são escritos de
+// trás para frente a partir dela, deixando o byte final como terminador.
+constexpr int32_t POS_INICIAL_CONVERSAO = static_cast<int32_t>(TAM_BUFFER_CONVERSAO) - 2;
+
+constexpr int32_t BASE_DECIMAL = 10;
 
 void Recurso::down() {}
 
@@ -81,7 +87,7 @@ cont:
         }
     }
 
-    if (c == 0) { // sem caracteres que n?o sejam delimitadores
+    if (c == 0) { // sem caracteres que não sejam delimitadores
         last = NULL;
         return (NULL);
     }
@@ -89,7 +95,7 @@ cont:
 
     /*
      * Percorre o token (busca delimitadores; equivalente a s += strcspn(s, delim)).
-     * delim deve terminar em NUL; tamb?m paramos ao encontr?-lo.
+     * delim deve terminar em NUL; também paramos ao encontrá-lo.
      */
     for (;;) {
         c = *s++;
@@ -106,7 +112,6 @@ cont:
             }
         } while (sc != 0);
     }
-    // inalcançável
 }
 
 char* strcat(char* dest, char* src) {
@@ -124,9 +129,9 @@ char* strcat(char* dest, char* src) {
 }
 
 char* itoa(int32_t val, int32_t base) {
-    static char buf[32] = {0};
+    static char buf[TAM_BUFFER_CONVERSAO] = {0};
 
-    int32_t i = 30;
+    int32_t i = POS_INICIAL_CONVERSAO;
     int32_t negativo = 0;
 
     if (val < 0) {
@@ -150,7 +155,7 @@ char* itoa(int32_t val, int32_t base) {
 }
 
 char* itoa2(int32_t val, int32_t base, char* buf) {
-    int32_t i = 30;
+    int32_t i = POS_INICIAL_CONVERSAO;
     int32_t negativo = 0;
 
     if (val < 0) {
@@ -174,27 +179,28 @@ char* itoa2(int32_t val, int32_t base, char* buf) {
 }
 
 char* ftoa(double valor) {
-    static char fbuf[32] = {0};
+    static char fbuf[TAM_BUFFER_CONVERSAO] = {0};
     char* buf;
 
-    buf = itoa(static_cast<int32_t>(valor), 10);
+    buf = itoa(static_cast<int32_t>(valor), BASE_DECIMAL);
 
     strcat(fbuf, buf);
     strcat(fbuf, ".");
 
-    float seg_parte = valor - static_cast<int32_t>(valor);
-    float aux = 0.1;
+    float parte_fracionaria = valor - static_cast<int32_t>(valor);
+    float limiar = 0.1;
 
-    while (seg_parte < aux && seg_parte > 0) {
-        aux /= 10;
-        strcat(fbuf, "0\0");
+    // Cada zero à esquerda perdido na conversão para inteiro é reposto aqui.
+    while (parte_fracionaria < limiar && parte_fracionaria > 0) {
+        limiar /= BASE_DECIMAL;
+        strcat(fbuf, "0");
     }
 
-    while ((seg_parte - static_cast<int32_t>(seg_parte)) != 0) {
-        seg_parte *= 10;
+    while ((parte_fracionaria - static_cast<int32_t>(parte_fracionaria)) != 0) {
+        parte_fracionaria *= BASE_DECIMAL;
     }
 
-    buf = itoa(static_cast<int32_t>(seg_parte), 10);
+    buf = itoa(static_cast<int32_t>(parte_fracionaria), BASE_DECIMAL);
     strcat(fbuf, buf);
     return fbuf;
 }
@@ -208,7 +214,7 @@ int32_t isdigit(char c) {
 }
 
 int32_t atoi(const char* c) {
-    int32_t value = 0, negativo = 0;
+    int32_t valor = 0, negativo = 0;
 
     if (*c == '-') {
         negativo = 1;
@@ -216,128 +222,125 @@ int32_t atoi(const char* c) {
     }
 
     while (isdigit(*c)) {
-        value *= 10;
-        value += static_cast<int32_t>(*c - '0');
+        valor *= BASE_DECIMAL;
+        valor += static_cast<int32_t>(*c - '0');
         c++;
     }
 
     if (negativo) {
-        value = value * (-1);
+        valor = valor * (-1);
     }
-    return value;
+    return valor;
 }
 
 double strtod(const char* str, char** endptr) {
-    double number;
-    int32_t exponent;
-    int32_t negative;
+    double numero;
+    int32_t expoente;
+    int32_t negativo;
     char* p = (char*)str;
-    double p10;
+    double potencia_de_dez;
     int32_t n;
-    int32_t num_digits;
-    int32_t num_decimals;
+    int32_t qtd_digitos;
+    int32_t qtd_decimais;
 
-    // Skip leading whitespace
+    // ignora espaços à esquerda
     while (*p == ' ') {
         p++;
     }
 
-    // Handle optional sign
-    negative = 0;
+    // sinal é opcional
+    negativo = 0;
     switch (*p) {
     case '-':
-        negative = 1; // Fall through to increment position
+        negativo = 1; // cai no case seguinte para avançar a posição
     case '+':
         p++;
     }
 
-    number = 0.;
-    exponent = 0;
-    num_digits = 0;
-    num_decimals = 0;
+    numero = 0.;
+    expoente = 0;
+    qtd_digitos = 0;
+    qtd_decimais = 0;
 
-    // Process string of digits
+    // parte inteira
     while (isdigit(*p)) {
-        number = number * 10. + (*p - '0');
+        numero = numero * 10. + (*p - '0');
         p++;
-        num_digits++;
+        qtd_digitos++;
     }
 
-    // Process decimal part
+    // parte decimal
     if (*p == '.') {
         p++;
 
         while (isdigit(*p)) {
-            number = number * 10. + (*p - '0');
+            numero = numero * 10. + (*p - '0');
             p++;
-            num_digits++;
-            num_decimals++;
+            qtd_digitos++;
+            qtd_decimais++;
         }
 
-        exponent -= num_decimals;
+        expoente -= qtd_decimais;
     }
 
-    if (num_digits == 0) {
+    if (qtd_digitos == 0) {
         return 0.0;
     }
 
-    // Correct for sign
-    if (negative) {
-        number = -number;
+    if (negativo) {
+        numero = -numero;
     }
 
-    // Process an exponent string
+    // expoente explícito (notação científica)
     if (*p == 'e' || *p == 'E') {
-        // Handle optional sign
-        negative = 0;
+        negativo = 0;
         switch (*++p) {
         case '-':
-            negative = 1; // Fall through to increment pos
+            negativo = 1; // cai no case seguinte para avançar a posição
         case '+':
             p++;
         }
 
-        // Process string of digits
         n = 0;
         while (isdigit(*p)) {
-            n = n * 10 + (*p - '0');
+            n = n * BASE_DECIMAL + (*p - '0');
             p++;
         }
 
-        if (negative) {
-            exponent -= n;
+        if (negativo) {
+            expoente -= n;
         } else {
-            exponent += n;
+            expoente += n;
         }
     }
 
-    if (exponent < DBL_MIN_EXP || exponent > DBL_MAX_EXP) {
+    if (expoente < DOUBLE_EXPOENTE_MIN || expoente > DOUBLE_EXPOENTE_MAX) {
         return -1;
     }
 
-    // Scale the result
-    p10 = 10.;
-    n = exponent;
+    // aplica a escala por exponenciação binária
+    potencia_de_dez = 10.;
+    n = expoente;
     if (n < 0) {
         n = -n;
     }
     while (n) {
         if (n & 1) {
-            if (exponent < 0) {
-                number /= p10;
+            if (expoente < 0) {
+                numero /= potencia_de_dez;
             } else {
-                number *= p10;
+                numero *= potencia_de_dez;
             }
         }
         n >>= 1;
-        p10 *= p10;
+        potencia_de_dez *= potencia_de_dez;
     }
 
     if (endptr) {
         *endptr = p;
     }
 
-    return number;
+    return numero;
 }
 
 int32_t obter_estado_bit(uint8_t bloco, int16_t index) {

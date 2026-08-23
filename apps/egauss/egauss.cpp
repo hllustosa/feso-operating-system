@@ -1,167 +1,164 @@
+#include "egauss.hpp"
 #include "sistema.h"
 #include "util.h"
-#include "lista.h"
 #include "io.h"
 #include "sistimer.h"
-#include "ide.h"
-#include "primos.h"
 
-const int32_t TAM = 5; // ate 512 por enquanto
-const int32_t QUANT_THREADS = 1;
-float a[5][6];
-float x[5];
-int32_t teste;
-int32_t aux;
+// Sistema em forma aumentada e vetor solução.
+static float matriz[ORDEM_SISTEMA][COLUNA_RESULTADO + 1];
+static float solucao[ORDEM_SISTEMA];
 
-int32_t rand(uint32_t limit) {
-    static int32_t a = 3;
-    a = (((a * 214013L + 2531011L) >> 16) & 32768);
-    return ((a % limit) + 1);
-}
+static void escrever_texto(DESCRITOR arq, const char* texto);
 
-void paralelo() {
-    int32_t j, k, i, posicao_thread, limite_thread, incremento;
-    float m;
-    uint8_t thread_data[100];
-    receber_msg(thread_data, MSG_QLQR_PORTA);
+int32_t main(int32_t argc, char** args) {
+    DESCRITOR saida = abrir(ARQUIVO_SAIDA, VFS_MODO_CRIAR);
+    Relogio relogio;
 
-    posicao_thread = thread_data[1];
-    k = thread_data[0];
+    // sorteia os coeficientes e registra a matriz gerada
+    escrever_texto(saida, "Escrevendo os dados iniciais\n");
+    for (int32_t i = 0; i < ORDEM_SISTEMA; i++) {
+        matriz[i][COLUNA_RESULTADO] = 0;
 
-    limite_thread = posicao_thread + (TAM / QUANT_THREADS);
+        for (int32_t j = 0; j < ORDEM_SISTEMA; j++) {
+            obter_relogio(relogio);
+            printf("%d\n", sortear(LIMITE_COEFICIENTE));
+            matriz[i][j] = (sortear(relogio.ms_dia) % LIMITE_COEFICIENTE + 1) * FATOR_COEFICIENTE;
+            escrever_texto(saida, itoa(matriz[i][j], BASE_DECIMAL));
+        }
 
-    for (i = k + 1; i < TAM; i++) {
-        if (a[k][k] == 0) {
-            a[k][k]++;
-            i--;
-        } else {
-            m = a[i][k] / a[k][k];
-            a[i][k] = 0;
+        escrever_texto(saida, "\n");
+    }
+    escrever_texto(saida, "Fim da escrita\n\n");
 
-            for (j = k + 1; j <= TAM - 1; j++) {
-                a[i][j] = a[i][j] - (m * a[k][j]);
+    // termo independente de cada equação: a soma dos seus coeficientes
+    for (int32_t i = 0; i < ORDEM_SISTEMA; i++) {
+        for (int32_t j = 0; j < ORDEM_SISTEMA; j++) {
+            matriz[i][COLUNA_RESULTADO] = matriz[i][j] + matriz[i][COLUNA_RESULTADO];
+        }
+    }
+
+    obter_relogio(relogio);
+    double t_inicial = relogio.ms_dia;
+
+    // eliminação: zera a coluna do pivô nas linhas abaixo dele
+    for (int32_t k = 0; k < ORDEM_SISTEMA - 1; k++) {
+        for (int32_t i = k + 1; i < ORDEM_SISTEMA; i++) {
+            float fator = matriz[i][k] / matriz[k][k];
+            matriz[i][k] = 0;
+
+            for (int32_t j = k + 1; j <= ORDEM_SISTEMA - 1; j++) {
+                matriz[i][j] = matriz[i][j] - (fator * matriz[k][j]);
             }
 
-            a[i][TAM] = a[i][TAM] - (m * a[k][TAM]);
+            matriz[i][COLUNA_RESULTADO] =
+                matriz[i][COLUNA_RESULTADO] - (fator * matriz[k][COLUNA_RESULTADO]);
         }
     }
 
-    /*unsigned char msg[100];
-    int pid = obter_pid();
-    enviar_msg(1002, msg);
-    //printf("Sou a thread: %d\n", obter_pid());
-
-    unsigned char buffer[10] = "_Sou: ";
-    strcat(buffer, itoa(obter_pid(), 10));
-    enviar_msg(1002, buffer);*/
-    enviar_msg_pid(thread_data[2], thread_data);
-
-    sair();
-}
-
-main(int32_t argc, char** args) {
-    float m, s;
-    int32_t i, j, k, msg, pid_main_thread, z = 0;
-    double t_inicial, t_final, delta_t;
-    int32_t out = abrir("/egauss.txt", 'a'); // arquivo
-    // receber_msg(msg,MSG_QLQR_PORTA);
-    Relogio r; // relogio  ^^
-    pid_main_thread = obter_pid();
-
-    escrever(out, "Escrevendo os dados iniciais\n", strlen("Escrevendo os dados iniciais\n"));
-    for (i = 0; i < TAM; i++) // alterar para carregar de um arquivo
-    {
-        a[i][TAM] = 0;
-        for (j = 0; j < TAM; j++) {
-            obter_relogio(r);
-            printf("%d\n", rand(8));
-            a[i][j] = /*primos_512[z];//(i+j+1)*(i+1);*/ (rand(r.ms_dia) % 8 + 1) *
-                      4; // alterar esta linha
-            z++;
-            /*teste= a[i][j];
-            aux= teste%3;
-
-            if(aux==0){
-                a[i][j] = a[i][j] *(-1);
-            }*/
-            escrever(out, itoa(a[i][j], 10), strlen(itoa(a[i][j], 10)));
-        }
-        escrever(out, "\n", strlen("\n"));
-    }
-    escrever(out, "Fim da escrita", strlen("Fim da escrita\n\n"));
-
-    for (i = 0; i < TAM; i++) {
-        for (j = 0; j < TAM; j++) {
-            a[i][TAM] = a[i][j] + a[i][TAM];
-        }
-    }
-
-    obter_relogio(r);
-    t_inicial = r.ms_dia;
-
-    for (k = 0; k < TAM - 1; k++) {
-        for (i = k + 1; i < TAM; i++) {
-            m = a[i][k] / a[k][k];
-            a[i][k] = 0;
-
-            for (j = k + 1; j <= TAM - 1; j++) {
-                a[i][j] = a[i][j] - (m * a[k][j]);
-            }
-
-            a[i][TAM] = a[i][TAM] - (m * a[k][TAM]);
-        }
-    }
-
-    obter_relogio(r);
-    t_final = r.ms_dia;
-    delta_t = t_final - t_inicial;
+    obter_relogio(relogio);
+    double t_final = relogio.ms_dia;
+    double delta_t = t_final - t_inicial;
     printf("Fim da execucao!");
 
-    // resolução
-    char* string_buffer;
-    int32_t string_lenght;
-    int32_t l;
+    // substituição regressiva
+    solucao[ORDEM_SISTEMA - 1] =
+        matriz[ORDEM_SISTEMA - 1][COLUNA_RESULTADO] / matriz[ORDEM_SISTEMA - 1][ORDEM_SISTEMA - 1];
 
-    x[TAM - 1] = a[TAM - 1][TAM] / a[TAM - 1][TAM - 1];
-    for (k = (TAM - 1); k >= 0; k--) {
-        s = 0;
-        for (j = k + 1; j < TAM; j++) {
-            s = s + (a[k][j] * x[j]);
-            x[k] = (a[k][TAM] - s) / a[k][k];
+    for (int32_t k = (ORDEM_SISTEMA - 1); k >= 0; k--) {
+        float soma = 0;
+
+        for (int32_t j = k + 1; j < ORDEM_SISTEMA; j++) {
+            soma = soma + (matriz[k][j] * solucao[j]);
+            solucao[k] = (matriz[k][COLUNA_RESULTADO] - soma) / matriz[k][k];
         }
     }
 
-    escrever(out, "A - Matriz Gerada ----------\n\n", strlen("A - Matriz Gerada ----------\n\n"));
-    for (k = 0; k < TAM; k++) {
-        for (l = 0; l < TAM; l++) {
-            /*string_lenght =*/string_buffer = itoa(a[k][l], 10);
-            // printf("%s", string_buffer);
-            escrever(out, string_buffer, strlen(string_buffer));
-            escrever(out, " ", 1);
+    char* texto_numero = NULL;
+
+    escrever_texto(saida, "A - Matriz Gerada ----------\n\n");
+    for (int32_t k = 0; k < ORDEM_SISTEMA; k++) {
+        for (int32_t l = 0; l < ORDEM_SISTEMA; l++) {
+            texto_numero = itoa(matriz[k][l], BASE_DECIMAL);
+            escrever_texto(saida, texto_numero);
+            escrever_texto(saida, " ");
         }
-        escrever(out, "\n", 1);
+        escrever_texto(saida, "\n");
     }
 
-    escrever(out, "Vetor B ----------\n\n", strlen("Vetor B ----------\n\n"));
-    for (k = 0; k < TAM; k++) {
-        /*string_lenght =*/string_buffer = itoa(a[k][TAM], 10);
-        escrever(out, string_buffer, strlen(string_buffer));
-        escrever(out, "\n", 1);
+    escrever_texto(saida, "Vetor B ----------\n\n");
+    for (int32_t k = 0; k < ORDEM_SISTEMA; k++) {
+        texto_numero = itoa(matriz[k][COLUNA_RESULTADO], BASE_DECIMAL);
+        escrever_texto(saida, texto_numero);
+        escrever_texto(saida, "\n");
     }
 
-    escrever(out, "Resolução ----------\n\n", strlen("Resolução ----------\n\n"));
-    for (k = 0; k < TAM; k++) {
-        /*string_lenght =*/string_buffer = itoa(x[k], 10);
-        escrever(out, string_buffer, strlen(string_buffer));
-
-        escrever(out, "\n", 1);
+    escrever_texto(saida, "Resolução ----------\n\n");
+    for (int32_t k = 0; k < ORDEM_SISTEMA; k++) {
+        texto_numero = itoa(solucao[k], BASE_DECIMAL);
+        escrever_texto(saida, texto_numero);
+        escrever_texto(saida, "\n");
     }
 
-    escrever(out, strcat("\nTempo = ", string_buffer), strlen(strcat("\nTempo = ", string_buffer)));
-    fechar(out);
+    char linha_tempo[TAM_LINHA_SAIDA];
+    memset(linha_tempo, '\0', TAM_LINHA_SAIDA);
+    strcat(linha_tempo, "\nTempo = ");
+    strcat(linha_tempo, texto_numero);
+    escrever_texto(saida, linha_tempo);
+
+    fechar(saida);
+
     printf("\nTempo = ");
     printf("%f", delta_t);
+
     uint8_t tecla;
     getchar(&tecla);
     sair();
+}
+
+/*
+ * Elimina a coluna de um pivô em paralelo. A mensagem recebida traz o índice do
+ * pivô, a faixa de linhas desta thread e o PID de quem deve ser avisado no fim.
+ */
+void eliminar_paralelo() {
+    uint8_t dados_thread[TAM_MSG];
+    receber_msg(dados_thread, MSG_QLQR_PORTA);
+
+    int32_t pivo = dados_thread[MSG_INDICE_PIVO];
+    int32_t posicao_thread = dados_thread[MSG_INDICE_POSICAO];
+    int32_t limite_thread = posicao_thread + (ORDEM_SISTEMA / QTD_THREADS);
+
+    for (int32_t i = pivo + 1; i < ORDEM_SISTEMA; i++) {
+        // pivô nulo: incrementa e repete a linha, evitando divisão por zero
+        if (matriz[pivo][pivo] == 0) {
+            matriz[pivo][pivo]++;
+            i--;
+            continue;
+        }
+
+        float fator = matriz[i][pivo] / matriz[pivo][pivo];
+        matriz[i][pivo] = 0;
+
+        for (int32_t j = pivo + 1; j <= ORDEM_SISTEMA - 1; j++) {
+            matriz[i][j] = matriz[i][j] - (fator * matriz[pivo][j]);
+        }
+
+        matriz[i][COLUNA_RESULTADO] =
+            matriz[i][COLUNA_RESULTADO] - (fator * matriz[pivo][COLUNA_RESULTADO]);
+    }
+
+    PID pid_solicitante = static_cast<PID>(dados_thread[MSG_INDICE_PID]);
+    enviar_msg_pid(pid_solicitante, dados_thread);
+
+    sair();
+}
+
+// Sorteia um valor entre 1 e limite.
+int32_t sortear(uint32_t limite) {
+    static int32_t estado = 3;
+    estado = (((estado * MULTIPLICADOR_LCG + INCREMENTO_LCG) >> DESLOC_LCG) & MASCARA_LCG);
+    return ((estado % limite) + 1);
+}
+
+static void escrever_texto(DESCRITOR arq, const char* texto) {
+    escrever(arq, (uint8_t*)texto, strlen(texto));
 }

@@ -23,11 +23,26 @@ extern "C" void irq14();
 extern "C" void irq15();
 extern "C" void irq_spu();
 
+namespace {
+
+// Seletor do segmento de código do kernel (2ª entrada da GDT).
+constexpr uint16_t SELETOR_CODIGO_KERNEL = 0x08;
+
+// Flags de uma entrada da IDT: presente, gate de interrupção de 32 bits e nível de privilégio.
+constexpr uint8_t IDT_GATE_INTERRUPCAO_ANEL0 = 0x8E;
+constexpr uint8_t IDT_GATE_INTERRUPCAO_ANEL3 = 0xEE;
+
+// Faixa de vetores da IDT que sobra depois das IRQs e recebe o tratador de spurious.
+constexpr uint32_t PRIMEIRO_VETOR_LIVRE = 48;
+constexpr uint32_t TOTAL_VETORES_IDT = 256;
+
+} // namespace
+
 // Instância da classe irq
 Irq irq;
 
 // array de ponteiros para funções, armazenam o endereço das funções de tratamento para IRQ
-void* funcoes[16];
+void* funcoes[QTD_IRQS];
 
 // Construtor que inicializa vetor de ponteiros
 Irq::Irq(void) {
@@ -38,26 +53,42 @@ Irq::Irq(void) {
 void Irq::inicializar(Idt& idt) {
     remapear_irqs();
 
-    idt.adicionar_registro(32, reinterpret_cast<uint32_t>(irq0), 0x08, 0x8E);
-    idt.adicionar_registro(33, reinterpret_cast<uint32_t>(irq1), 0x08, 0x8E);
-    idt.adicionar_registro(34, reinterpret_cast<uint32_t>(irq2), 0x08, 0x8E);
-    idt.adicionar_registro(35, reinterpret_cast<uint32_t>(irq3), 0x08, 0x8E);
-    idt.adicionar_registro(36, reinterpret_cast<uint32_t>(irq4), 0x08, 0x8E);
-    idt.adicionar_registro(37, reinterpret_cast<uint32_t>(irq5), 0x08, 0x8E);
-    idt.adicionar_registro(38, reinterpret_cast<uint32_t>(irq6), 0x08, 0x8E);
-    idt.adicionar_registro(39, reinterpret_cast<uint32_t>(irq7), 0x08, 0x8E);
-    idt.adicionar_registro(40, reinterpret_cast<uint32_t>(irq8), 0x08, 0x8E);
-    idt.adicionar_registro(41, reinterpret_cast<uint32_t>(irq9), 0x08, 0x8E);
-    idt.adicionar_registro(42, reinterpret_cast<uint32_t>(irq10), 0x08, 0x8E);
-    idt.adicionar_registro(43, reinterpret_cast<uint32_t>(irq11), 0x08, 0x8E);
-    idt.adicionar_registro(44, reinterpret_cast<uint32_t>(irq12), 0x08, 0x8E);
-    idt.adicionar_registro(45, reinterpret_cast<uint32_t>(irq13), 0x08, 0x8E);
-    idt.adicionar_registro(46, reinterpret_cast<uint32_t>(irq14), 0x08, 0x8E);
-    idt.adicionar_registro(47, reinterpret_cast<uint32_t>(irq15), 0x08, 0xEE);
+    idt.adicionar_registro(VETOR_IDT_IRQ0 + 0, reinterpret_cast<uint32_t>(irq0),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ0 + 1, reinterpret_cast<uint32_t>(irq1),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ0 + 2, reinterpret_cast<uint32_t>(irq2),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ0 + 3, reinterpret_cast<uint32_t>(irq3),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ0 + 4, reinterpret_cast<uint32_t>(irq4),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ0 + 5, reinterpret_cast<uint32_t>(irq5),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ0 + 6, reinterpret_cast<uint32_t>(irq6),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ0 + 7, reinterpret_cast<uint32_t>(irq7),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ8 + 0, reinterpret_cast<uint32_t>(irq8),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ8 + 1, reinterpret_cast<uint32_t>(irq9),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ8 + 2, reinterpret_cast<uint32_t>(irq10),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ8 + 3, reinterpret_cast<uint32_t>(irq11),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ8 + 4, reinterpret_cast<uint32_t>(irq12),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ8 + 5, reinterpret_cast<uint32_t>(irq13),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ8 + 6, reinterpret_cast<uint32_t>(irq14),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL0);
+    idt.adicionar_registro(VETOR_IDT_IRQ8 + 7, reinterpret_cast<uint32_t>(irq15),
+                           SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL3);
 
-    for (uint32_t i = 48; i < 256; i++)
-        idt.adicionar_registro(static_cast<uint8_t>(i), reinterpret_cast<uint32_t>(irq_spu), 0x08,
-                               0xEE);
+    for (uint32_t i = PRIMEIRO_VETOR_LIVRE; i < TOTAL_VETORES_IDT; i++)
+        idt.adicionar_registro(static_cast<uint8_t>(i), reinterpret_cast<uint32_t>(irq_spu),
+                               SELETOR_CODIGO_KERNEL, IDT_GATE_INTERRUPCAO_ANEL3);
 }
 
 // Instala um nova rotina de tratamento de interrupção para o IRQ especificado
@@ -71,24 +102,22 @@ void Irq::desinstalar_funcao(NUMERO_IRQ irq) {
 }
 
 void Irq::remapear_irqs() {
-    /* Geralmente, IRQs 0 até 7 são mapeados para as entradas de 8 a 15 da IDT.
-    o problema é que em modo protegido, as entradas de IDT de 0 31 são reservadas para exceptions.
-    Sem o remapeamento, toda vez que IRQ0 dispara, temos uma
-    Double Fault Exception, que não ocorreu de fato
-    Então enviamos comandos para o (Programmable
-    Interrupt Controller)  com o objetivo de remapear as IRQ0 até IRQ7 para a
-    as entradas 32 a 47 da IDT */
+    // Por padrão, as IRQs 0 a 7 chegam nas entradas 8 a 15 da IDT. O problema é que, em modo
+    // protegido, as entradas 0 a 31 da IDT são reservadas para as exceções da CPU. Sem o
+    // remapeamento, cada IRQ0 apareceria como uma Double Fault Exception que nunca ocorreu.
+    // Por isso enviamos comandos ao PIC (Programmable Interrupt Controller) para mover as
+    // IRQs 0 a 15 para as entradas 32 a 47 da IDT.
 
-    outportb(0x20, 0x11);
-    outportb(0xA0, 0x11);
-    outportb(0x21, 0x20);
-    outportb(0xA1, 0x28);
-    outportb(0x21, 0x04);
-    outportb(0xA1, 0x02);
-    outportb(0x21, 0x01);
-    outportb(0xA1, 0x01);
-    outportb(0x21, 0x0);
-    outportb(0xA1, 0x0);
+    outportb(PIC_PRIMARIO_COMANDO, PIC_ICW1_INICIAR);
+    outportb(PIC_SECUNDARIO_COMANDO, PIC_ICW1_INICIAR);
+    outportb(PIC_PRIMARIO_DADOS, VETOR_IDT_IRQ0);
+    outportb(PIC_SECUNDARIO_DADOS, VETOR_IDT_IRQ8);
+    outportb(PIC_PRIMARIO_DADOS, PIC_ICW3_PRIMARIO_IRQ2);
+    outportb(PIC_SECUNDARIO_DADOS, PIC_ICW3_SECUNDARIO_ID);
+    outportb(PIC_PRIMARIO_DADOS, PIC_ICW4_MODO_8086);
+    outportb(PIC_SECUNDARIO_DADOS, PIC_ICW4_MODO_8086);
+    outportb(PIC_PRIMARIO_DADOS, PIC_MASCARA_NENHUMA);
+    outportb(PIC_SECUNDARIO_DADOS, PIC_MASCARA_NENHUMA);
 }
 
 // função que executa o tratamendo da IRQ
@@ -96,7 +125,7 @@ extern "C" void tratar_irq(REGS* r) {
     down();
 
     // Criando um ponteiro para uma função em branco
-    void (*funcao)(REGS * r) = (void (*)(REGS*))funcoes[r->int_no - 32];
+    void (*funcao)(REGS * r) = (void (*)(REGS*))funcoes[r->int_no - VETOR_IDT_IRQ0];
 
     uint32_t int_no = r->int_no;
 
@@ -105,16 +134,16 @@ extern "C" void tratar_irq(REGS* r) {
         funcao(r);
     }
 
-    /* Enviando sinal para PIC secundário, caso número IRQ seja maior que 40
-    pois o PIC secundário trata as IRQ de 8 a 15 que estão mapeadas nas entradas
-    da IDT acima de 40. Nota: O PIC secundário está ligado na IRQ2 do PIC principal
-    sempre que uma IRQ entre 8 e 15 é gerada, a 2 é gerada ao mesmo tempo*/
-    if (int_no >= 40) {
-        outportb(0xA0, 0x20);
+    // Envia o sinal de fim de interrupção ao PIC secundário quando o vetor é 40 ou maior,
+    // porque o PIC secundário trata as IRQs 8 a 15, mapeadas nesses vetores da IDT.
+    // Nota: o PIC secundário está ligado na IRQ2 do primário, então toda IRQ de 8 a 15
+    // dispara a IRQ2 ao mesmo tempo.
+    if (int_no >= VETOR_IDT_IRQ8) {
+        outportb(PIC_SECUNDARIO_COMANDO, PIC_FIM_DA_INTERRUPCAO);
     }
 
     // Notifica o PIC do final do tratamento do IRQ
-    outportb(0x20, 0x20);
+    outportb(PIC_PRIMARIO_COMANDO, PIC_FIM_DA_INTERRUPCAO);
 
     // notifica o apic
     multiproc.enviar_eoi_apic();

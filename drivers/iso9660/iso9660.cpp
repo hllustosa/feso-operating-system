@@ -1,250 +1,224 @@
+#include "iso9660.h"
 #include "sistema.h"
 #include "util.h"
 #include "lista.h"
 #include "avl.h"
 #include "io.h"
 #include "ide.h"
-#include "iso9660.h"
 
-Cvoldesc* disco_info;
-uint8_t imagem[2048];
-uint8_t setor[2048];
+DescritorVolume* disco_info;
+uint8_t buffer_volume[ISO_TAM_SETOR];
+uint8_t mensagem[ISO_TAM_MSG];
 
-Lista<Cdir> diretorios_expandir;
-Lista<CArquivo> diretorios_expandir_caminho;
+uint8_t caminho[ISO_TAM_CAMINHO];
+uint8_t nome[ISO_TAM_NOME];
+
+Lista<EntradaDiretorio> diretorios_expandir;
+Lista<CaminhoArquivo> diretorios_expandir_caminho;
 Arvore<No> mapa;
 
-void Iso9660_recuperar_arquivo(uint8_t* caminho, uint32_t lba, uint32_t tam) {
-    uint32_t num_set_recuperados, serv;
+// auxiliares definidos no fim do arquivo
+static uint8_t* como_bytes(const char* texto);
+static bool midia_reconhecida();
 
-    int32_t arquivo = _abrir(caminho, 'a', &serv);
-    _fechar(arquivo);
+int32_t main(int32_t argc, char* args[]) {
+    (void)argc;
+    (void)args;
 
-    // calculando a quantidade de setores que precisa ser recuperada
-    uint32_t qtd_setores_recuperar = (tam + 2048 - (tam % 2048)) / 2048;
+    iso9660_inicializar();
 
-    // recuperando setores e salvando no arquivo do VFS
-    for (num_set_recuperados = 0; num_set_recuperados < qtd_setores_recuperar;
-         num_set_recuperados++) {
-        ler_setor_atapi(caminho, lba + num_set_recuperados);
+    while (TRUE) {
+        receber_msg(mensagem, MSG_QLQR_PORTA);
+        iso9660_tratar_msg(mensagem);
     }
 }
 
-uint8_t caminho[256];
-uint8_t nome[256];
+/*
+ * Prepara os arquivos de apoio no VFS, lê o descritor primário da mídia e,
+ * se o disco for reconhecido, publica o conteúdo em ISO_PONTO_MONTAGEM.
+ */
+void iso9660_inicializar() {
+    DESCRITOR arq = abrir(como_bytes(ISO_CAMINHO_INFO), 'A');
+    fechar(arq);
 
-void Iso9660_montar() {
-    uint32_t pos;
-    CArquivo c;
+    adicionar_no(como_bytes(ISO_PONTO_MONTAGEM), ISO_TAM_NO_DIRETORIO, &arq, ISO_PORTA_MENSAGENS);
 
-    // obtendo informações do diretório raiz
-    Cdir* cdir_raiz = (Cdir*)&disco_info->rootdir;
+    uint32_t tentativas = 0;
 
-    // adicionando diretório raiz a lista de diretórios a expandir
-    diretorios_expandir.adicionar(*cdir_raiz);
+    // a unidade pode não responder de imediato, então a leitura é repetida
+    do {
+        ler_setor_atapi(como_bytes(ISO_CAMINHO_INFO),
+                        static_cast<int32_t>(ISO_LBA_DESCRITOR_PRIMARIO));
 
-    memcpy(c.val, "/cdrom", strlen("/cdrom") + 1);
-    diretorios_expandir_caminho.adicionar(c);
+        arq = abrir(como_bytes(ISO_CAMINHO_INFO), 'A');
+        ler(arq, buffer_volume, ISO_TAM_SETOR);
+        fechar(arq);
 
-    // enquanto houverem diretórios a expandir
+        disco_info = reinterpret_cast<DescritorVolume*>(buffer_volume);
+
+        tentativas++;
+    } while (!midia_reconhecida() && tentativas <= ISO_MAX_TENTATIVAS_LEITURA);
+
+    if (midia_reconhecida()) {
+        escutar_porta(ISO_PORTA_MENSAGENS);
+        iso9660_montar();
+    }
+}
+
+/* Atende os pedidos que o VFS encaminha para os arquivos montados da mídia. */
+void iso9660_tratar_msg(uint8_t* msg) {
+    BlocoVfs* bloco = reinterpret_cast<BlocoVfs*>(msg);
+
+    if (bloco->cod == VFS_BLOCO_ABRIR) {
+        No& no = mapa[bloco->descritor];
+
+        if (&no != NULL) {
+            montar_no(bloco->descritor);
+
+            // o conteúdo só é copiado da mídia quando o cliente abre o arquivo
+            iso9660_recuperar_arquivo(bloco->nome, no.lba, no.tam);
+
+            *reinterpret_cast<DESCRITOR*>(msg) = bloco->descritor;
+        }
+
+        enviar_msg_pid(bloco->pid, msg);
+    } else if (bloco->cod == VFS_BLOCO_FECHAR) {
+        // montar um nó já montado o devolve ao estado original
+        montar_no(bloco->descritor);
+        enviar_msg_pid(bloco->pid, msg);
+    } else if (bloco->cod == VFS_BLOCO_EXCLUIR) {
+        enviar_msg_pid(bloco->pid, msg);
+    }
+}
+
+/*
+ * Percorre a árvore de diretórios da mídia em largura, criando um nó no VFS
+ * para cada entrada encontrada. As duas listas caminham juntas: uma guarda o
+ * registro do diretório a expandir e a outra o caminho já montado do pai.
+ */
+void iso9660_montar() {
+    CaminhoArquivo caminho_montado;
+
+    // a entrada do diretório raiz vem embutida no descritor primário
+    EntradaDiretorio* raiz =
+        reinterpret_cast<EntradaDiretorio*>(disco_info->entrada_diretorio_raiz);
+
+    diretorios_expandir.adicionar(*raiz);
+
+    memcpy(caminho_montado.valor, como_bytes(ISO_PONTO_MONTAGEM), strlen(ISO_PONTO_MONTAGEM) + 1);
+    diretorios_expandir_caminho.adicionar(caminho_montado);
+
     while (diretorios_expandir.tamanho() > 0) {
-        // obtendo próximo diretório (posição 0)
-        Cdir diretorio = diretorios_expandir[0];
+        EntradaDiretorio diretorio = diretorios_expandir[0];
 
-        // obtendo endereço LBA onde o arquivo do diretório começa
-        uint32_t lba = *((uint32_t*)&diretorio.dloc);
+        // campos both-endian: a metade little-endian vem primeiro
+        uint32_t lba = *reinterpret_cast<uint32_t*>(diretorio.lba_extensao);
+        uint32_t tam_dir = *reinterpret_cast<uint32_t*>(diretorio.tam_dados);
 
-        // obtendo tamanho do arquivo do diretório
-        uint32_t tam_dir = *((uint32_t*)&diretorio.dlen);
+        iso9660_recuperar_arquivo(como_bytes(ISO_CAMINHO_TEMP), lba, tam_dir);
 
-        // recuperando arquivo do diretório
-        Iso9660_recuperar_arquivo("/dev/disc_temp", lba, tam_dir);
+        uint8_t* dados_diretorio = reinterpret_cast<uint8_t*>(malloc(tam_dir));
 
-        // alocando espaço para armazenar informações sobre o diretório
-        uint8_t* dados_diretorio = (uint8_t*)malloc(tam_dir);
+        DESCRITOR temporario = abrir(como_bytes(ISO_CAMINHO_TEMP), 'A');
+        ler(temporario, dados_diretorio, tam_dir);
+        fechar(temporario);
 
-        // reabrindo arquivo
-        int32_t temp = abrir("/dev/disc_temp", 'A');
+        uint32_t qtd_setores_dir = tam_dir / ISO_TAM_SETOR;
 
-        // lendo dados do diretorio
-        ler(temp, dados_diretorio, tam_dir);
-        fechar(temp);
+        for (uint32_t setor_atual = 0; setor_atual < qtd_setores_dir; setor_atual++) {
+            uint32_t pos = ISO_TAM_SETOR * setor_atual;
 
-        // calculando qtd de setores ocupada pelo diretório
-        int32_t qtd_setores_dir = tam_dir / 2048;
+            // o primeiro byte de cada registro é o tamanho do próprio registro;
+            // valor zero indica que o setor não tem mais entradas
+            while (reinterpret_cast<EntradaDiretorio*>(&dados_diretorio[pos])->tam_registro > 0) {
+                EntradaDiretorio* entrada =
+                    reinterpret_cast<EntradaDiretorio*>(&dados_diretorio[pos]);
 
-        // varrendo todos os setores ocupados pelo diretório
-        for (int32_t setor_atual = 0; setor_atual < qtd_setores_dir; setor_atual++) {
-            // posição incial dentro de um setor para o arquivo do diretório
-            pos = 2048 * setor_atual;
+                memset(nome, '\0', ISO_TAM_NOME);
 
-            // o primeiro byte armazena o tamanho do registro
-            // o valor de pos é incrementado de forma a referenciar o
-            // primeiro byte de cada registro. Quando o valor desse byte é zero
-            // o último registro dos diretórios para um dado setor foi alcançado.
-            while (((Cdir*)&dados_diretorio[pos])->len > 0) {
-                // convertendo dados em uma entrada de diretório
-                Cdir* entrada_diretorio = (Cdir*)&dados_diretorio[pos];
-
-                // recuperando nome do arquivo/pasta
-                memcpy(nome, '\0', 256);
-
-                // obtendo o nome do arquivo
-                for (int32_t aux = 0; aux < entrada_diretorio->namelen; aux++) {
-                    if (entrada_diretorio->name[aux] != ';')
-                        nome[aux] = entrada_diretorio->name[aux];
-                    else
-                        nome[aux] = '\0';
-                }
-
-                nome[entrada_diretorio->namelen] = '\0';
-
-                // criando nome do arquivo no VFS
-
-                memcpy(caminho, '\0', 256);
-                memcpy(caminho, diretorios_expandir_caminho[0].val,
-                       256);           // caminho recebe caminho do pai
-                strcat(caminho, "/");  // adiciona barra
-                strcat(caminho, nome); // adiciona nome do arquivo
-
-                // adicionando apenas se não for indicador de diretorio pai (. ou ..)
-                if (entrada_diretorio->namelen > 1) {
-                    // se o segundo bit for 1, essa entrada é um diretório
-                    if ((entrada_diretorio->flags & 0x02)) {
-                        // cria diretório e adiciona a lista de diretório a expandir
-                        diretorios_expandir.adicionar(*entrada_diretorio);
-
-                        memcpy((uint8_t*)c.val, caminho, 256);
-                        diretorios_expandir_caminho.adicionar(c);
-
-                        // fechar(nova_pasta);
-                        int32_t nova_pasta;
-
-                        adicionar_no(caminho, -1, &nova_pasta, 90);
-                    } else // arquivo comum
-                    {
-                        //	printf("add %s %s %d\n",nome, entrada_diretorio->name,
-                        // entrada_diretorio->namelen);
-                        No n;
-                        DESCRITOR novo_descritor;
-
-                        // salvando localização (LBA) e tamanho do arquivo
-                        n.lba = *((uint32_t*)&entrada_diretorio->dloc);
-                        n.tam = *((uint32_t*)&entrada_diretorio->dlen);
-
-                        // salvando nome do arquivo
-                        n.nome = (uint8_t*)malloc(256);
-                        memcpy(n.nome, caminho, 256);
-
-                        // cria novo né para o arquivo
-                        int32_t ret = adicionar_no(caminho, n.tam, &novo_descritor, 90);
-
-                        // adicionando ao mapa de arquivos por LBA
-                        n.descritor = novo_descritor;
-                        mapa.adicionar(novo_descritor, n);
+                // o nome termina no separador de versão, quando ele existe
+                for (uint8_t i = 0; i < entrada->tam_nome; i++) {
+                    if (entrada->nome[i] != ISO_SEPARADOR_VERSAO) {
+                        nome[i] = entrada->nome[i];
+                    } else {
+                        nome[i] = '\0';
                     }
                 }
 
-                // variável pos sendo incrementanda com o tamanho do registro
-                pos += (uint32_t)dados_diretorio[pos];
+                nome[entrada->tam_nome] = '\0';
+
+                // caminho no VFS = caminho do pai + separador + nome da entrada
+                memcpy(caminho, diretorios_expandir_caminho[0].valor, ISO_TAM_CAMINHO);
+                strcat(reinterpret_cast<char*>(caminho), const_cast<char*>(ISO_SEPARADOR_CAMINHO));
+                strcat(reinterpret_cast<char*>(caminho), reinterpret_cast<char*>(nome));
+
+                // "." e ".." têm nome de um byte só e não entram no VFS
+                if (entrada->tam_nome > 1) {
+                    if (entrada->flags & ISO_FLAG_DIRETORIO) {
+                        // enfileira o subdiretório junto com o caminho dele
+                        diretorios_expandir.adicionar(*entrada);
+
+                        memcpy(caminho_montado.valor, caminho, ISO_TAM_CAMINHO);
+                        diretorios_expandir_caminho.adicionar(caminho_montado);
+
+                        DESCRITOR nova_pasta;
+                        adicionar_no(caminho, ISO_TAM_NO_DIRETORIO, &nova_pasta,
+                                     ISO_PORTA_MENSAGENS);
+                    } else {
+                        No no;
+                        DESCRITOR novo_descritor;
+
+                        // guarda onde achar o conteúdo quando o arquivo for aberto
+                        no.lba = *reinterpret_cast<uint32_t*>(entrada->lba_extensao);
+                        no.tam = *reinterpret_cast<uint32_t*>(entrada->tam_dados);
+
+                        no.nome = reinterpret_cast<uint8_t*>(malloc(ISO_TAM_CAMINHO));
+                        memcpy(no.nome, caminho, ISO_TAM_CAMINHO);
+
+                        adicionar_no(caminho, no.tam, &novo_descritor, ISO_PORTA_MENSAGENS);
+
+                        no.descritor = novo_descritor;
+                        mapa.adicionar(novo_descritor, no);
+                    }
+                }
+
+                pos += dados_diretorio[pos];
             }
         }
 
-        // removendo diretório expandido
         diretorios_expandir.remover(0);
         diretorios_expandir_caminho.remover(0);
 
-        // liberando memória alocada para os dados do diretório
         free(dados_diretorio);
     }
 }
 
-void Iso9660_inicializar() {
-    int32_t tentativas = 0;
+/*
+ * Copia tam bytes a partir do setor lba da mídia para um arquivo do VFS.
+ * O arquivo é criado (ou truncado) antes da transferência; o driver de IDE
+ * anexa cada setor lido ao final dele.
+ */
+void iso9660_recuperar_arquivo(uint8_t* caminho_vfs, uint32_t lba, uint32_t tam) {
+    uint32_t servidor;
 
-    // criando arquivo
-    int32_t arq = abrir("/dev/disc_info", 'A');
-    fechar(arq);
+    DESCRITOR arquivo = _abrir(caminho_vfs, 'a', &servidor);
+    _fechar(arquivo);
 
-    // criando pasta em que arquivos seráo montados
-    // arq = abrir("/cdrom",'D');
-    // fechar(arq);
-    adicionar_no("/cdrom", -1, &arq, 90);
+    // a leitura é feita em setores inteiros, então o total é arredondado
+    uint32_t qtd_setores = (tam + ISO_TAM_SETOR - (tam % ISO_TAM_SETOR)) / ISO_TAM_SETOR;
 
-    do {
-        // lendo setor e salvando no arquivo
-        ler_setor_atapi("/dev/disc_info", 0x10);
-
-        // carregando dados
-        arq = abrir("/dev/disc_info", 'A');
-        ler(arq, imagem, 2048);
-        fechar(arq);
-
-        // convertendo para ponteiro do CVoldesc
-        disco_info = (Cvoldesc*)imagem;
-
-        tentativas++;
-
-        if (tentativas > 10) {
-            break;
-        }
-
-    } while (disco_info->magic[0] != 0x01 || disco_info->magic[1] != 'C');
-
-    // verificando se o disco foi encontrado
-    if (disco_info->magic[0] == 0x01 && disco_info->magic[1] == 'C') {
-        // escutar porta 90
-        escutar_porta(90);
-
-        // montar dados no VFS
-        Iso9660_montar();
+    for (uint32_t setor = 0; setor < qtd_setores; setor++) {
+        ler_setor_atapi(caminho_vfs, static_cast<int32_t>(lba + setor));
     }
 }
 
-Iso9660_tratar_msg(uint8_t* msg) {
-    Bloco_Vfs* b = (Bloco_Vfs*)msg;
-    int32_t serv;
-
-    // se o código for igual a 1 (abrir arquivo)
-    if (b->cod == VFS_BLOCO_ABRIR) {
-        No& n = mapa[b->descritor];
-
-        if (&n != NULL) {
-            // montar no
-            montar_no(b->descritor);
-
-            // recuperar arquivo e salvar no RAM DISK
-            Iso9660_recuperar_arquivo(b->nome, n.lba, n.tam);
-
-            // colocando o descritor do arquivo na mensagem
-            *(int32_t*)msg = b->descritor;
-        }
-
-        // acordad processo cliente
-        enviar_msg_pid(b->pid, msg);
-
-    } else if (b->cod == VFS_BLOCO_FECHAR) {
-        // montar um né já montado, faz com
-        // que ele retorne ao estado original
-        montar_no(b->descritor);
-
-        // acordad processo cliente
-        enviar_msg_pid(b->pid, msg);
-    } else if (b->cod == VFS_BLOCO_EXCLUIR) {
-        enviar_msg_pid(b->pid, msg);
-    }
+/* Converte um caminho literal para o uint8_t* que as chamadas do VFS esperam. */
+static uint8_t* como_bytes(const char* texto) {
+    return reinterpret_cast<uint8_t*>(const_cast<char*>(texto));
 }
 
-uint8_t msg[100];
-main(int32_t argc, char* args[]) {
-    // inicializar driver
-    Iso9660_inicializar();
-
-    while (TRUE) {
-        // receber mensagem
-        receber_msg(msg, MSG_QLQR_PORTA);
-
-        // tratar mensagem
-        Iso9660_tratar_msg(msg);
-    }
+/* Confere a assinatura do descritor primário lido em buffer_volume. */
+static bool midia_reconhecida() {
+    return disco_info->identificador[0] == ISO_TIPO_DESCRITOR_PRIMARIO &&
+           disco_info->identificador[1] == ISO_ID_PADRAO_PRIMEIRA_LETRA;
 }

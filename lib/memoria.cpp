@@ -1,7 +1,13 @@
 #include "sistema.h"
 #include "hal/tipos.hpp"
 
+/*
+ * Alocador no estilo do K&R (The C Programming Language, 8.7): a memória livre é
+ * mantida numa lista circular de blocos, cada um precedido por um cabeçalho.
+ * O cabeçalho é detalhe interno do alocador e por isso não sai deste arquivo.
+ */
 typedef int32_t Align; // alinhamento na fronteira
+
 union header {
     // cabeçalho do bloco
     struct {
@@ -13,11 +19,18 @@ union header {
 
 typedef union header Header;
 
+// Mínimo de unidades de Header pedidas por vez ao crescer a arena.
+constexpr uint32_t UNIDADES_MIN_POR_PEDIDO = 1024;
+
+// Arena inicial reservada na BSS (ver morecore).
+constexpr size_t TAM_ARENA_INICIAL = 64 * 1024;
+
+// Alinhamento da arena inicial, em bytes.
+constexpr size_t ALINHAMENTO_ARENA = 8;
+
 static Header base;          // lista vazia inicial
 static Header* freep = NULL; // início da free list
 
-void free(void* ap);
-void* malloc(size_t nbytes);
 static Header* morecore(uint32_t nu);
 
 /*
@@ -56,26 +69,26 @@ void* malloc(size_t nbytes) {
     }
 }
 
-#define NALLOC 1024
 /*
- * A BSS já está mapeada com a imagem ELF — usar antes de sbrk/paginação.
+ * Arena inicial na BSS. A BSS já vem mapeada com a imagem ELF, então ela pode
+ * ser usada antes de sbk() e da paginação estarem disponíveis.
  */
-static uint8_t bootstrap_heap[64 * 1024] __attribute__((aligned(8)));
-static size_t bootstrap_used = 0;
+static uint8_t arena_inicial[TAM_ARENA_INICIAL] __attribute__((aligned(ALINHAMENTO_ARENA)));
+static size_t arena_inicial_usada = 0;
 
 static Header* morecore(uint32_t nu) {
     char* cp;
     Header* up;
 
-    if (nu < NALLOC) {
-        nu = NALLOC;
+    if (nu < UNIDADES_MIN_POR_PEDIDO) {
+        nu = UNIDADES_MIN_POR_PEDIDO;
     }
 
     uint32_t bytes = nu * sizeof(Header);
 
-    if (bootstrap_used + bytes <= sizeof(bootstrap_heap)) {
-        cp = (char*)&bootstrap_heap[bootstrap_used];
-        bootstrap_used += bytes;
+    if (arena_inicial_usada + bytes <= sizeof(arena_inicial)) {
+        cp = (char*)&arena_inicial[arena_inicial_usada];
+        arena_inicial_usada += bytes;
     } else {
         cp = (char*)sbk(bytes);
         if (cp == NULL || cp == (char*)-1) {

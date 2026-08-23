@@ -22,7 +22,7 @@ CXXFLAGS := -Wall -w -O0 -fpermissive -fstrength-reduce -fomit-frame-pointer \
             -I. -Ihal -Ikernel/include -Ilib/include \
             -Iarch/x86/cpu -Iarch/x86/interrupt -Iarch/x86/boot -Ikernel/adaptadores \
             -Idrivers/console/include -Idrivers/fat/include -Idrivers/iso9660/include \
-            -Iapps/editor/include -Iapps/egauss/include
+            -Idrivers/hdd/include -Idrivers/ide/include -Idrivers/timer/include
 
 ifdef FESO_TESTES_BOOT
 CXXFLAGS += -DFESO_TESTES_BOOT
@@ -33,8 +33,10 @@ CXXFLAGS += -DFESO_DEBUG_BOOT
 endif
 
 LIB_CPP := lib/syscall.cpp lib/io.cpp lib/ide.cpp lib/memoria.cpp lib/util.cpp lib/sistimer.cpp
-LIB_OBJ := $(patsubst lib/%.cpp,$(BUILD)/lib/%.o,$(LIB_CPP)) $(BUILD)/lib/syscall_asm.o
+LIB_ASM := arch/x86/cpu/syscall.asm
+LIB_OBJ := $(patsubst lib/%.cpp,$(BUILD)/lib/%.o,$(LIB_CPP)) $(BUILD)/arch/x86/cpu/syscall.o
 HAL_IO_OBJ := $(BUILD)/arch/x86/io/ports.o
+HAL_CPU_OPS_OBJ := $(BUILD)/arch/x86/cpu/cpu_ops.o
 
 ARCH_ASM    := arch/x86/boot/start.asm
 ARCH_CPP    := $(wildcard arch/x86/cpu/*.cpp) $(wildcard arch/x86/interrupt/*.cpp) \
@@ -175,7 +177,8 @@ $(BUILD)/lib/%.o: lib/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
-$(BUILD)/lib/syscall_asm.o: lib/syscall_asm.asm
+# Stubs de chamada ao sistema: assembly mora em arch/ (ver Regra 5.7)
+$(BUILD)/arch/x86/cpu/syscall.o: $(LIB_ASM)
 	@mkdir -p $(dir $@)
 	$(NASM) -o $@ $<
 
@@ -223,13 +226,13 @@ $(BUILD)/drivers/fat: $(MOD_FAT_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/driver.ld -o $@ $(MOD_FAT_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 
-$(BUILD)/drivers/hdd: $(MOD_HDD_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
+$(BUILD)/drivers/hdd: $(MOD_HDD_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ) $(HAL_CPU_OPS_OBJ)
 	@mkdir -p $(dir $@)
-	$(LD) -T platform/link/driver.ld -o $@ $(MOD_HDD_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
+	$(LD) -T platform/link/driver.ld -o $@ $(MOD_HDD_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ) $(HAL_CPU_OPS_OBJ)
 
-$(BUILD)/drivers/ide: $(MOD_IDE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
+$(BUILD)/drivers/ide: $(MOD_IDE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ) $(HAL_CPU_OPS_OBJ)
 	@mkdir -p $(dir $@)
-	$(LD) -T platform/link/driver.ld -o $@ $(MOD_IDE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
+	$(LD) -T platform/link/driver.ld -o $@ $(MOD_IDE_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ) $(HAL_CPU_OPS_OBJ)
 
 $(BUILD)/drivers/iso9660: $(MOD_ISO9660_OBJS) $(LIB_OBJ) $(HAL_IO_OBJ)
 	@mkdir -p $(dir $@)
@@ -243,9 +246,9 @@ $(BUILD)/apps/editor: $(MOD_EDITOR_OBJS) $(LIB_OBJ)
 	@mkdir -p $(dir $@)
 	$(LD) -T platform/link/app.ld -o $@ $(MOD_EDITOR_OBJS) $(LIB_OBJ)
 
-$(BUILD)/apps/idle: $(MOD_IDLE_OBJS) $(LIB_OBJ)
+$(BUILD)/apps/idle: $(MOD_IDLE_OBJS) $(LIB_OBJ) $(HAL_CPU_OPS_OBJ)
 	@mkdir -p $(dir $@)
-	$(LD) -T platform/link/app.ld -o $@ $(MOD_IDLE_OBJS) $(LIB_OBJ)
+	$(LD) -T platform/link/app.ld -o $@ $(MOD_IDLE_OBJS) $(LIB_OBJ) $(HAL_CPU_OPS_OBJ)
 
 $(BUILD)/apps/shell: $(MOD_SHELL_OBJS) $(LIB_OBJ)
 	@mkdir -p $(dir $@)

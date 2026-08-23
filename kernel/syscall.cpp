@@ -103,12 +103,8 @@ void Syscall::sbrk(REGS* r) {
     // obtendo processo atual
     Processo& p = escalonador.obter_processo(t.id_processo);
 
-    dbg('h');
-
     // aumentando a quantidade de memória solicitada
     p.aumentar_heap(&end, r->ebx);
-
-    dbg(end ? 'H' : 'h');
 
     // colocando novo endereço em eax
     r->eax = end;
@@ -144,15 +140,10 @@ void Syscall::enviar_msg(REGS* r) {
     uint32_t sinalizar_recebimento = r->edx;
     PID pid = escalonador.obter_pid_em_execucao();
 
-    if (porta == 80 && !escalonador.driver_em_execucao()) {
-        dbg('S');
-    }
-
     // verificando se o o ponteiro está dentro do espaço de endereços do programa
     if (msg < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
         entregador.tratar_envio(r, pid, porta, sinalizar_recebimento, msg);
     } else {
-        dbg('!');
         r->eax = 0;
     }
 }
@@ -197,8 +188,8 @@ void Syscall::escutar_porta(REGS* r) {
 
 //--------------------------------SISTEMA DE ARQUIVOS-------------------------------------------
 void Syscall::abrir_arquivo(REGS* r) {
-    // unsigned char * caminho = r->ebx;
-    uint8_t caminho[100]; // = r->ebx;
+    // copia o caminho para o espaço do kernel antes de usá-lo
+    uint8_t caminho[100];
     memcpy(caminho, (uint8_t*)r->ebx, strlen((uint8_t*)r->ebx) + 1);
 
     uint8_t modo = r->ecx;
@@ -225,8 +216,6 @@ void Syscall::ler_arquivo(REGS* r) {
 
     if (buf < POS_INICIAL_KERNEL || escalonador.driver_em_execucao()) {
         // chamando função ler do sistema de arquivos virtual
-        // unsigned char teste[100];
-
         int32_t ret = vfs.ler(descritor, buf, tam);
 
         r->eax = ret;
@@ -283,7 +272,7 @@ void Syscall::adicionar_no(REGS* r) {
         DESCRITOR* descritor = r->edx;
         uint32_t porta_servidor = r->esi;
 
-        uint8_t caminho[100]; // = r->ebx;
+        uint8_t caminho[100];
         memcpy(caminho, (uint8_t*)nome, strlen((uint8_t*)nome) + 1);
 
         r->eax = vfs.adicionar_no(caminho, tamanho, porta_servidor, descritor);
@@ -315,7 +304,7 @@ void Syscall::executar(REGS* r) {
     uint8_t* nome = r->ebx;
     DESCRITOR descritor = r->esi;
     uint8_t* args = r->edx;
-    uint32_t argc = 0; // r->ecx;
+    uint32_t argc = 0;
     uint32_t serv;
 
     int32_t ret = 0;
@@ -403,7 +392,6 @@ void Syscall::finalizar_proceso(REGS* r) {
 
         if (&proc != NULL) {
             if (proc.pid_pai == escalonador.obter_pid_em_execucao()) {
-                // proc.estado = Processo::FINALIZADO;
                 escalonador.eliminar_processo(proc);
             }
         }

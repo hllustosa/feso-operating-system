@@ -52,8 +52,6 @@ KERNEL_ARGS=(
   -I"$ROOT/drivers/console/include"
   -I"$ROOT/drivers/fat/include"
   -I"$ROOT/drivers/iso9660/include"
-  -I"$ROOT/apps/editor/include"
-  -I"$ROOT/apps/egauss/include"
 )
 
 HOST_ARGS=(
